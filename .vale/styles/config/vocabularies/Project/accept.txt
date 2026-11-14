@@ -1,0 +1,14 @@
+(?i)ALZ
+(?i)AVM
+CAF
+ADRs?
+Entra
+OIDC
+(?i)Terraform
+tflint
+tfvars
+tfstate
+azurerm
+azapi
+vWAN
+subnets?
