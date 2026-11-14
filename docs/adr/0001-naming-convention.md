@@ -1,0 +1,63 @@
+# 0001: Naming convention
+
+- **Status:** Accepted
+- **Date:** 2026-11-14
+
+## Context
+
+Azure resource names are hard to change. To rename most resources, you must delete and re-create them. A consistent pattern tells you what a resource is, which workload owns it, and where it runs, without opening it.
+
+Microsoft's Cloud Adoption Framework (CAF) recommends this order of components in [Define your naming convention](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming):
+
+1. Resource type, as an abbreviation from [Abbreviation recommendations for Azure resources](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations)
+2. Workload, application, or project
+3. Environment
+4. Region
+5. Instance
+
+CAF doesn't publish official short codes for regions.
+
+## Decision
+
+Use the CAF pattern with no organization prefix:
+
+```
+<type>-<workload>-<env>-<region>-<instance>
+```
+
+| Component | Values | Example |
+|---|---|---|
+| Type | CAF abbreviation | `rg`, `id`, `vnet`, `log`, `afw` |
+| Workload | Short, lowercase name | `bootstrap`, `hub`, `github-plan` |
+| Environment | `prod`, `dev`, `test` | `prod` |
+| Region | Short code from the table below | `plc` |
+| Instance | Three digits | `001` |
+
+Examples: `rg-bootstrap-prod-plc-001`, `id-github-apply-prod-plc-001`, and `vnet-hub-prod-plc-001`.
+
+### Region codes
+
+We define our own three-letter codes, because CAF doesn't provide them. Each layer holds them in a `locals` map.
+
+| Region | Code |
+|---|---|
+| Poland Central | `plc` |
+| West Europe | `weu` |
+| North Europe | `neu` |
+| Sweden Central | `sdc` |
+| Germany West Central | `gwc` |
+| UK South | `uks` |
+
+### Exceptions
+
+- **Storage account** names can have only 3 to 24 lowercase letters and numbers, and must be globally unique. Drop the hyphens and the instance, and add a random four-character suffix: `sttfstateprodplc` plus, for example, `x7k2`.
+- **Management groups** have no region or environment. Their IDs must be unique in the tenant, so they use a short organization prefix: `alz`, `alz-platform`, and `alz-corp`.
+
+Every layer builds names in `locals`, never inline in a resource block.
+
+## Consequences
+
+- Names follow published Microsoft guidance, so anyone who knows CAF can read them.
+- Names are longer than a minimal scheme, but well within the limits of the resources we use.
+- Each layer repeats the region map. If the repetition grows, we'll move it into a small shared naming module.
+- The prefix-free pattern assumes one organization per tenant. A consultancy deployment into a customer's tenant fits this, because each customer has their own tenant.

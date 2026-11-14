@@ -15,6 +15,12 @@ Leave the reasoning behind every change, in the conversation and in the docs:
 - Before a change, say what you'll do and why.
 - After a change, explain the key concept in one or two short paragraphs.
 - When there's a best-practice trade-off, name it and say which way you went.
+- Base best-practice recommendations on official documentation. Link the source, and quote the rule when it's short. Check these sources:
+  - Microsoft Learn: CAF, Azure landing zones, and the Azure Well-Architected Framework.
+  - The AVM specs.
+  - HashiCorp's Terraform docs and style guide.
+  - Provider and module docs on registry.terraform.io.
+- When no source covers a question, say so, and label your recommendation as your own opinion. Don't present a convention or a preference as an established best practice.
 
 ## Writing style
 
@@ -38,6 +44,7 @@ Vale checks this style. See [Commands](#commands).
 
 - You can run `terraform init`, `fmt`, `validate`, and `plan`, and read-only `az ... show` and `az ... list` commands, without asking.
 - Before you show a plan that destroys or replaces resources, call it out clearly.
+- Don't commit or push until you've shown the user the diff and they've approved it.
 - Never commit `*.tfvars`, `backend.hcl`, state files, or plan files. Run `git status` before each commit.
 - Never print or store secrets, tokens, or keys in files or output.
 - Azure Firewall, Azure DDoS Protection, VPN and ExpressRoute gateways, and Azure Bastion are expensive. Put each one behind a feature flag that defaults to `false`, and tell the user when a change adds significant monthly cost.
@@ -46,7 +53,8 @@ Vale checks this style. See [Commands](#commands).
 
 - There's no CI/CD pipeline yet. The user runs Terraform from their local machine, signed in with `az login` (Azure CLI authentication).
 - Don't create GitHub Actions workflows unless the user asks.
-- `bootstrap/` created the state storage and two managed identities for a future GitHub OIDC pipeline. Keep these identities, even though nothing uses them yet.
+- Terraform state is local for every layer. There's no `backend` block yet. See `docs/adr/0002-local-state-first.md`.
+- `bootstrap/` creates two managed identities for a future GitHub OIDC pipeline. Keep these identities, even though nothing uses them yet. Its state storage account stays behind `create_state_storage = false` until the state migration.
 - Work on feature branches with small commits and conventional commit messages (`feat:`, `fix:`, `docs:`, `chore:`).
 
 ## Commands
@@ -55,15 +63,22 @@ Run these commands in each Terraform layer:
 
 ```bash
 cd platform/<layer>
-terraform init -backend-config=../../backend.hcl
+terraform init              # add -backend-config=../../backend.hcl after the state migration
 terraform fmt -recursive
 terraform validate
-tflint                      # if installed
 terraform plan -out tfplan
 terraform apply tfplan      # ONLY after the user says "yes"
 ```
 
-`backend.hcl` is git-ignored. Create it from `backend.hcl.example`.
+Run these commands from the repository root to lint and document Terraform:
+
+```bash
+tflint --init               # once per clone
+tflint --recursive
+terraform-docs -c .terraform-docs.yml <module-folder>   # updates the tables in its README.md
+```
+
+`backend.hcl` is git-ignored. Create it after the state migration.
 
 Run these commands from the repository root to check writing style:
 
@@ -85,7 +100,7 @@ Each directory in `platform/` is a root module that you deploy as a layer with i
 2. `20-management`: Log Analytics workspace and data collection rules.
 3. `30-connectivity`: Hub virtual network, private DNS zones, and an optional firewall.
 
-All layers share `backend.hcl`. Each layer sets only its own state key in `providers.tf`: `backend "azurerm" { key = "<layer>.tfstate" }`.
+For now, every layer keeps local state. After the migration, all layers share `backend.hcl`, and each layer sets only its own state key in `providers.tf`: `backend "azurerm" { key = "<layer>.tfstate" }`. `bootstrap/` always keeps local state.
 
 Every layer contains `providers.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `terraform.tfvars.example`, and a short `README.md`.
 
@@ -94,7 +109,7 @@ When a layer needs a value from an earlier layer, look it up with a data source 
 ### Repository layout
 
 ```
-bootstrap/          state storage + CI/CD identities (plain azurerm, local state)
+bootstrap/          CI/CD identities + optional state storage (plain azurerm, local state)
 modules/            wrapper modules over AVM:
                     hub-network, spoke-network, management, subscription-vending
 platform/           root modules, one state each (10-, 20-, 30-)
@@ -104,17 +119,17 @@ docs/adr/           Architecture Decision Records (NNNN-title.md)
 
 ### Management group hierarchy
 
-The hierarchy is simpler than full ALZ:
+The hierarchy is simpler than full ALZ. Management group IDs use the `alz` prefix:
 
 ```
 Tenant Root Group
-└── <prefix>                 intermediate root, main policy scope
-    ├── <prefix>-platform    one MG for all platform subscriptions
-    ├── <prefix>-landingzones
-    │   ├── <prefix>-corp    private workloads, connected to the hub
-    │   └── <prefix>-online  internet-facing workloads
-    ├── <prefix>-sandbox
-    └── <prefix>-decommissioned
+└── alz                      intermediate root, main policy scope
+    ├── alz-platform         one MG for all platform subscriptions
+    ├── alz-landingzones
+    │   ├── alz-corp         private workloads, connected to the hub
+    │   └── alz-online       internet-facing workloads
+    ├── alz-sandbox
+    └── alz-decommissioned
 ```
 
 `10-governance` builds this hierarchy with `Azure/avm-ptn-alz` and a custom architecture definition in `platform/10-governance/lib/`. Don't hand-write policy initiatives that the ALZ library already provides.
@@ -138,7 +153,7 @@ Connectivity starts as hub-and-spoke in a single region.
 
 ### Conventions
 
-- Build names from CAF abbreviations with the pattern `<abbr>-<prefix>-<workload>-<env>-<region>`, for example, `rg-cnt-hub-prd-plc` and `vnet-cnt-hub-prd-plc`.
+- Build names with the CAF pattern `<type>-<workload>-<env>-<region>-<instance>`, for example, `rg-bootstrap-prod-plc-001` and `vnet-hub-prod-plc-001`. Use CAF abbreviations for the type, `prod`, `dev`, or `test` for the environment, and the region codes in `docs/adr/0001-naming-convention.md` (Poland Central is `plc`). Storage accounts and management groups are exceptions, also described in ADR 0001.
 - Build names in `locals`, never inline.
 - Tag every resource with `managed_by = "terraform"`, `layer`, `owner`, and the user's tags.
 - Give every variable a `description` and a `type`. Add a `validation` block when only some values are valid.
@@ -160,11 +175,12 @@ Connectivity starts as hub-and-spoke in a single region.
 
 Check off each item when you finish it.
 
-- [x] Bootstrap: State storage and CI/CD identities.
-- [ ] Bootstrap fix: Give the local operator `Storage Blob Data Contributor` on the state account through the `local_operator_object_ids` variable. Right now, only the CI/CD identities have this role.
+- [x] Bootstrap: CI/CD identities, and state storage behind `create_state_storage`. The `local_operator_object_ids` variable gives local operators `Storage Blob Data Contributor` on the state account.
+- [ ] Migrate state: Turn on `create_state_storage`, add `backend.hcl`, and migrate each layer's state.
 - [ ] 10-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`.
 - [ ] 20-management: Log Analytics workspace and data collection rules.
 - [ ] 30-connectivity: Hub virtual network, private DNS zones, and an optional firewall.
 - [ ] `modules/spoke-network` and the first example landing zone (corp).
 - [ ] `modules/subscription-vending`.
 - [ ] Later: GitHub Actions pipeline (plan on PR, apply with approval, OIDC).
+  - Open question: the repository is private on GitHub Pro. Pro supports environments in private repositories, but GitHub's docs don't confirm required reviewers there. Create the `prod` environment and check for the **Required reviewers** option. If it's missing, limit `prod` to the `main` branch, or start apply jobs only with `workflow_dispatch`.

@@ -1,14 +1,17 @@
 (?i)ALZ
 (?i)AVM
 CAF
-ADRs?
+(?i)ADRs?
 Entra
 OIDC
 (?i)Terraform
-tflint
+TFLint
 tfvars
 tfstate
 azurerm
 azapi
 vWAN
 subnets?
+backend
+Cloud Adoption Framework
+polandcentral

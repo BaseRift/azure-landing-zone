@@ -1,0 +1,24 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is git-ignored. Never commit it.
+
+subscription_id = "00000000-0000-0000-0000-000000000000"
+owner           = "platform-team"
+
+github_org  = "your-github-org"
+github_repo = "azure-landing-zone"
+
+# Defaults, shown here so you know they exist:
+# location    = "polandcentral"
+# environment = "prod"   # also the GitHub environment name the apply identity trusts
+# instance    = "001"
+
+# Keep false while Terraform state is local (docs/adr/0002).
+create_state_storage = false
+
+# Your own object ID, from: az ad signed-in-user show --query id -o tsv
+# Only used when create_state_storage = true.
+local_operator_object_ids = []
+
+tags = {
+  costcenter = "platform"
+}
