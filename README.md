@@ -31,6 +31,7 @@ bootstrap/          pipeline identities + optional state storage (plain azurerm,
 modules/            wrapper modules over AVM
 platform/           root modules, one state each (10-, 20-, 30-)
 landing-zones/      one config file per workload, input to subscription vending
+docs/               reference pages, such as the management group guide
 docs/adr/           architecture decision records
 ```
 
@@ -88,3 +89,7 @@ The script merges without waiting for a review, so review your changes before yo
 ## Design decisions
 
 The [architecture decision records](docs/adr/README.md) explain each significant design decision.
+
+## Reference
+
+- [Management groups](docs/management-groups.md): what each group in the hierarchy is for, and where a subscription belongs.
