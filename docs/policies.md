@@ -1,0 +1,207 @@
+# Policies
+
+This page lists the Azure Policy assignments on each management group, and explains how policies work. Use it as a quick reference when someone asks why a request was denied, or why a resource shows as noncompliant.
+
+`platform/10-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except one custom assignment of a built-in policy.
+
+For the groups themselves, see [Management groups](management-groups.md).
+
+## At a glance
+
+| Group | Assignments | Full ALZ |
+|---|---|---|
+| `alz` | 9 (8 + 1 custom) | 17 |
+| `alz-platform` | 2 | 40 |
+| `alz-landingzones` | 7 | 53 |
+| `alz-corp` | 5 | 5 |
+| `alz-online` | 0 | 0 |
+| `alz-sandbox` | 1 | 1 |
+| `alz-decommissioned` | 1 | 1 |
+| **Total** | **25** | **117** |
+
+A subscription inherits the assignments of its group and every group above it. The single subscription this project runs in sits in `alz-platform`, so it gets the `alz` and `alz-platform` assignments: 11 in total.
+
+## Selection rules
+
+- **Keep** guardrails that stop common, costly mistakes, such as public IP addresses on VMs, open RDP or SSH ports, or HTTP access to storage accounts.
+- **Keep** the logging and security baseline policies, because they're free or cheap and they show up in every audit.
+- **Drop** anything that turns on a paid service, such as Azure DDoS Protection, Microsoft Defender for Cloud plans, or backup vaults.
+- **Drop** guardrails for services a small company probably doesn't use yet, such as AKS, Azure Synapse Analytics, or Azure Machine Learning. Add them when a customer starts to use the service.
+
+The selection is this project's own recommendation, not official guidance. Microsoft's guidance on [tailoring the Azure landing zone architecture](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/tailoring-alz) supports adapting ALZ to your requirements.
+
+## Assignments by group
+
+### `alz`
+
+| Assignment | What it does |
+|---|---|
+| `Deny-Classic-Resources` | Blocks classic (Azure Service Manager) resources. |
+| `Deny-UnmanagedDisk` | Blocks VMs and scale sets that don't use managed disks. |
+| `Deploy-AzActivity-Log` | Sends the Activity log to the central Log Analytics workspace. |
+| `Deploy-Diag-LogsCat` | Turns on resource logs for supported resources, and sends them to Log Analytics. |
+| `Deploy-MCSB2-Monitoring` | Audits resources against the Microsoft cloud security benchmark v2. |
+| `Deploy-MDFC-Config-H224` | Configures Microsoft Defender for Cloud: the security contact and the export to Log Analytics. Every paid Defender plan is set to `Disabled`. |
+| `Audit-UnusedResources` | Flags unattached disks, unused public IP addresses, and empty App Service plans. |
+| `Audit-ResourceRGLocation` | Flags resources in a different region from their resource group. |
+| Allowed locations (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central and `global`, which some services need. The ALZ library doesn't include a region restriction. |
+
+### `alz-platform`
+
+| Assignment | What it does |
+|---|---|
+| `Enforce-GR-KeyVault` | Applies Key Vault guardrails, such as soft delete and purge protection. |
+| `Enforce-Subnet-Private` | Audits subnets that allow default outbound internet access. |
+
+### `alz-landingzones`
+
+| Assignment | What it does |
+|---|---|
+| `Deny-MgmtPorts-Internet` | Blocks RDP and SSH access from the internet. |
+| `Deny-Subnet-Without-Nsg` | Requires a network security group on every subnet. |
+| `Deny-IP-forwarding` | Blocks IP forwarding on network interfaces. |
+| `Deny-Storage-http` | Requires HTTPS for storage accounts. |
+| `Enforce-TLS-SSL-Q225` | Enforces TLS 1.2 or later across services. |
+| `Enforce-GR-KeyVault` | Applies the same Key Vault guardrails as `alz-platform`. |
+| `Deploy-SQL-TDE` | Turns on Transparent Data Encryption for SQL databases. It's free. |
+
+### `alz-corp`
+
+| Assignment | What it does |
+|---|---|
+| `Deny-Public-Endpoints` | Blocks public network access on PaaS services. |
+| `Deny-Public-IP-On-NIC` | Blocks public IP addresses on network interfaces. |
+| `Deny-HybridNetworking` | Blocks VPN, ExpressRoute, and Virtual WAN gateways in workloads, because connectivity belongs in the hub. |
+| `Audit-PeDnsZones` | Flags private DNS zones created outside the hub. |
+| `Deploy-Private-DNS-Zones` | Registers private endpoints in the hub's private DNS zones. Turn it on after `30-connectivity` exists, because it needs the zone IDs. |
+
+### `alz-online`
+
+No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and public endpoints are allowed.
+
+### `alz-sandbox`
+
+| Assignment | What it does |
+|---|---|
+| `Enforce-ALZ-Sandbox` | Blocks resource types that could connect the sandbox to other networks, such as VPN gateways, and denies virtual network peering. |
+
+### `alz-decommissioned`
+
+| Assignment | What it does |
+|---|---|
+| `Enforce-ALZ-Decomm` | Denies new resources, except a short allowed list, and shuts down VMs. |
+
+## Dropped assignments, and when to add them back
+
+| Dropped | Why | Add it back when |
+|---|---|---|
+| `Enable-DDoS-VNET` | Attaches an Azure DDoS Network Protection plan to every virtual network, at about USD 3,000 a month. See [DDoS Protection pricing](https://azure.microsoft.com/pricing/details/ddos-protection/). | A customer needs DDoS Network Protection. Put it behind a feature flag. |
+| `Deploy-MDEndpoints`, `Deploy-MDEndpointsAMA`, `Deploy-MDFC-OssDb`, `Deploy-MDFC-SqlAtp` | Turn on paid Defender plans. | A customer buys Defender for Cloud plans. |
+| `Deploy-VM-Backup` | Creates Recovery Services vaults that you pay for. | A customer wants automatic VM backup. |
+| VM monitoring and change tracking policies | Need the Azure Monitor Agent, data collection rules, and a managed identity. | After `20-management` adds data collection rules. |
+| `Deploy-SvcHealth-BuiltIn` | Needs an action group. | After `20-management` adds an action group. |
+| `Deploy-ASC-Monitoring` | The v1 benchmark. This project keeps only v2 to avoid duplicate findings. | Not planned. |
+| `Audit-ZoneResiliency`, `Audit-TrustedLaunch` | Add noise for a small, single-region setup. | A customer needs zone resilience or Trusted Launch. |
+| `Enforce-ACSB` | Needs guest configuration extensions on every VM. | A customer needs the Azure compute security baseline. |
+| `Enforce-Encrypt-CMK0` | Customer-managed keys add a lot of overhead. | A customer's compliance rules require customer-managed keys. |
+| About 25 `Enforce-GR-*` service guardrails | Cover services a small company may never deploy. | A customer starts to use the service. |
+| AKS policies, `Audit-AppGW-WAF`, `Deploy-AzSqlDb-Auditing`, `Enforce-ASR` | Cover services that aren't in scope yet, or add Log Analytics ingestion cost. | A customer starts to use AKS, Application Gateway, SQL auditing, or Azure Site Recovery. |
+
+## Dependencies on later layers
+
+Three `alz` assignments need the Log Analytics workspace that `20-management` creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`.
+
+Names are deterministic, so `10-governance` builds the workspace resource ID from its CAF name before the workspace exists. The policies start to work after `20-management` creates the workspace.
+
+`Deploy-Private-DNS-Zones` in `alz-corp` needs the private DNS zones from `30-connectivity`, so it stays off until that layer exists.
+
+## How policies work
+
+### Effects
+
+Each policy has an **effect** that decides what happens when a resource breaks the rule.
+
+| Effect | What happens | Example |
+|---|---|---|
+| **Deny** | Azure rejects the request. The resource isn't created or changed. | `Deny-MgmtPorts-Internet` |
+| **Audit** | Azure allows the request, and marks the resource as noncompliant. | `Audit-UnusedResources` |
+| **AuditIfNotExists** | Azure allows the request, and flags it if a related setting is missing. | Many checks in `Deploy-MCSB2-Monitoring` |
+| **Modify** | Azure changes the request before it saves it, for example, to set a property. | Parts of `Enforce-TLS-SSL-Q225` |
+| **DeployIfNotExists** | Azure allows the resource, then deploys something next to it, such as a diagnostic setting. | `Deploy-Diag-LogsCat` |
+| **DenyAction** | Azure blocks a specific action, such as delete, on existing resources. | None in this project |
+
+Many ALZ policies take the effect as a parameter. You can start with Audit, check the results, and switch to Deny later.
+
+### What a denied request looks like
+
+Policy checks every create and update request that goes through Azure Resource Manager, whether it comes from the Azure portal, the Azure CLI, or Terraform.
+
+With Terraform, `terraform plan` still succeeds, because it doesn't create anything. The error appears during `terraform apply`, and it names the assignment that blocked the request:
+
+```
+Error: creating Network Security Group Rule ...
+  Status=403 Code="RequestDisallowedByPolicy"
+  Message="Resource 'allow-rdp' was disallowed by policy.
+  Policy identifiers: '[{"policyAssignment":{"name":"Deny-MgmtPorts-Internet" ...'"
+```
+
+### Resources that already exist
+
+When you assign a new policy, Azure doesn't delete or change resources that already exist.
+
+- **Deny:** Existing resources show as noncompliant. The next update to a noncompliant resource is denied until you fix it.
+- **Audit:** Existing resources show as noncompliant.
+- **Modify and DeployIfNotExists:** These act on new and updated resources only. To fix existing resources, start a **remediation task**.
+
+### When evaluation happens
+
+- **On every create or update.** Deny and Modify act immediately. DeployIfNotExists runs shortly after the resource is created.
+- **After a new assignment.** Azure scans the scope. It can take up to a few hours for a large scope.
+- **Every 24 hours.** Azure runs a full compliance scan.
+
+### Where to see audit results
+
+| Where | Best for |
+|---|---|
+| Azure portal: **Policy > Compliance** | The current state. Set the scope to `alz` to see the whole hierarchy, and select an assignment to see each noncompliant resource. |
+| Azure portal: a resource's **Policies** page | The rules one resource passes or fails. |
+| **Microsoft Defender for Cloud > Recommendations** | Security benchmark findings, with severity and steps to fix. It's free with foundational CSPM. |
+| Azure CLI | Quick checks and scripts. |
+| Log Analytics | History and alerts, after `20-management` exists. |
+
+These Azure CLI commands are read-only:
+
+```bash
+# How many resources fail each assignment
+az policy state summarize --management-group alz
+
+# Every noncompliant resource, with the assignment that flagged it
+az policy state list --management-group alz \
+  --filter "complianceState eq 'NonCompliant'" \
+  --query "[].{resource:resourceId, policy:policyAssignmentName}" -o table
+```
+
+Every Audit and Deny event is also written to the Activity log, which `Deploy-AzActivity-Log` sends to Log Analytics. Use this query to see who did what, and when:
+
+```kusto
+AzureActivity
+| where OperationNameValue in~ ("Microsoft.Authorization/policies/audit/action",
+                                "Microsoft.Authorization/policies/deny/action")
+| project TimeGenerated, OperationNameValue, ResourceId, Caller
+```
+
+### When a policy is wrong for one resource
+
+Sometimes a rule is right in general but wrong for one case. You have three options:
+
+1. **Create an exemption.** It excludes one resource, resource group, or subscription from one assignment. Choose the category **Waiver** when you accept the risk, or **Mitigated** when you meet the intent another way. Set an expiry date.
+2. **Set the enforcement mode to `DoNotEnforce`.** The assignment still reports, but it doesn't deny or deploy anything. Use it to test a new policy before you enforce it.
+3. **Move the subscription to a better group.** For example, an internet-facing workload belongs in `alz-online`, not in `alz-corp` with an exemption.
+
+## Learn more
+
+- [Azure Policy definitions effect basics](https://learn.microsoft.com/azure/governance/policy/concepts/effect-basics)
+- [Get compliance data of Azure resources](https://learn.microsoft.com/azure/governance/policy/how-to/get-compliance-data)
+- [Remediate noncompliant resources](https://learn.microsoft.com/azure/governance/policy/how-to/remediate-resources)
+- [Azure Policy exemption structure](https://learn.microsoft.com/azure/governance/policy/concepts/exemption-structure)
+- [Azure Landing Zones Library](https://github.com/Azure/Azure-Landing-Zones-Library) on GitHub

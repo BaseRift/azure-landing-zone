@@ -97,3 +97,4 @@ You can add the extra groups later if a customer grows into them. Microsoft's gu
 - [Management groups design area](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-management-groups) on Microsoft Learn
 - [What are Azure management groups?](https://learn.microsoft.com/azure/governance/management-groups/overview)
 - [Subscriptions](subscriptions.md) in this repository
+- [Policies](policies.md) in this repository
