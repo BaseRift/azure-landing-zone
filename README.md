@@ -31,7 +31,7 @@ bootstrap/          pipeline identities + optional state storage (plain azurerm,
 modules/            wrapper modules over AVM
 platform/           root modules, one state each (10-, 20-, 30-)
 landing-zones/      one config file per workload, input to subscription vending
-docs/               reference pages, such as the management group guide
+docs/               reference pages for management groups and subscriptions
 docs/adr/           architecture decision records
 ```
 
@@ -93,3 +93,4 @@ The [architecture decision records](docs/adr/README.md) explain each significant
 ## Reference
 
 - [Management groups](docs/management-groups.md): what each group in the hierarchy is for, and where a subscription belongs.
+- [Subscriptions](docs/subscriptions.md): the subscription model for customers, and the single subscription this project runs in today.
