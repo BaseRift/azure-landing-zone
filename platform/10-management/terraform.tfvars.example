@@ -1,0 +1,15 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is git-ignored, so your IDs stay local.
+
+tenant_id                = "00000000-0000-0000-0000-000000000000"
+platform_subscription_id = "00000000-0000-0000-0000-000000000000"
+owner                    = "platform-team"
+
+# Optional. These are the defaults.
+# location              = "polandcentral"
+# environment           = "prod"
+# instance              = "001"
+# log_retention_in_days = 30
+# log_daily_quota_gb    = null
+# tags                  = {}
+# enable_telemetry      = true

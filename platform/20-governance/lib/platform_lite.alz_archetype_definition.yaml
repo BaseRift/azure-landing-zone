@@ -1,0 +1,9 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# See docs/policies.md.
+name: platform_lite
+policy_assignments:
+  - Enforce-GR-KeyVault
+  - Enforce-Subnet-Private
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

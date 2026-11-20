@@ -1,0 +1,29 @@
+# An override, not a new archetype: the library's root archetype also deploys
+# every ALZ policy definition that the other groups need.
+# See docs/policies.md for why each assignment was removed.
+#
+# Kept from the base root archetype, so not listed below:
+#   Audit-ResourceRGLocation, Audit-UnusedResources, Deny-Classic-Resources,
+#   Deny-UnmanagedDisk, Deploy-AzActivity-Log, Deploy-Diag-LogsCat,
+#   Deploy-MCSB2-Monitoring, Deploy-MDFC-Config-H224
+# A library upgrade can add to this list. Check the plan for new assignments at alz.
+name: root_lite
+base_archetype: root
+policy_assignments_to_add:
+  - Allowed-Locations
+policy_assignments_to_remove:
+  - Audit-TrustedLaunch
+  - Audit-ZoneResiliency
+  - Deploy-ASC-Monitoring
+  - Deploy-MDEndpoints
+  - Deploy-MDEndpointsAMA
+  - Deploy-MDFC-OssDb
+  - Deploy-MDFC-SqlAtp
+  - Deploy-SvcHealth-BuiltIn
+  - Enforce-ACSB
+policy_definitions_to_add: []
+policy_definitions_to_remove: []
+policy_set_definitions_to_add: []
+policy_set_definitions_to_remove: []
+role_definitions_to_add: []
+role_definitions_to_remove: []

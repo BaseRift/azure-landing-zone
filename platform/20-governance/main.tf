@@ -1,0 +1,66 @@
+module "naming" {
+  source = "../../modules/naming"
+
+  location    = var.location
+  environment = var.environment
+  instance    = var.instance
+}
+
+data "azapi_client_config" "current" {}
+
+# The workspace comes from 10-management. Looking it up makes the plan fail
+# early, with a clear error, if that layer isn't deployed yet. A plain ID isn't
+# enough: some policy role assignments are created on the workspace itself.
+data "azapi_resource" "log_analytics_workspace" {
+  type      = "Microsoft.OperationalInsights/workspaces@2023-09-01"
+  name      = local.log_analytics_workspace_name
+  parent_id = provider::azapi::subscription_resource_id(var.platform_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
+}
+
+module "alz" {
+  source  = "Azure/avm-ptn-alz/azurerm"
+  version = "0.22.0"
+
+  architecture_name  = "alz-lite"
+  parent_resource_id = data.azapi_client_config.current.tenant_id
+  location           = var.location
+  enable_telemetry   = var.enable_telemetry
+
+  # Values that several library assignments share, keyed by the default names
+  # in the library's alz_policy_default_values.json.
+  policy_default_values = {
+    log_analytics_workspace_id = jsonencode({ value = data.azapi_resource.log_analytics_workspace.id })
+    email_security_contact     = jsonencode({ value = var.security_contact_email })
+    resource_group_location    = jsonencode({ value = var.location })
+    resource_group_name_mdfc   = jsonencode({ value = local.mdfc_export_resource_group_name })
+  }
+
+  policy_assignments_to_modify = {
+    (local.root_management_group_id) = {
+      policy_assignments = {
+        Allowed-Locations = {
+          parameters = {
+            listOfAllowedLocations = jsonencode({ value = var.allowed_locations })
+          }
+        }
+      }
+    }
+
+    (local.corp_management_group_id) = {
+      policy_assignments = {
+        # Needs the private DNS zones from 30-connectivity. Turn on enforcement
+        # after that layer exists. See docs/policies.md.
+        Deploy-Private-DNS-Zones = {
+          enforcement_mode = "DoNotEnforce"
+        }
+      }
+    }
+  }
+
+  subscription_placement = {
+    platform = {
+      subscription_id       = var.platform_subscription_id
+      management_group_name = local.platform_management_group_id
+    }
+  }
+}

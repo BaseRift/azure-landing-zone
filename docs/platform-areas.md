@@ -1,0 +1,88 @@
+# Platform areas
+
+This page explains where the terms *management*, *governance*, and *connectivity* come from, and what each one is responsible for. Use it to decide which layer a new resource or policy belongs in.
+
+## Where the terms come from
+
+All three terms come from the Azure landing zone (ALZ) guidance in the Cloud Adoption Framework (CAF). ALZ uses them in two ways:
+
+- **Design areas** are topics you have to make decisions about. Governance, Management, and Network topology and connectivity are three of the eight [ALZ design areas](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-areas).
+- **Platform subscriptions** are where shared resources live. Management and Connectivity are also subscriptions in the [ALZ conceptual architecture](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/), each under its own management group.
+
+There's no governance subscription. Governance applies across the whole management group hierarchy through Azure Policy and role assignments, so it doesn't live in one subscription.
+
+The layers in this project follow the same split:
+
+| Layer | ALZ area | Deploys to |
+|---|---|---|
+| `platform/10-management` | Management | The platform subscription |
+| `platform/20-governance` | Governance and Resource organization | Management groups under `alz` |
+| `platform/30-connectivity` | Network topology and connectivity | The platform subscription |
+
+Full ALZ uses separate management and connectivity subscriptions. This project starts with one subscription under `alz-platform`. See [Subscriptions](subscriptions.md).
+
+## Management
+
+Management covers operations for the platform and its workloads: monitoring, logging, patching, and recovery. Source: [Management design area](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/management).
+
+Typical resources:
+
+- A central Log Analytics workspace, which receives diagnostic settings and activity logs from every subscription.
+- Data collection rules for Azure Monitor Agent, such as VM Insights, Change Tracking and Inventory, and Defender for SQL.
+- User-assigned managed identities that the Azure Monitor Agent policies use.
+- Microsoft Sentinel, when the security team doesn't run it in a separate subscription.
+- An Automation account. Older ALZ versions deploy one, and newer versions don't.
+
+Responsibilities:
+
+- Monitor the platform and workloads, with alerts and dashboards.
+- Keep operations compliant, for example, with update management through Azure Update Manager.
+- Plan business continuity and disaster recovery with Azure Backup and Azure Site Recovery.
+
+## Governance
+
+Governance covers the rules and guardrails that keep every subscription compliant, secure, and cost-controlled. Source: [Governance design area](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/governance).
+
+What it delivers:
+
+- Azure Policy definitions, initiatives, and assignments at management group scope. Examples include allowed regions, required tags, diagnostic settings through `DeployIfNotExists`, denied public IP addresses in `alz-corp`, and Microsoft Defender for Cloud plans.
+- Policy exemptions and remediation tasks.
+- Role assignments for the managed identities of `DeployIfNotExists` and `Modify` policies. Some of these are on the Log Analytics workspace, so `20-governance` runs after `10-management`. See [ADR 0004](adr/0004-management-before-governance.md).
+- Cost controls, such as budgets, tags for chargeback, and restrictions on allowed resource sizes.
+- Regulatory compliance tracking through built-in initiatives, such as the Microsoft cloud security benchmark.
+
+The management group hierarchy belongs to a different design area, [Resource organization](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-management-groups). It lives in `20-governance` because you assign policies to management groups, and `Azure/avm-ptn-alz` deploys both together. See [Management groups](management-groups.md) and [Policies](policies.md).
+
+## Connectivity
+
+Connectivity covers network topology, hybrid connectivity, Domain Name System (DNS), and traffic inspection. Source: [Network topology and connectivity design area](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/network-topology-and-connectivity).
+
+Typical resources:
+
+- A hub virtual network, or Azure Virtual WAN, in each region.
+- Azure Firewall or a third-party network virtual appliance to inspect traffic.
+- VPN Gateway and ExpressRoute gateways for on-premises connectivity.
+- Azure Bastion for secure access to virtual machines.
+- Azure DDoS Protection.
+- Private DNS zones for Azure Private Link, linked to the hub.
+- Azure DNS Private Resolver for hybrid name resolution.
+- Route tables and the IP address plan.
+
+Responsibilities:
+
+- Peer landing zone virtual networks to the hub, together with subscription vending.
+- Control traffic that enters and leaves the platform. Workload-specific ingress, such as Application Gateway with a web application firewall, usually stays in the workload's landing zone.
+
+Azure Firewall, Azure DDoS Protection, VPN and ExpressRoute gateways, and Azure Bastion are expensive. In this project, each one sits behind a feature flag that defaults to `false`.
+
+## Other ALZ areas
+
+Full ALZ has more parts than these three:
+
+- **Identity:** a platform subscription and management group for domain controllers or Microsoft Entra Domain Services. This project merges it into `alz-platform`.
+- **Security:** newer ALZ versions add a separate subscription for Microsoft Sentinel and other security tools.
+- **Other design areas:** Azure billing and Microsoft Entra tenants, Identity and access management, Security, and Platform automation and DevOps. The pipeline identities in [`bootstrap`](../bootstrap/README.md) belong to Platform automation and DevOps.
+
+## Who owns what
+
+In CAF, a central platform team owns management, governance, and connectivity. Application teams own the workload landing zones. Those landing zones use what the platform provides: their logs go to the management workspace, governance policies apply to them, and their traffic flows through the connectivity hub.

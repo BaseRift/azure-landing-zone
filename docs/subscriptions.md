@@ -23,7 +23,7 @@ Tenant Root Group
 
 What this means:
 
-- **Every layer deploys to the same subscription.** `bootstrap`, `20-management`, `30-connectivity`, and any test workload share it.
+- **Every layer deploys to the same subscription.** `bootstrap`, `10-management`, `30-connectivity`, and any test workload share it.
 - **Only `alz` and `alz-platform` policies apply.** A subscription can sit in only one management group, so the policies on `alz-corp`, `alz-online`, and `alz-sandbox` don't reach anything yet.
 - **You can't see workload policies in action.** For example, the corp rule that denies public IP addresses won't block anything until a subscription sits in `alz-corp`.
 - **The empty groups still matter.** They're ready for the first workload subscription, so adding one doesn't change the hierarchy.

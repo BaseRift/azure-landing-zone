@@ -1,18 +1,8 @@
 locals {
-  # CAF doesn't publish region codes, so this map defines them. See docs/adr/0001.
-  region_codes = {
-    polandcentral      = "plc"
-    westeurope         = "weu"
-    northeurope        = "neu"
-    swedencentral      = "sdc"
-    germanywestcentral = "gwc"
-    uksouth            = "uks"
-  }
-
-  region_code = local.region_codes[var.location]
-
-  # <type>-<workload>-<env>-<region>-<instance>
-  name_suffix = "${var.environment}-${local.region_code}-${var.instance}"
+  # <type>-<workload>-<env>-<region>-<instance>. modules/naming builds the
+  # shared part, so every layer uses the same region codes. See docs/adr/0001.
+  region_code = module.naming.region_code
+  name_suffix = module.naming.name_suffix
 
   resource_group_name = "rg-bootstrap-${local.name_suffix}"
 

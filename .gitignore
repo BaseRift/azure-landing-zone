@@ -1,5 +1,7 @@
 # Terraform
 **/.terraform/*
+# alz provider cache of the ALZ library, downloaded on each plan
+**/.alzlib/
 *.tfstate
 *.tfstate.*
 *.tfplan

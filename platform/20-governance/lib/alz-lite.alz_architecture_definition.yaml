@@ -1,0 +1,46 @@
+# The ALZ-lite hierarchy: seven management groups instead of twelve.
+# See docs/management-groups.md and docs/adr/0003.
+name: alz-lite
+management_groups:
+  - id: alz
+    display_name: Azure Landing Zones
+    archetypes:
+      - root_lite
+    parent_id: null
+    exists: false
+  - id: alz-platform
+    display_name: Platform
+    archetypes:
+      - platform_lite
+    parent_id: alz
+    exists: false
+  - id: alz-landingzones
+    display_name: Landing zones
+    archetypes:
+      - landing_zones_lite
+    parent_id: alz
+    exists: false
+  - id: alz-corp
+    display_name: Corp
+    archetypes:
+      - corp_lite
+    parent_id: alz-landingzones
+    exists: false
+  - id: alz-online
+    display_name: Online
+    archetypes:
+      - online_lite
+    parent_id: alz-landingzones
+    exists: false
+  - id: alz-sandbox
+    display_name: Sandbox
+    archetypes:
+      - sandbox_lite
+    parent_id: alz
+    exists: false
+  - id: alz-decommissioned
+    display_name: Decommissioned
+    archetypes:
+      - decommissioned_lite
+    parent_id: alz
+    exists: false

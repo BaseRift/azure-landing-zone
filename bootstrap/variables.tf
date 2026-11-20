@@ -12,33 +12,18 @@ variable "location" {
   description = "Azure region for the bootstrap resources, for example, polandcentral."
   type        = string
   default     = "polandcentral"
-
-  validation {
-    condition     = contains(keys(local.region_codes), var.location)
-    error_message = "location must be one of the regions in local.region_codes. Add a code there to use a new region."
-  }
 }
 
 variable "environment" {
   description = "Environment component of resource names. Also the name of the GitHub environment whose jobs can sign in as the apply identity."
   type        = string
   default     = "prod"
-
-  validation {
-    condition     = contains(["prod", "dev", "test"], var.environment)
-    error_message = "environment must be prod, dev, or test."
-  }
 }
 
 variable "instance" {
   description = "Three-digit instance component of resource names."
   type        = string
   default     = "001"
-
-  validation {
-    condition     = can(regex("^[0-9]{3}$", var.instance))
-    error_message = "instance must be three digits, for example, 001."
-  }
 }
 
 variable "owner" {

@@ -107,6 +107,12 @@ When it's on, the storage account uses secure defaults:
 | azurerm | 4.81.0 |
 | random | 3.9.1 |
 
+## Modules
+
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| naming | ../modules/naming | n/a |
+
 ## Resources
 
 | Name | Type |

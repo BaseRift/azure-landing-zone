@@ -20,8 +20,8 @@ Each layer is a separate Terraform root module with its own state. Deploy them i
 | Layer | Purpose | Status |
 |---|---|---|
 | [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. | Ready |
-| `platform/10-governance` | Management group hierarchy and ALZ policies. | Planned |
-| `platform/20-management` | Log Analytics workspace and data collection rules. | Planned |
+| [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. | In progress |
+| [`platform/20-governance`](platform/20-governance/) | Management group hierarchy and ALZ policies. Needs `10-management`. | In progress |
 | `platform/30-connectivity` | Hub virtual network, private Domain Name System (DNS) zones, and an optional firewall. | Planned |
 
 ## Repository layout
@@ -34,6 +34,8 @@ landing-zones/      one config file per workload, input to subscription vending
 docs/               reference pages for management groups, subscriptions, and policies
 docs/adr/           architecture decision records
 ```
+
+Folders in `bootstrap/` and `platform/` are *layers*: root modules that you deploy, each with its own state. Folders in `modules/` are child modules that layers call, and you never deploy them directly. See [Platform layers](platform/README.md).
 
 ## Prerequisites
 
@@ -92,6 +94,8 @@ The [architecture decision records](docs/adr/README.md) explain each significant
 
 ## Reference
 
+- [Platform areas](docs/platform-areas.md): where management, governance, and connectivity come from in ALZ, and what each one is responsible for.
 - [Management groups](docs/management-groups.md): what each group in the hierarchy is for, and where a subscription belongs.
 - [Subscriptions](docs/subscriptions.md): the subscription model for customers, and the single subscription this project runs in today.
 - [Policies](docs/policies.md): the policy assignments on each management group, and how policies work.
+- [Terraform commands](docs/terraform-commands.md): a quick reference for running Terraform from your machine.

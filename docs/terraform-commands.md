@@ -1,0 +1,132 @@
+# Terraform commands
+
+A quick reference for running Terraform in this repository from your own machine.
+
+## Before you start
+
+Sign in to the right tenant, and check where you are:
+
+```bash
+az login --tenant <tenant-id>
+az account show --query "{subscription:name, tenant:tenantId}" -o table
+```
+
+Layers that set `tenant_id` or `subscription_id` in `terraform.tfvars` use those values, whatever the Azure CLI has selected. Check them before every plan.
+
+## Deploy a layer
+
+Run these commands inside the layer's folder, for example, `platform/20-governance`:
+
+1. Copy the example variables file the first time, and fill in your values:
+
+   ```bash
+   cp terraform.tfvars.example terraform.tfvars
+   ```
+
+2. Download the providers and modules:
+
+   ```bash
+   terraform init
+   ```
+
+3. Format the code, and check it:
+
+   ```bash
+   terraform fmt -recursive
+   terraform validate
+   ```
+
+4. Plan, and save the plan to a file:
+
+   ```bash
+   terraform plan -out tfplan
+   ```
+
+5. Read the plan. Look at the summary line, and at every resource that's destroyed or replaced:
+
+   ```
+   Plan: 274 to add, 0 to change, 0 to destroy.
+   ```
+
+6. Apply exactly the plan you reviewed:
+
+   ```bash
+   terraform apply tfplan
+   ```
+
+> [!IMPORTANT]
+> Always apply a saved plan file. `terraform apply` without a file makes a new plan, which can differ from the one you reviewed.
+
+## Symbols in a plan
+
+| Symbol | Means |
+|---|---|
+| `+` | Create |
+| `~` | Update in place |
+| `-/+` | Destroy, then create again (replace) |
+| `-` | Destroy |
+| `<=` | Read a data source |
+
+A replace (`-/+`) deletes the resource. Find out why before you apply it. The plan marks the attribute that forces it with `# forces replacement`.
+
+## Look around
+
+These commands only read. They never change Azure or state:
+
+| Command | Shows |
+|---|---|
+| `terraform state list` | Every resource that this layer manages |
+| `terraform state show '<address>'` | One resource's attributes, for example, `terraform state show azurerm_resource_group.bootstrap` |
+| `terraform output` | The layer's outputs |
+| `terraform show tfplan` | A saved plan, again |
+| `terraform providers` | The providers that the layer and its modules need |
+| `terraform version` | The Terraform and provider versions |
+
+## Other useful commands
+
+| Command | When |
+|---|---|
+| `terraform init -upgrade` | After you change a provider or module version |
+| `terraform plan -refresh-only` | To see what changed in Azure outside Terraform, without planning any changes |
+| `terraform force-unlock <lock-id>` | Only when a run crashed and left a lock. Make sure nothing else is running first. |
+
+## Commands to be careful with
+
+These commands change Azure or state, and some can't be undone:
+
+| Command | Risk |
+|---|---|
+| `terraform destroy` | Deletes everything that the layer manages |
+| `terraform state rm` | Makes Terraform forget a resource. The resource stays in Azure, but Terraform stops managing it. |
+| `terraform state mv` | Moves a resource to a new address in state. A wrong address can lead to a destroy and re-create. |
+| `terraform import` | Brings an existing resource under Terraform's management |
+
+Back up `terraform.tfstate` before you run any of them, while state is local.
+
+## Before you commit
+
+Run these commands from the repository root:
+
+```bash
+terraform fmt -recursive
+tflint --recursive
+vale .
+terraform-docs -c .terraform-docs.yml <layer-or-module-folder>
+git status
+```
+
+Check that `git status` doesn't list `terraform.tfvars`, `*.tfstate`, or `tfplan`. `.gitignore` excludes them, but check anyway.
+
+## Common errors
+
+| Error | Usually means |
+|---|---|
+| `RequestDisallowedByPolicy` | A policy denied the request. The message names the assignment. See [Policies](policies.md). |
+| `Error acquiring the state lock` | Another run is in progress, or a crashed run left a lock. |
+| `AuthorizationFailed` | Your account lacks a role at that scope. |
+| `Inconsistent dependency lock file` | Run `terraform init`, or `terraform init -upgrade` after a version change. |
+
+## Learn more
+
+- [Terraform CLI documentation](https://developer.hashicorp.com/terraform/cli)
+- [Platform layers](../platform/README.md) in this repository

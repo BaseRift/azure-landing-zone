@@ -1,3 +1,11 @@
+module "naming" {
+  source = "../modules/naming"
+
+  location    = var.location
+  environment = var.environment
+  instance    = var.instance
+}
+
 resource "azurerm_resource_group" "bootstrap" {
   name     = local.resource_group_name
   location = var.location

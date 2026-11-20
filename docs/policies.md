@@ -2,7 +2,7 @@
 
 This page lists the Azure Policy assignments on each management group, and explains how policies work. Use it as a quick reference when someone asks why a request was denied, or why a resource shows as noncompliant.
 
-`platform/10-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except one custom assignment of a built-in policy.
+`platform/20-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except one custom assignment of a built-in policy.
 
 For the groups themselves, see [Management groups](management-groups.md).
 
@@ -44,7 +44,7 @@ The selection is this project's own recommendation, not official guidance. Micro
 | `Deploy-MDFC-Config-H224` | Configures Microsoft Defender for Cloud: the security contact and the export to Log Analytics. Every paid Defender plan is set to `Disabled`. |
 | `Audit-UnusedResources` | Flags unattached disks, unused public IP addresses, and empty App Service plans. |
 | `Audit-ResourceRGLocation` | Flags resources in a different region from their resource group. |
-| Allowed locations (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central and `global`, which some services need. The ALZ library doesn't include a region restriction. |
+| Allowed locations (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central. The built-in policy already exempts the `global` location, which some services need. The ALZ library doesn't include a region restriction. |
 
 ### `alz-platform`
 
@@ -98,8 +98,8 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 | `Enable-DDoS-VNET` | Attaches an Azure DDoS Network Protection plan to every virtual network, at about USD 3,000 a month. See [DDoS Protection pricing](https://azure.microsoft.com/pricing/details/ddos-protection/). | A customer needs DDoS Network Protection. Put it behind a feature flag. |
 | `Deploy-MDEndpoints`, `Deploy-MDEndpointsAMA`, `Deploy-MDFC-OssDb`, `Deploy-MDFC-SqlAtp` | Turn on paid Defender plans. | A customer buys Defender for Cloud plans. |
 | `Deploy-VM-Backup` | Creates Recovery Services vaults that you pay for. | A customer wants automatic VM backup. |
-| VM monitoring and change tracking policies | Need the Azure Monitor Agent, data collection rules, and a managed identity. | After `20-management` adds data collection rules. |
-| `Deploy-SvcHealth-BuiltIn` | Needs an action group. | After `20-management` adds an action group. |
+| VM monitoring and change tracking policies | Need the Azure Monitor Agent, data collection rules, and a managed identity. | After `10-management` adds data collection rules. |
+| `Deploy-SvcHealth-BuiltIn` | Needs an action group. | After `10-management` adds an action group. |
 | `Deploy-ASC-Monitoring` | The v1 benchmark. This project keeps only v2 to avoid duplicate findings. | Not planned. |
 | `Audit-ZoneResiliency`, `Audit-TrustedLaunch` | Add noise for a small, single-region setup. | A customer needs zone resilience or Trusted Launch. |
 | `Enforce-ACSB` | Needs guest configuration extensions on every VM. | A customer needs the Azure compute security baseline. |
@@ -109,9 +109,9 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 
 ## Dependencies on later layers
 
-Three `alz` assignments need the Log Analytics workspace that `20-management` creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`.
+Three `alz` assignments need the Log Analytics workspace that `10-management` creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`.
 
-Names are deterministic, so `10-governance` builds the workspace resource ID from its CAF name before the workspace exists. The policies start to work after `20-management` creates the workspace.
+The workspace must exist before `20-governance` runs. The workspace ID is a policy parameter, and some of the policy identities' role assignments are created on the workspace itself. Azure can't create a role assignment on a resource that doesn't exist. `20-governance` looks the workspace up by name, so its plan fails early with `Resource not found` if `10-management` isn't deployed. See [ADR 0004](adr/0004-management-before-governance.md).
 
 `Deploy-Private-DNS-Zones` in `alz-corp` needs the private DNS zones from `30-connectivity`, so it stays off until that layer exists.
 
@@ -167,7 +167,7 @@ When you assign a new policy, Azure doesn't delete or change resources that alre
 | Azure portal: a resource's **Policies** page | The rules one resource passes or fails. |
 | **Microsoft Defender for Cloud > Recommendations** | Security benchmark findings, with severity and steps to fix. It's free with foundational CSPM. |
 | Azure CLI | Quick checks and scripts. |
-| Log Analytics | History and alerts, after `20-management` exists. |
+| Log Analytics | History and alerts, after `10-management` exists. |
 
 These Azure CLI commands are read-only:
 

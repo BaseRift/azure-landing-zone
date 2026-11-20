@@ -1,0 +1,14 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# See docs/policies.md.
+name: landing_zones_lite
+policy_assignments:
+  - Deny-MgmtPorts-Internet
+  - Deny-Subnet-Without-Nsg
+  - Deny-IP-forwarding
+  - Deny-Storage-http
+  - Enforce-TLS-SSL-Q225
+  - Enforce-GR-KeyVault
+  - Deploy-SQL-TDE
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

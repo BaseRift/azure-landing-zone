@@ -2,7 +2,7 @@
 
 This page explains what each management group in the hierarchy is for. Use it as a quick reference when you decide where a subscription belongs, or when someone asks why a group exists.
 
-`platform/10-governance` builds this hierarchy.
+`platform/20-governance` builds this hierarchy.
 
 ## The hierarchy
 
