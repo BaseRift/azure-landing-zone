@@ -20,7 +20,13 @@ terraform {
 # Pin both providers to one tenant and subscription, whatever the Azure CLI
 # has selected.
 provider "azurerm" {
-  features {}
+  features {
+    # Off by default, so a destroy by mistake leaves 14 days to recover the
+    # workspace and its data. Turn on only for a planned replacement.
+    log_analytics_workspace {
+      permanently_delete_on_destroy = var.permanently_delete_workspace_on_destroy
+    }
+  }
 
   tenant_id       = var.tenant_id
   subscription_id = var.management_subscription_id

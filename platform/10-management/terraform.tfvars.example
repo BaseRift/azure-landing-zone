@@ -13,3 +13,6 @@ owner                      = "platform-team"
 # log_daily_quota_gb    = null
 # tags                  = {}
 # enable_telemetry      = true
+
+# Set to true only for a planned replacement. See README.md.
+# permanently_delete_workspace_on_destroy = false

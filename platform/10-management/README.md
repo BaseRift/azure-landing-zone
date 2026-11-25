@@ -43,6 +43,14 @@ The resource modules create only what's needed. You add data collection rules wh
 
 `log_daily_quota_gb` is off by default. When a workspace reaches its cap, it stops collecting **all** data until the next day, including security logs. Turn it on only when cost matters more than complete logs, and set an alert on the cap.
 
+### Soft delete and permanent delete
+
+When Terraform destroys the workspace, Azure soft-deletes it for 14 days. During that time, you can recover the workspace with its data, but Azure reserves its name. See [Delete and recover a Log Analytics workspace](https://learn.microsoft.com/azure/azure-monitor/logs/delete-workspace).
+
+`permanently_delete_workspace_on_destroy` sets the `azurerm` provider's `permanently_delete_on_destroy` feature. It's `false` by default, so a destroy by mistake is still recoverable. Set it to `true` only for a planned replacement when you want to free the name right away, and set it back afterward. Terraform doesn't store provider settings in state, so the value counts in the same apply that destroys the workspace. A permanently deleted workspace and its data can't be recovered.
+
+If you don't need the old name, keep the default and change `instance` to `002` instead. The old workspace then stays recoverable for 14 days. Change `instance` in `20-governance` too, because governance looks the workspace up by name.
+
 ## Prerequisites
 
 - Terraform 1.9 or later.
@@ -105,6 +113,7 @@ The plan shows a `Deprecated value used` warning from inside the resource group 
 | location | Azure region for the management resources, for example, polandcentral. | `string` | `"polandcentral"` | no |
 | log\_daily\_quota\_gb | Daily ingestion cap in GB, or null for no cap. When the workspace reaches the cap, it stops collecting all data, including security logs, until the next day. | `number` | `null` | no |
 | log\_retention\_in\_days | How many days the workspace keeps data. 30 stays within the retention included in the ingestion price. | `number` | `30` | no |
+| permanently\_delete\_workspace\_on\_destroy | Delete the workspace permanently when Terraform destroys or replaces it, so that its name is free right away. When false, Azure soft-deletes the workspace for 14 days, and you can recover it with its data. | `bool` | `false` | no |
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
 
 ## Outputs

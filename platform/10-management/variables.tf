@@ -52,6 +52,12 @@ variable "tags" {
   default     = {}
 }
 
+variable "permanently_delete_workspace_on_destroy" {
+  description = "Delete the workspace permanently when Terraform destroys or replaces it, so that its name is free right away. When false, Azure soft-deletes the workspace for 14 days, and you can recover it with its data."
+  type        = bool
+  default     = false
+}
+
 variable "log_retention_in_days" {
   description = "How many days the workspace keeps data. 30 stays within the retention included in the ingestion price."
   type        = number
