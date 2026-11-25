@@ -17,3 +17,4 @@ Cloud Adoption Framework
 polandcentral
 (?i)nonproduction
 alzlib
+autoregistration

@@ -35,6 +35,12 @@ Use the CAF pattern with no organization prefix:
 
 Examples: `rg-bootstrap-prod-plc-001`, `id-github-apply-prod-plc-001`, and `vnet-hub-prod-plc-001`.
 
+### Instance
+
+The instance follows the CAF definition: "The instance count for a specific resource, to differentiate it from other resources that have the same naming convention and naming components." See [Define your naming convention](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming).
+
+Each layer's `instance` variable is the first number. When a module creates several resources of one type, it counts up from there. For example, an active-active VPN gateway has two public IPs: `-001` and `-002` for `instance = "001"`, or `-002` and `-003` for `instance = "002"`. The names stay unique, because the resource group name carries the layer's instance too.
+
 ### Region codes
 
 We define our own three-letter codes, because CAF doesn't provide them. The shared [`modules/naming`](../../modules/naming/README.md) module holds the only copy of the map.

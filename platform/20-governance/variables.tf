@@ -73,7 +73,7 @@ variable "security_contact_email" {
 }
 
 variable "enable_telemetry" {
-  description = "Send AVM usage telemetry to Microsoft. See https://aka.ms/avm/telemetryinfo."
+  description = "Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo."
   type        = bool
-  default     = true
+  default     = false
 }

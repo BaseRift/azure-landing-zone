@@ -107,7 +107,7 @@ The plan shows a `Deprecated value used` warning from inside the resource group 
 | management\_subscription\_id | ID of the management subscription that holds the Log Analytics workspace. | `string` | n/a | yes |
 | owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
-| enable\_telemetry | Send AVM usage telemetry to Microsoft. See https://aka.ms/avm/telemetryinfo. | `bool` | `true` | no |
+| enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | location | Azure region for the management resources, for example, polandcentral. | `string` | `"polandcentral"` | no |

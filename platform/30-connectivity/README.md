@@ -1,0 +1,194 @@
+# 30-connectivity
+
+The connectivity layer creates the hub network that workload networks (spokes) connect to, and the private Domain Name System (DNS) zones that every private endpoint registers in. Deploy it after `20-governance`, which places the connectivity subscription in the `alz-connectivity` management group. The `Deploy-Diag-LogsCat` policy from `20-governance` sends the hub's resource logs to the workspace that `10-management` creates.
+
+It wraps two AVM modules:
+
+- [`Azure/avm-res-resources-resourcegroup`](https://registry.terraform.io/modules/Azure/avm-res-resources-resourcegroup/azurerm/0.5.0) for the resource groups.
+- [`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet`](https://registry.terraform.io/modules/Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm/0.18.4) for the hub network and everything in it. The [ALZ accelerator](https://azure.github.io/Azure-Landing-Zones/accelerator/) uses the same module.
+
+## What it creates
+
+With the default settings, it creates:
+
+| Resource | Name | Why |
+|---|---|---|
+| Resource group | `rg-hub-prod-plc-001` | Holds the hub network and the optional firewall, Bastion, and gateways. |
+| Resource group | `rg-hub-dns-prod-plc-001` | Holds the private DNS zones, so the `Deploy-Private-DNS-Zones` policy has one place to point at. |
+| Virtual network | `vnet-hub-prod-plc-001` | The hub, with address space `10.0.0.0/22`. It has no subnets until you turn on a feature that needs one. |
+| Private DNS zones | `privatelink.*`, about 90 | One zone for each Azure Private Link service, each linked to the hub. |
+| Private DNS zone | `polandcentral.azure.local` | Virtual machines in the hub register their names here automatically. |
+
+### Optional features
+
+Each feature sits behind a flag. They all default to `false`, except the private DNS zones.
+
+| Flag | Creates | Hub subnet |
+|---|---|---|
+| `enable_private_dns_zones` | The Private Link DNS zones and the autoregistration zone. Default `true`. | None |
+| `enable_firewall` | Azure Firewall, a firewall policy, a public IP, and route tables. `firewall_sku_tier` picks the tier. | `AzureFirewallSubnet`, /26 |
+| `enable_bastion` | Azure Bastion, Standard SKU, and a public IP. | `AzureBastionSubnet`, /26 |
+| `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-active with two public IPs. | `GatewaySubnet`, /27 |
+| `enable_expressroute_gateway` | A zone-redundant ExpressRoute gateway, `ErGw1AZ`. You also need an ExpressRoute circuit. | `GatewaySubnet`, /27 |
+| `enable_ddos_protection` | An Azure DDoS Network Protection plan, attached to the hub. | None |
+| `enable_private_dns_resolver` | Azure DNS Private Resolver with an inbound endpoint, for on-premises name resolution. | `dns-resolver`, /28 |
+
+The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand.
+
+## Cost
+
+> [!WARNING]
+> The ALZ module turns on the firewall, Bastion, both gateways, and the DDoS plan by default. This layer sets every flag explicitly, so you get them only when you ask for them. Don't remove a flag from `main.tf`, or the module's default comes back.
+
+With the default settings, you pay only for the private DNS zones: about USD 19 a month for 90 zones, plus a small charge for DNS queries. The virtual network and the resource groups are free. See [Azure DNS pricing](https://azure.microsoft.com/pricing/details/dns/).
+
+Each optional feature adds a monthly charge, whether you send traffic through it:
+
+| Feature | Rough cost | Pricing page |
+|---|---|---|
+| Azure DDoS Network Protection | About USD 3,000 a month, for up to 100 public IPs | [DDoS Protection pricing](https://azure.microsoft.com/pricing/details/ddos-protection/) |
+| Azure Firewall Standard | About USD 900 a month, plus data processing | [Azure Firewall pricing](https://azure.microsoft.com/pricing/details/azure-firewall/) |
+| Azure Bastion, VPN and ExpressRoute gateways, DNS Private Resolver | Each costs from about one hundred to a few hundred USD a month | [Bastion](https://azure.microsoft.com/pricing/details/azure-bastion/), [VPN Gateway](https://azure.microsoft.com/pricing/details/vpn-gateway/), [ExpressRoute](https://azure.microsoft.com/pricing/details/expressroute/), [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
+
+These figures are rough list prices at the time of writing. Check the pricing calculator for your region before you turn a feature on.
+
+## Key concepts
+
+### Hub and spoke
+
+In a [hub-spoke network topology](https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke), shared services sit in one central virtual network, the hub. Each workload gets its own virtual network, a spoke, which peers with the hub. Spokes don't peer with each other. Traffic between them goes through the hub, where a firewall can inspect it.
+
+This layer builds the hub. Spokes come later, with `modules/spoke-network` and subscription vending.
+
+### Address space
+
+`address_space` is the range for the hub and all spokes in the region: `10.0.0.0/16` by default. The hub takes the first /22, `10.0.0.0/22`. Spokes get later ranges in the same /16.
+
+Pick the range before you deploy. Changing it later replaces the hub and breaks every peering. It must not overlap any network that you may connect later, such as an office, a data center, or another cloud. CAF recommends: "Plan for non-overlapping IP address spaces across Azure regions and on-premises locations in advance." See [Plan for IP addressing](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/plan-for-ip-addressing).
+
+### Name resolution for private endpoints
+
+When you create a private endpoint, for example, for a storage account, its name must resolve to the private IP instead of the public one. Azure does this through a private DNS zone, such as `privatelink.blob.core.windows.net`, linked to the network that does the lookup.
+
+ALZ keeps one copy of each zone in the connectivity subscription, linked to the hub. The `Deploy-Private-DNS-Zones` policy in `alz-corp` then adds a DNS record to the right zone for each new private endpoint. That policy is in `DoNotEnforce` mode until this layer exists. See [Private Link and DNS integration at scale](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/private-link-and-dns-integration-at-scale).
+
+### Names
+
+The module has its own default names, such as `vnet-hub-polandcentral-001`. This layer overrides them with the [ADR 0001](../../docs/adr/0001-naming-convention.md) pattern and the [CAF abbreviations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations). CAF has no abbreviation for a DDoS protection plan, so `ddos` is this project's choice.
+
+The module fills the instance number itself, through a `${sequence}` placeholder. It starts at `instance` and counts up when it creates several resources of one type, as [ADR 0001](../../docs/adr/0001-naming-convention.md#instance) describes. An active-active VPN gateway has two public IPs, so they get `-001` and `-002`.
+
+One name doesn't follow the pattern: the module names the ExpressRoute gateway's IP configuration `vnetGatewayConfig001`. It's a setting inside the gateway, not a resource of its own, so this layer leaves it.
+
+The module names the DNS zone links itself, for example, `vnet_link-azure_acr_registry-primary`. They're child resources of the zones, so this layer keeps those names.
+
+### Diagnostic settings
+
+This layer doesn't create diagnostic settings. The `Deploy-Diag-LogsCat` policy that `20-governance` assigns at `alz` adds them, and sends the logs to the central workspace, `log-management-prod-plc-001`. This is the ALZ design principle of [policy-driven governance](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-principles#policy-driven-governance). It's also why the hub module has no input for diagnostic settings. See [ADR 0007](../../docs/adr/0007-diagnostics-through-policy.md).
+
+The policy is a `DeployIfNotExists` initiative. It adds a setting named `setByPolicy-LogAnalytics`, with the `allLogs` category group, to each supported resource:
+
+| Resource | Diagnostic setting |
+|---|---|
+| Hub virtual network | Yes |
+| Azure Firewall, Azure Bastion, VPN and ExpressRoute gateways, and their public IPs | Yes, when you turn the feature on |
+| Private DNS zones, DNS Private Resolver, DDoS protection plan | None. They have no resource logs. See [Supported resource logs](https://learn.microsoft.com/azure/azure-monitor/reference/logs-index). |
+
+Keep these points in mind:
+
+- The policy acts 10 minutes after Azure creates or updates a resource, by default. Logs from those first minutes don't reach the workspace. See [DeployIfNotExists evaluation](https://learn.microsoft.com/azure/governance/policy/concepts/effect-deploy-if-not-exists).
+- A Terraform plan doesn't show the settings, because Terraform doesn't manage them. Check them after each apply that adds a resource. See [Usage](#usage).
+- Terraform doesn't remove them either. Azure deletes a resource's diagnostic settings together with the resource.
+
+## Prerequisites
+
+- Terraform 1.9 or later.
+- Azure CLI, signed in to the right tenant with `az login --tenant <tenant-id>`.
+- Contributor on the connectivity subscription.
+- `20-governance` deployed, so the connectivity subscription sits in `alz-connectivity`, and the `Deploy-Diag-LogsCat` policy applies to it.
+
+## Usage
+
+1. Copy the example variables file, and fill in your values:
+
+   ```bash
+   cd platform/30-connectivity
+   cp terraform.tfvars.example terraform.tfvars
+   ```
+
+2. Initialize, check, and plan:
+
+   ```bash
+   terraform init
+   terraform fmt -recursive
+   terraform validate
+   terraform plan -out tfplan
+   ```
+
+3. Review the plan, then apply it:
+
+   ```bash
+   terraform apply tfplan
+   ```
+
+4. Wait at least 10 minutes, then check that the policy added a diagnostic setting to the hub:
+
+   ```bash
+   az monitor diagnostic-settings list --resource "$(terraform output -raw hub_virtual_network_id)" --query "[].name" -o tsv
+   ```
+
+   The command returns `setByPolicy-LogAnalytics`. If it returns nothing, check the hub's compliance with `Deploy-Diag-LogsCat` under **Policy** > **Compliance** in the Azure portal.
+
+The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore them.
+
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| terraform | >= 1.9 |
+| azapi | ~> 2.12 |
+| azurerm | ~> 4.36 |
+
+## Modules
+
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| hub | Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm | 0.18.4 |
+| naming | ../../modules/naming | n/a |
+| resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| connectivity\_subscription\_id | ID of the connectivity subscription that holds the hub network and the private DNS zones. 20-governance places it in the alz-connectivity management group. | `string` | n/a | yes |
+| owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
+| tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
+| address\_space | IP range for the hub and all spoke networks in this region. The hub takes the first /22, and the module carves the hub subnets from it. Don't overlap any network you may connect later, such as on-premises or another cloud. | `string` | `"10.0.0.0/16"` | no |
+| enable\_bastion | Create Azure Bastion in the hub for secure access to virtual machines. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
+| enable\_ddos\_protection | Create an Azure DDoS Network Protection plan and attach it to the hub. Costs about USD 3,000 a month. See README.md. | `bool` | `false` | no |
+| enable\_expressroute\_gateway | Create an ExpressRoute gateway in the hub. Adds significant monthly cost, and you need an ExpressRoute circuit to use it. See README.md. | `bool` | `false` | no |
+| enable\_firewall | Create Azure Firewall and a firewall policy in the hub. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
+| enable\_private\_dns\_resolver | Create Azure DNS Private Resolver with an inbound endpoint, so on-premises networks can resolve the private DNS zones. Adds monthly cost. See README.md. | `bool` | `false` | no |
+| enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones. | `bool` | `true` | no |
+| enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
+| enable\_vpn\_gateway | Create a VPN gateway in the hub for site-to-site or point-to-site VPN. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
+| environment | Environment component of resource names. | `string` | `"prod"` | no |
+| firewall\_sku\_tier | Azure Firewall SKU tier: Basic, Standard, or Premium. Used only when enable\_firewall is true. | `string` | `"Standard"` | no |
+| instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
+| location | Azure region for the hub network, for example, polandcentral. | `string` | `"polandcentral"` | no |
+| tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| dns\_resolver\_inbound\_ip\_addresses | IP addresses of the DNS Private Resolver inbound endpoints. On-premises DNS servers forward to them. Empty when enable\_private\_dns\_resolver is false. |
+| dns\_resource\_group\_name | Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 20-governance points at it. |
+| firewall\_private\_ip\_address | Private IP address of Azure Firewall, the next hop for spoke route tables. Null when enable\_firewall is false. |
+| hub\_virtual\_network\_id | Resource ID of the hub virtual network. Spokes peer with it. |
+| hub\_virtual\_network\_name | Name of the hub virtual network. |
+| private\_dns\_zone\_resource\_ids | Resource IDs of the Private Link private DNS zones, keyed by the module's zone key. Empty when enable\_private\_dns\_zones is false. |
+| resource\_group\_name | Name of the hub resource group. |
+<!-- END_TF_DOCS -->

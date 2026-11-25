@@ -47,7 +47,10 @@ Vale checks this style. See [Commands](#commands).
 - Don't commit or push until you've shown the user the diff and they've approved it.
 - Never commit `*.tfvars`, `backend.hcl`, state files, or plan files. Run `git status` before each commit.
 - Never print or store secrets, tokens, or keys in files or output.
-- Azure Firewall, Azure DDoS Protection, VPN and ExpressRoute gateways, and Azure Bastion are expensive. Put each one behind a feature flag that defaults to `false`, and tell the user when a change adds significant monthly cost.
+- Check the cost of every resource before you add it, including resources that a module creates by default. Use the Azure pricing page or the [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices), not memory.
+- When a resource adds significant monthly cost, put it behind an `enable_<feature>` flag that defaults to `false`. Default to `true` only when the layer can't do its job without the resource, and say why in the variable's `description`. For example, Azure Firewall, Azure DDoS Protection, VPN and ExpressRoute gateways, Azure Bastion, and DNS Private Resolver are all behind flags.
+- Set every cost flag explicitly when you call a module. Some AVM pattern modules turn expensive resources on by default.
+- Tell the user when a change adds monthly cost, and list the cost in the layer's `README.md`.
 
 ## Current phase: Local execution only
 
@@ -156,7 +159,7 @@ Connectivity starts as hub-and-spoke in a single region.
 - Prefer AVM resource modules (`Azure/avm-res-*`) and pattern modules (`Azure/avm-ptn-*`).
 - Create a wrapper in `modules/` only when it adds opinions: naming, tags, diagnostics, fixed subnet layouts, or secure defaults. Don't create pass-through wrappers that re-expose every AVM variable.
 - `bootstrap/` intentionally uses plain `azurerm` resources to keep dependencies minimal.
-- Set `enable_telemetry` explicitly from a variable that defaults to `true`.
+- Set `enable_telemetry` explicitly from a variable that defaults to `false`, so no usage data goes to Microsoft without an opt-in.
 
 ### Conventions
 
@@ -186,7 +189,7 @@ Check off each item when you finish it.
 - [ ] Migrate state: Turn on `create_state_storage`, add `backend.hcl`, and migrate each layer's state.
 - [x] 10-management: Log Analytics workspace, deployed. Data collection rules come later, with VM monitoring.
 - [x] 20-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`, deployed.
-- [ ] 30-connectivity: Hub virtual network, private DNS zones, and an optional firewall.
+- [x] 30-connectivity: Hub virtual network, private DNS zones, and an optional firewall, deployed. Diagnostic settings come from policy (ADR 0007). `Deploy-Private-DNS-Zones` in `20-governance` is still `DoNotEnforce`.
 - [ ] `modules/spoke-network` and the first example landing zone (corp).
 - [ ] `modules/subscription-vending`.
 - [ ] Later: GitHub Actions pipeline (plan on PR, apply with approval, OIDC).

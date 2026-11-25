@@ -1,0 +1,34 @@
+output "resource_group_name" {
+  description = "Name of the hub resource group."
+  value       = module.resource_group["hub"].name
+}
+
+output "dns_resource_group_name" {
+  description = "Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 20-governance points at it."
+  value       = module.resource_group["dns"].name
+}
+
+output "hub_virtual_network_id" {
+  description = "Resource ID of the hub virtual network. Spokes peer with it."
+  value       = module.hub.virtual_network_resource_ids[local.hub_key]
+}
+
+output "hub_virtual_network_name" {
+  description = "Name of the hub virtual network."
+  value       = module.hub.virtual_network_resource_names[local.hub_key]
+}
+
+output "firewall_private_ip_address" {
+  description = "Private IP address of Azure Firewall, the next hop for spoke route tables. Null when enable_firewall is false."
+  value       = try(module.hub.firewall_private_ip_addresses[local.hub_key], null)
+}
+
+output "private_dns_zone_resource_ids" {
+  description = "Resource IDs of the Private Link private DNS zones, keyed by the module's zone key. Empty when enable_private_dns_zones is false."
+  value       = try(module.hub.private_dns_zone_resource_ids[local.hub_key], {})
+}
+
+output "dns_resolver_inbound_ip_addresses" {
+  description = "IP addresses of the DNS Private Resolver inbound endpoints. On-premises DNS servers forward to them. Empty when enable_private_dns_resolver is false."
+  value       = try(module.hub.dns_resolver_inbound_endpoint_ip_addresses[local.hub_key], {})
+}

@@ -169,7 +169,7 @@ The script is safe to run again. See [Resources that already exist](../../docs/p
 | security\_contact\_email | Email address that Microsoft Defender for Cloud sends security alerts to. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant to build the management group hierarchy in. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | allowed\_locations | Azure regions where resources can be created. The built-in Allowed locations policy already exempts the global location. | `list(string)` | ```[ "polandcentral" ]``` | no |
-| enable\_telemetry | Send AVM usage telemetry to Microsoft. See https://aka.ms/avm/telemetryinfo. | `bool` | `true` | no |
+| enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | environment | Environment component of the platform resource names that policies refer to. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of the platform resource names that policies refer to. | `string` | `"001"` | no |
 | location | Azure region for the policy assignments' managed identities and the platform resources, for example, polandcentral. | `string` | `"polandcentral"` | no |

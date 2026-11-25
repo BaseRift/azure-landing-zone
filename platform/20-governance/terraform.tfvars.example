@@ -11,4 +11,4 @@ security_contact_email       = "security@example.com"
 # environment       = "prod"
 # instance          = "001"
 # allowed_locations = ["polandcentral"]
-# enable_telemetry  = true
+# enable_telemetry  = false

@@ -22,7 +22,7 @@ Each layer is a separate Terraform root module with its own state. Deploy them i
 | [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. | Ready |
 | [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. | Ready |
 | [`platform/20-governance`](platform/20-governance/) | Management group hierarchy and ALZ policies. Needs `10-management`. | Ready |
-| `platform/30-connectivity` | Hub virtual network, private Domain Name System (DNS) zones, and an optional firewall. | Planned |
+| [`platform/30-connectivity`](platform/30-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. | Ready |
 
 ## Repository layout
 
