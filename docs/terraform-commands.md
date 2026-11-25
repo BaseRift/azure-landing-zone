@@ -110,7 +110,7 @@ Run these commands from the repository root:
 ```bash
 terraform fmt -recursive
 tflint --recursive
-vale .
+vale --glob='!**/{.terraform,.alzlib}/**' .
 terraform-docs -c .terraform-docs.yml <layer-or-module-folder>
 git status
 ```

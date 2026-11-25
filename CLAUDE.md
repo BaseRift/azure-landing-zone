@@ -84,9 +84,11 @@ Run these commands from the repository root to check writing style:
 
 ```bash
 vale sync                   # once per clone: downloads the Microsoft style to .vale/styles/
-vale .                      # lint all Markdown and Terraform files
+vale --glob='!**/{.terraform,.alzlib}/**' .   # lint all Markdown and Terraform files
 vale path/to/file.md        # lint one file
 ```
+
+Don't run plain `vale .`. Vale doesn't read `.gitignore`, so it also lints the modules and providers that Terraform downloads to `.terraform/` and `.alzlib/`.
 
 `.vale.ini` sets up Vale. Add project terms that Vale flags as misspelled to `.vale/styles/config/vocabularies/Project/accept.txt`. The downloaded `Microsoft` package is git-ignored.
 

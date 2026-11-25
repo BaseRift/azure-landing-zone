@@ -72,7 +72,7 @@ Run these commands from the repository root before each commit:
 ```bash
 terraform fmt -recursive
 tflint --recursive
-vale .
+vale --glob='!**/{.terraform,.alzlib}/**' .
 terraform-docs -c .terraform-docs.yml <module-folder>
 ```
 
