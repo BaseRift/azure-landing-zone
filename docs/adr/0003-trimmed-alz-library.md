@@ -1,6 +1,6 @@
 # 0003: Trimmed ALZ library on avm-ptn-alz
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-15
 
 ## Context
@@ -16,7 +16,7 @@ We had two options:
 
 Use `avm-ptn-alz` with the official ALZ library and a custom library in `platform/20-governance/lib/`:
 
-- **Hierarchy:** Eleven management groups, described in [Management groups](../management-groups.md). [ADR 0005](0005-separate-platform-subscriptions.md) adds the four platform child groups.
+- **Hierarchy:** Eleven management groups, described in [Management groups](../management-groups.md). [ADR 0005](0005-separate-platform-subscriptions.md) explains the four platform groups.
 - **Policies:** 28 assignments, listed with reasons in [Policies](../policies.md).
 - **Root group:** An archetype override that removes nine assignments from the library's `root` archetype. The base archetype also deploys the ALZ policy definitions that the other groups need.
 - **Child groups:** Custom archetypes that list each assignment to keep (allow-lists), so a library upgrade can't add assignments without a code change.

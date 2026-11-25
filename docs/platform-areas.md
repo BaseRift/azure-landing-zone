@@ -81,9 +81,9 @@ Full ALZ has more parts than these three:
 
 - **Identity:** a platform subscription and management group for domain controllers or Microsoft Entra Domain Services. This project creates the `alz-identity` group, but no subscription.
 - **Security:** newer ALZ versions add a separate subscription for Microsoft Sentinel and other security tools. This project creates the `alz-security` group, but no subscription.
-
-Add either subscription when a customer needs it. See [ADR 0005](adr/0005-separate-platform-subscriptions.md).
 - **Other design areas:** Azure billing and Microsoft Entra tenants, Identity and access management, Security, and Platform automation and DevOps. The pipeline identities in [`bootstrap`](../bootstrap/README.md) belong to Platform automation and DevOps.
+
+Add an identity or security subscription when a customer needs it. See [ADR 0005](adr/0005-separate-platform-subscriptions.md).
 
 ## Who owns what
 

@@ -45,7 +45,7 @@ The selection is this project's own recommendation, not official guidance. Micro
 | `Deploy-AzActivity-Log` | Sends the Activity log to the central Log Analytics workspace. |
 | `Deploy-Diag-LogsCat` | Turns on resource logs for supported resources, and sends them to Log Analytics. |
 | `Deploy-MCSB2-Monitoring` | Audits resources against the Microsoft cloud security benchmark v2. |
-| `Deploy-MDFC-Config-H224` | Configures Microsoft Defender for Cloud: the security contact and the export to Log Analytics. Every paid Defender plan is set to `Disabled`. |
+| `Deploy-MDFC-Config-H224` | Configures Microsoft Defender for Cloud: the security contact and the export to Log Analytics. Every paid Defender plan is set to `Disabled`. See [Paid Defender plans](#paid-defender-plans). |
 | `Audit-UnusedResources` | Flags unattached disks, unused public IP addresses, and empty App Service plans. |
 | `Audit-ResourceRGLocation` | Flags resources in a different region from their resource group. |
 | Allowed locations (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central. The built-in policy already exempts the `global` location, which some services need. The ALZ library doesn't include a region restriction. |
@@ -117,6 +117,15 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 |---|---|
 | `Enforce-ALZ-Decomm` | Denies new resources, except a short allowed list, and shuts down VMs. |
 
+### Paid Defender plans
+
+`Deploy-MDFC-Config-H224` turns each Defender plan on or off through a parameter, such as `enableAscForServers`. The ALZ library sets twelve of them to `Disabled` in its default values.
+
+`enableAscForAI`, for Defender for AI Services, isn't in the library's default values, and the initiative's own default is `DeployIfNotExists`. Without an override, a remediation task would turn that paid plan on in every subscription. `platform/20-governance/main.tf` sets it to `Disabled` in `policy_assignments_to_modify`.
+
+> [!CAUTION]
+> After each library upgrade, check the initiative for new `enableAscFor*` parameters whose default is `DeployIfNotExists`, and set each one to `Disabled` in `main.tf`. Otherwise, the next remediation run turns that plan on.
+
 ## Dropped assignments, and when to add them back
 
 | Dropped | Why | Add it back when |
@@ -178,6 +187,10 @@ When you assign a new policy, Azure doesn't delete or change resources that alre
 - **Deny:** Existing resources show as noncompliant. The next update to a noncompliant resource is denied until you fix it.
 - **Audit:** Existing resources show as noncompliant.
 - **Modify and DeployIfNotExists:** These act on new and updated resources only. To fix existing resources, start a **remediation task**.
+
+`platform/20-governance/scripts/policy-remediation.ps1` creates the remediation tasks. Run it after each governance apply, and after you move a subscription into a management group. It's idempotent: it skips compliant policies, policies whose effect is no longer `DeployIfNotExists` or `Modify`, and policies that already have a running or recently finished task. Run it with `-WhatIf` first to see what it would create.
+
+Audit findings, such as the Microsoft cloud security benchmark checks in `Deploy-MCSB2-Monitoring`, can't be remediated. Fix them by hand or in code.
 
 ### When evaluation happens
 

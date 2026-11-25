@@ -29,7 +29,7 @@ The `alz` provider builds the hierarchy from two libraries, which `providers.tf`
 2. **The project library in `lib/`**, which holds:
    - `alz-lite.alz_architecture_definition.yaml`: the eleven management groups and the archetype for each.
    - `root_lite.alz_archetype_override.yaml`: the library's `root` archetype, minus nine assignments, plus `Allowed-Locations`.
-   - Six `*_lite.alz_archetype_definition.yaml` files: allow-lists for the child groups.
+   - Ten `*_lite.alz_archetype_definition.yaml` files: allow-lists for the child groups.
    - `Allowed-Locations.alz_policy_assignment.json`: the only custom assignment.
 
 An **archetype** is a named bundle of policy assignments, definitions, and roles. Each management group gets one or more archetypes.
@@ -103,11 +103,33 @@ The provider flag `suppress_warning_policy_role_assignments` hides the warning, 
 
 The first apply takes a while. The module waits between steps so that Azure can replicate new management groups and definitions.
 
+### Run remediation after apply
+
+`DeployIfNotExists` and `Modify` policies fix only resources that are created or updated after the assignment. For resources that already existed, such as the subscriptions themselves, run `scripts/policy-remediation.ps1` from this folder:
+
+1. Wait about 30 minutes after the apply, so that Azure Policy finishes its first compliance scan.
+2. See what the script would do:
+
+   ```powershell
+   ./scripts/policy-remediation.ps1 -WhatIf
+   ```
+
+3. Create the remediation tasks:
+
+   ```powershell
+   ./scripts/policy-remediation.ps1
+   ```
+
+4. Follow the tasks in the Azure portal under **Policy** > **Remediation** > **Remediation tasks**.
+
+The script is safe to run again. See [Resources that already exist](../../docs/policies.md#resources-that-already-exist).
+
 ### Upgrade the ALZ library
 
 1. Change `ref` in `providers.tf` to the new release.
 2. Run `terraform plan`, and read every change to the policy definitions and assignments.
 3. Check the release notes for renamed or retired assignments, and update the allow-lists in `lib/` and the tables in `docs/policies.md`.
+4. Check `Deploy-MDFC-Config-H224` for new paid Defender plans that default to on. See [Paid Defender plans](../../docs/policies.md#paid-defender-plans).
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

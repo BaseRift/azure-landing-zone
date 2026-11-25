@@ -11,7 +11,7 @@ az login --tenant <tenant-id>
 az account show --query "{subscription:name, tenant:tenantId}" -o table
 ```
 
-Layers that set `tenant_id` or `subscription_id` in `terraform.tfvars` use those values, whatever the Azure CLI has selected. Check them before every plan.
+Layers that set a tenant ID or a subscription ID in `terraform.tfvars` use those values, whatever the Azure CLI has selected. Check them before every plan.
 
 ## Deploy a layer
 

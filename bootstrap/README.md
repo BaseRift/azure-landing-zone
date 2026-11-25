@@ -58,7 +58,7 @@ When it's on, the storage account uses secure defaults:
 
 - Terraform 1.9 or later.
 - Azure CLI, signed in with `az login --tenant <tenant>` to the tenant you want.
-- The `Owner` role, or `Contributor` plus `User Access Administrator`, on the subscription. You need `User Access Administrator` only when `create_state_storage = true`, because of the role assignments.
+- The `Owner` role, or `Contributor` plus `User Access Administrator`, on the management subscription. Bootstrap lives there, as the ALZ accelerator recommends. See [ADR 0005](../docs/adr/0005-separate-platform-subscriptions.md). You need `User Access Administrator` only when `create_state_storage = true`, because of the role assignments.
 
 ## Usage
 

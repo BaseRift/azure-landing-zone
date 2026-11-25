@@ -43,6 +43,14 @@ module "alz" {
             listOfAllowedLocations = jsonencode({ value = var.allowed_locations })
           }
         }
+        # The library sets every paid Defender plan to Disabled except Defender
+        # for AI Services, which defaults to DeployIfNotExists. A remediation task
+        # would turn that paid plan on. See docs/policies.md.
+        Deploy-MDFC-Config-H224 = {
+          parameters = {
+            enableAscForAI = jsonencode({ value = "Disabled" })
+          }
+        }
       }
     }
 

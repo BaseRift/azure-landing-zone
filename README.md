@@ -20,8 +20,8 @@ Each layer is a separate Terraform root module with its own state. Deploy them i
 | Layer | Purpose | Status |
 |---|---|---|
 | [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. | Ready |
-| [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. | In progress |
-| [`platform/20-governance`](platform/20-governance/) | Management group hierarchy and ALZ policies. Needs `10-management`. | In progress |
+| [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. | Ready |
+| [`platform/20-governance`](platform/20-governance/) | Management group hierarchy and ALZ policies. Needs `10-management`. | Ready |
 | `platform/30-connectivity` | Hub virtual network, private Domain Name System (DNS) zones, and an optional firewall. | Planned |
 
 ## Repository layout
@@ -87,6 +87,10 @@ From a feature branch, run:
 The script shows what will ship, asks you to type `yes`, and then commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
 
 The script merges without waiting for a review, so review your changes before you run it.
+
+## Remediate existing resources
+
+After a governance apply, run `./platform/20-governance/scripts/policy-remediation.ps1 -WhatIf`, and then the same command without `-WhatIf`. It creates Azure Policy remediation tasks for resources that existed before a policy reached them. See [Run remediation after apply](platform/20-governance/README.md#run-remediation-after-apply).
 
 ## Design decisions
 

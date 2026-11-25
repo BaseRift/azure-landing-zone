@@ -37,7 +37,7 @@ Examples: `rg-bootstrap-prod-plc-001`, `id-github-apply-prod-plc-001`, and `vnet
 
 ### Region codes
 
-We define our own three-letter codes, because CAF doesn't provide them. Each layer holds them in a `locals` map.
+We define our own three-letter codes, because CAF doesn't provide them. The shared [`modules/naming`](../../modules/naming/README.md) module holds the only copy of the map.
 
 | Region | Code |
 |---|---|
@@ -59,5 +59,5 @@ Every layer builds names in `locals`, never inline in a resource block.
 
 - Names follow published Microsoft guidance, so anyone who knows CAF can read them.
 - Names are longer than a minimal scheme, but well within the limits of the resources we use.
-- Each layer repeats the region map. If the repetition grows, we'll move it into a small shared naming module.
+- Every layer gets its region codes from `modules/naming`, so a new region needs one change in one place.
 - The prefix-free pattern assumes one organization per tenant. A consultancy deployment into a customer's tenant fits this, because each customer has their own tenant.

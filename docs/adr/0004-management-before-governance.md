@@ -1,25 +1,23 @@
 # 0004: Deploy management before governance
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-15
 
 ## Context
 
-The first layer order was governance, then management, then connectivity. It put governance first, because it builds the management group hierarchy that everything else sits in.
+Governance builds the management group hierarchy that every subscription sits in, so it looks like the natural first layer. But three of its policy assignments send logs to the Log Analytics workspace that the management layer creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`.
 
-Three policy assignments in governance send logs to the Log Analytics workspace that the management layer creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`. We planned to pass the workspace ID before the workspace existed, because the ID is deterministic.
+The workspace ID is deterministic, so governance could build it from the name before the workspace exists. That isn't enough. `avm-ptn-alz` creates six role assignments for those policies' managed identities **on the workspace itself**. Azure can't create a role assignment on a resource that doesn't exist, so a governance apply before the workspace exists would fail partway through.
 
-The plan showed that this isn't enough. `avm-ptn-alz` creates six role assignments for those policies' managed identities **on the workspace itself**. Azure can't create a role assignment on a resource that doesn't exist, so the first governance apply would fail partway through.
-
-The workspace doesn't need anything from governance. It only needs the platform subscription, which already exists.
+The workspace doesn't need anything from governance. It only needs the management subscription, which exists before any layer runs.
 
 ## Decision
 
-Swap the first two layers:
+Deploy the layers in this order:
 
-1. `10-management`: Log Analytics workspace and data collection rules.
+1. `10-management`: Log Analytics workspace.
 2. `20-governance`: Management groups, policies, and subscription placement.
-3. `30-connectivity`: unchanged.
+3. `30-connectivity`: Hub network.
 
 `20-governance` looks the workspace up with a data source instead of building its ID. If `10-management` isn't deployed, the governance plan fails early with `Resource not found`, before anything changes.
 

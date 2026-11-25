@@ -96,7 +96,7 @@ vale path/to/file.md        # lint one file
 
 Each directory in `platform/` is a root module that you deploy as a layer with its own state file. Deploy layers in numeric order:
 
-1. `10-management`: Log Analytics workspace and data collection rules.
+1. `10-management`: Log Analytics workspace. Data collection rules come later, with VM monitoring.
 2. `20-governance`: Management groups and policy. It needs the workspace from `10-management`, because some policy role assignments are created on it. See `docs/adr/0004-management-before-governance.md`.
 3. `30-connectivity`: Hub virtual network, private DNS zones, and an optional firewall.
 
@@ -110,9 +110,9 @@ When a layer needs a value from an earlier layer, look it up with a data source 
 
 ```
 bootstrap/          CI/CD identities + optional state storage (plain azurerm, local state)
-modules/            wrapper modules over AVM:
-                    hub-network, spoke-network, management, subscription-vending
-                    plus naming: shared CAF name parts, no AVM
+modules/            naming: shared CAF name parts, no AVM
+                    planned wrappers over AVM: hub-network, spoke-network,
+                    subscription-vending
 platform/           root modules, one state each (10-, 20-, 30-)
 landing-zones/      one config file per workload, input to subscription vending
 docs/adr/           Architecture Decision Records (NNNN-title.md)
@@ -182,8 +182,8 @@ Check off each item when you finish it.
 
 - [x] Bootstrap: CI/CD identities, and state storage behind `create_state_storage`. The `local_operator_object_ids` variable gives local operators `Storage Blob Data Contributor` on the state account.
 - [ ] Migrate state: Turn on `create_state_storage`, add `backend.hcl`, and migrate each layer's state.
-- [ ] 10-management: Log Analytics workspace. Code is written. Data collection rules come later, with VM monitoring.
-- [ ] 20-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`. Code is written. Apply it after 10-management.
+- [x] 10-management: Log Analytics workspace, deployed. Data collection rules come later, with VM monitoring.
+- [x] 20-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`, deployed.
 - [ ] 30-connectivity: Hub virtual network, private DNS zones, and an optional firewall.
 - [ ] `modules/spoke-network` and the first example landing zone (corp).
 - [ ] `modules/subscription-vending`.
