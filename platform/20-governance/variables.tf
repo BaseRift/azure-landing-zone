@@ -8,13 +8,28 @@ variable "tenant_id" {
   }
 }
 
-variable "platform_subscription_id" {
-  description = "ID of the platform subscription. This layer places it in the alz-platform management group. 10-management creates the Log Analytics workspace in it before this layer runs."
+variable "management_subscription_id" {
+  description = "ID of the management subscription. This layer places it in the alz-management management group. 10-management creates the Log Analytics workspace in it before this layer runs."
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.platform_subscription_id))
-    error_message = "platform_subscription_id must be a GUID."
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.management_subscription_id))
+    error_message = "management_subscription_id must be a GUID."
+  }
+}
+
+variable "connectivity_subscription_id" {
+  description = "ID of the connectivity subscription. This layer places it in the alz-connectivity management group. 30-connectivity deploys the hub network in it later."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.connectivity_subscription_id))
+    error_message = "connectivity_subscription_id must be a GUID."
+  }
+
+  validation {
+    condition     = lower(var.connectivity_subscription_id) != lower(var.management_subscription_id)
+    error_message = "connectivity_subscription_id must differ from management_subscription_id. Each platform area gets its own subscription."
   }
 }
 

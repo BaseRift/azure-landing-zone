@@ -23,10 +23,10 @@ provider "azurerm" {
   features {}
 
   tenant_id       = var.tenant_id
-  subscription_id = var.platform_subscription_id
+  subscription_id = var.management_subscription_id
 }
 
 provider "azapi" {
   tenant_id       = var.tenant_id
-  subscription_id = var.platform_subscription_id
+  subscription_id = var.management_subscription_id
 }

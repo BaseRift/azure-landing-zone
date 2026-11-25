@@ -1,9 +1,10 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # terraform.tfvars is git-ignored, so your IDs and email stay local.
 
-tenant_id                = "00000000-0000-0000-0000-000000000000"
-platform_subscription_id = "00000000-0000-0000-0000-000000000000"
-security_contact_email   = "security@example.com"
+tenant_id                    = "00000000-0000-0000-0000-000000000000"
+management_subscription_id   = "00000000-0000-0000-0000-000000000000"
+connectivity_subscription_id = "00000000-0000-0000-0000-000000000000"
+security_contact_email       = "security@example.com"
 
 # Optional. These are the defaults.
 # location          = "polandcentral"

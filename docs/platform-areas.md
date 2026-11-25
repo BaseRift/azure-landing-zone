@@ -15,11 +15,11 @@ The layers in this project follow the same split:
 
 | Layer | ALZ area | Deploys to |
 |---|---|---|
-| `platform/10-management` | Management | The platform subscription |
+| `platform/10-management` | Management | The management subscription, in `alz-management` |
 | `platform/20-governance` | Governance and Resource organization | Management groups under `alz` |
-| `platform/30-connectivity` | Network topology and connectivity | The platform subscription |
+| `platform/30-connectivity` | Network topology and connectivity | The connectivity subscription, in `alz-connectivity` |
 
-Full ALZ uses separate management and connectivity subscriptions. This project starts with one subscription under `alz-platform`. See [Subscriptions](subscriptions.md).
+Like full ALZ, this project uses separate management and connectivity subscriptions. See [Subscriptions](subscriptions.md).
 
 ## Management
 
@@ -79,8 +79,10 @@ Azure Firewall, Azure DDoS Protection, VPN and ExpressRoute gateways, and Azure 
 
 Full ALZ has more parts than these three:
 
-- **Identity:** a platform subscription and management group for domain controllers or Microsoft Entra Domain Services. This project merges it into `alz-platform`.
-- **Security:** newer ALZ versions add a separate subscription for Microsoft Sentinel and other security tools.
+- **Identity:** a platform subscription and management group for domain controllers or Microsoft Entra Domain Services. This project creates the `alz-identity` group, but no subscription.
+- **Security:** newer ALZ versions add a separate subscription for Microsoft Sentinel and other security tools. This project creates the `alz-security` group, but no subscription.
+
+Add either subscription when a customer needs it. See [ADR 0005](adr/0005-separate-platform-subscriptions.md).
 - **Other design areas:** Azure billing and Microsoft Entra tenants, Identity and access management, Security, and Platform automation and DevOps. The pipeline identities in [`bootstrap`](../bootstrap/README.md) belong to Platform automation and DevOps.
 
 ## Who owns what

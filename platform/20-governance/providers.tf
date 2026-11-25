@@ -36,5 +36,5 @@ provider "azapi" {
   # Pin the tenant. This layer changes the tenant root group, so it must never
   # run against whichever tenant the Azure CLI happens to have selected.
   tenant_id       = var.tenant_id
-  subscription_id = var.platform_subscription_id
+  subscription_id = var.management_subscription_id
 }

@@ -1,6 +1,6 @@
 # 20-governance
 
-The governance layer builds the management group hierarchy, assigns the Azure Policy guardrails, and places the platform subscription in `alz-platform`. Deploy it after `10-management`, because it needs the Log Analytics workspace.
+The governance layer builds the management group hierarchy, assigns the Azure Policy guardrails, and places the management and connectivity subscriptions in their groups under `alz-platform`. Deploy it after `10-management`, because it needs the Log Analytics workspace.
 
 It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/avm-ptn-alz/azurerm/0.22.0) pattern module. A custom library in `lib/` trims the full Azure landing zone (ALZ) architecture to the ALZ-lite design. See [ADR 0003](../../docs/adr/0003-trimmed-alz-library.md).
 
@@ -8,12 +8,12 @@ It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/a
 
 | Resource | Count | Why |
 |---|---|---|
-| Management groups | 7 | The hierarchy in [Management groups](../../docs/management-groups.md). |
-| Policy assignments | 25 | The guardrails in [Policies](../../docs/policies.md). |
+| Management groups | 11 | The hierarchy in [Management groups](../../docs/management-groups.md). |
+| Policy assignments | 28 | The guardrails in [Policies](../../docs/policies.md). |
 | Policy definitions and initiatives | About 190 | The ALZ custom definitions, deployed at `alz`. A definition does nothing until something assigns it. |
 | Custom role definitions | 5 | The ALZ custom roles, deployed at `alz`. |
 | Role assignments | About 35 | Give the policy assignments' managed identities the permissions to deploy and modify resources. |
-| Subscription placement | 1 | Moves the platform subscription into `alz-platform`. |
+| Subscription placement | 2 | Moves the management subscription into `alz-management` and the connectivity subscription into `alz-connectivity`. Subscription vending places workload subscriptions. |
 
 Everything in this layer is free. Management groups, policy definitions, and policy assignments have no cost. The policies that would turn on paid services are removed or disabled.
 
@@ -27,7 +27,7 @@ The `alz` provider builds the hierarchy from two libraries, which `providers.tf`
 
 1. **The official ALZ library**, pinned to release `2026.11.0`. It holds the policy definitions, the assignments, and the standard archetypes.
 2. **The project library in `lib/`**, which holds:
-   - `alz-lite.alz_architecture_definition.yaml`: the seven management groups and the archetype for each.
+   - `alz-lite.alz_architecture_definition.yaml`: the eleven management groups and the archetype for each.
    - `root_lite.alz_archetype_override.yaml`: the library's `root` archetype, minus nine assignments, plus `Allowed-Locations`.
    - Six `*_lite.alz_archetype_definition.yaml` files: allow-lists for the child groups.
    - `Allowed-Locations.alz_policy_assignment.json`: the only custom assignment.
@@ -75,7 +75,7 @@ The provider flag `suppress_warning_policy_role_assignments` hides the warning, 
 - `10-management` deployed, so the Log Analytics workspace exists.
 - Azure CLI, signed in to the right tenant with `az login --tenant <tenant-id>`.
 - Permissions to create management groups under the tenant root group, assign policies, and create role assignments on them. Owner on the tenant root group covers everything. See [Management group access](https://learn.microsoft.com/azure/governance/management-groups/overview#management-group-access).
-- Owner on the platform subscription, to move it into `alz-platform`.
+- Owner on the management and connectivity subscriptions, to move them into their groups.
 
 ## Usage
 
@@ -142,7 +142,8 @@ The first apply takes a while. The module waits between steps so that Azure can 
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| platform\_subscription\_id | ID of the platform subscription. This layer places it in the alz-platform management group. 10-management creates the Log Analytics workspace in it before this layer runs. | `string` | n/a | yes |
+| connectivity\_subscription\_id | ID of the connectivity subscription. This layer places it in the alz-connectivity management group. 30-connectivity deploys the hub network in it later. | `string` | n/a | yes |
+| management\_subscription\_id | ID of the management subscription. This layer places it in the alz-management management group. 10-management creates the Log Analytics workspace in it before this layer runs. | `string` | n/a | yes |
 | security\_contact\_email | Email address that Microsoft Defender for Cloud sends security alerts to. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant to build the management group hierarchy in. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | allowed\_locations | Azure regions where resources can be created. The built-in Allowed locations policy already exempts the global location. | `list(string)` | ```[ "polandcentral" ]``` | no |

@@ -13,7 +13,8 @@ locals {
   mdfc_export_resource_group_name = "rg-mdfc-export-${local.name_suffix}"
 
   # Must match the IDs in lib/alz-lite.alz_architecture_definition.yaml.
-  root_management_group_id     = "alz"
-  platform_management_group_id = "alz-platform"
-  corp_management_group_id     = "alz-corp"
+  root_management_group_id         = "alz"
+  management_management_group_id   = "alz-management"
+  connectivity_management_group_id = "alz-connectivity"
+  corp_management_group_id         = "alz-corp"
 }

@@ -1,5 +1,5 @@
-# The ALZ-lite hierarchy: seven management groups instead of twelve.
-# See docs/management-groups.md and docs/adr/0003.
+# The ALZ-lite hierarchy: eleven management groups instead of twelve.
+# See docs/management-groups.md, docs/adr/0003, and docs/adr/0005.
 name: alz-lite
 management_groups:
   - id: alz
@@ -13,6 +13,30 @@ management_groups:
     archetypes:
       - platform_lite
     parent_id: alz
+    exists: false
+  - id: alz-management
+    display_name: Management
+    archetypes:
+      - management_lite
+    parent_id: alz-platform
+    exists: false
+  - id: alz-connectivity
+    display_name: Connectivity
+    archetypes:
+      - connectivity_lite
+    parent_id: alz-platform
+    exists: false
+  - id: alz-identity
+    display_name: Identity
+    archetypes:
+      - identity_lite
+    parent_id: alz-platform
+    exists: false
+  - id: alz-security
+    display_name: Security
+    archetypes:
+      - security_lite
+    parent_id: alz-platform
     exists: false
   - id: alz-landingzones
     display_name: Landing zones

@@ -29,7 +29,7 @@ alz-lite.alz_architecture_definition.yaml        Which management groups exist,
 
 ### Architecture definition
 
-`alz-lite.alz_architecture_definition.yaml` lists the seven management groups, the parent of each, and the archetype each one gets. `main.tf` selects it with `architecture_name = "alz-lite"`.
+`alz-lite.alz_architecture_definition.yaml` lists the eleven management groups, the parent of each, and the archetype each one gets. `main.tf` selects it with `architecture_name = "alz-lite"`.
 
 ### Archetypes
 
@@ -37,7 +37,7 @@ An archetype is a named bundle of policy assignments. Each management group gets
 
 | Style | File pattern | Used for | How it works |
 |---|---|---|---|
-| Definition | `*_lite.alz_archetype_definition.yaml` | The six child groups | An allow-list: it names every assignment to keep. A library upgrade can't add assignments without a code change. |
+| Definition | `*_lite.alz_archetype_definition.yaml` | The ten child groups | An allow-list: it names every assignment to keep. A library upgrade can't add assignments without a code change. |
 | Override | `root_lite.alz_archetype_override.yaml` | The `alz` root group | A change list: it starts from Microsoft's `root` archetype, removes nine assignments, and adds one. Microsoft's `root` archetype also deploys the policy definitions that the other groups need. |
 
 [ADR 0003](../../../docs/adr/0003-trimmed-alz-library.md) explains why.

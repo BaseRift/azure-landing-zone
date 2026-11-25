@@ -47,7 +47,7 @@ The resource modules create only what's needed. You add data collection rules wh
 
 - Terraform 1.9 or later.
 - Azure CLI, signed in to the right tenant with `az login --tenant <tenant-id>`.
-- Contributor on the platform subscription.
+- Contributor on the management subscription.
 
 ## Usage
 
@@ -96,8 +96,8 @@ The plan shows a `Deprecated value used` warning from inside the resource group 
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| management\_subscription\_id | ID of the management subscription that holds the Log Analytics workspace. | `string` | n/a | yes |
 | owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
-| platform\_subscription\_id | ID of the platform subscription that holds the management resources. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. See https://aka.ms/avm/telemetryinfo. | `bool` | `true` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |

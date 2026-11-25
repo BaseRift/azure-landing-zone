@@ -1,0 +1,7 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# Empty, like full ALZ. See docs/policies.md.
+name: security_lite
+policy_assignments: []
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

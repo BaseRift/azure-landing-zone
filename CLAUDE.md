@@ -125,7 +125,11 @@ The hierarchy is simpler than full ALZ. Management group IDs use the `alz` prefi
 ```
 Tenant Root Group
 └── alz                      intermediate root, main policy scope
-    ├── alz-platform         one MG for all platform subscriptions
+    ├── alz-platform         parent for platform subscriptions, holds none itself
+    │   ├── alz-management   management subscription: Log Analytics, bootstrap
+    │   ├── alz-connectivity connectivity subscription: hub network, DNS
+    │   ├── alz-identity     empty until a customer needs domain controllers
+    │   └── alz-security     empty until a customer needs Microsoft Sentinel
     ├── alz-landingzones
     │   ├── alz-corp         private workloads, connected to the hub
     │   └── alz-online       internet-facing workloads

@@ -11,7 +11,7 @@ locals {
   # The workspace's own diagnostic setting points back to the workspace. The
   # module can't reference its own output, so build the ID from the name.
   log_analytics_workspace_id = provider::azapi::resource_group_resource_id(
-    var.platform_subscription_id,
+    var.management_subscription_id,
     local.resource_group_name,
     "Microsoft.OperationalInsights/workspaces",
     [local.log_analytics_workspace_name],

@@ -8,13 +8,13 @@ variable "tenant_id" {
   }
 }
 
-variable "platform_subscription_id" {
-  description = "ID of the platform subscription that holds the management resources."
+variable "management_subscription_id" {
+  description = "ID of the management subscription that holds the Log Analytics workspace."
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.platform_subscription_id))
-    error_message = "platform_subscription_id must be a GUID."
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.management_subscription_id))
+    error_message = "management_subscription_id must be a GUID."
   }
 }
 

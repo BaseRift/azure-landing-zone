@@ -1,0 +1,11 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# Drops Deploy-VM-Backup, which creates Recovery Services vaults that cost
+# money. See docs/policies.md.
+name: identity_lite
+policy_assignments:
+  - Deny-MgmtPorts-Internet
+  - Deny-Public-IP
+  - Deny-Subnet-Without-Nsg
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

@@ -96,6 +96,6 @@ The [architecture decision records](docs/adr/README.md) explain each significant
 
 - [Platform areas](docs/platform-areas.md): where management, governance, and connectivity come from in ALZ, and what each one is responsible for.
 - [Management groups](docs/management-groups.md): what each group in the hierarchy is for, and where a subscription belongs.
-- [Subscriptions](docs/subscriptions.md): the subscription model for customers, and the single subscription this project runs in today.
+- [Subscriptions](docs/subscriptions.md): the subscription model for customers, and the subscriptions this project runs in today.
 - [Policies](docs/policies.md): the policy assignments on each management group, and how policies work.
 - [Terraform commands](docs/terraform-commands.md): a quick reference for running Terraform from your machine.

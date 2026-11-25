@@ -12,14 +12,18 @@ For the groups themselves, see [Management groups](management-groups.md).
 |---|---|---|
 | `alz` | 9 (8 + 1 custom) | 17 |
 | `alz-platform` | 2 | 40 |
+| `alz-management` | 0 | 0 |
+| `alz-connectivity` | 0 | 1 |
+| `alz-identity` | 3 | 4 |
+| `alz-security` | 0 | 0 |
 | `alz-landingzones` | 7 | 53 |
 | `alz-corp` | 5 | 5 |
 | `alz-online` | 0 | 0 |
 | `alz-sandbox` | 1 | 1 |
 | `alz-decommissioned` | 1 | 1 |
-| **Total** | **25** | **117** |
+| **Total** | **28** | **122** |
 
-A subscription inherits the assignments of its group and every group above it. The single subscription this project runs in sits in `alz-platform`, so it gets the `alz` and `alz-platform` assignments: 11 in total.
+A subscription inherits the assignments of its group and every group above it. The management and connectivity subscriptions sit in child groups of `alz-platform`, so each gets the `alz` and `alz-platform` assignments: 11 in total.
 
 ## Selection rules
 
@@ -52,6 +56,28 @@ The selection is this project's own recommendation, not official guidance. Micro
 |---|---|
 | `Enforce-GR-KeyVault` | Applies Key Vault guardrails, such as soft delete and purge protection. |
 | `Enforce-Subnet-Private` | Audits subnets that allow default outbound internet access. |
+
+### `alz-management`
+
+No assignments. The management subscription inherits from `alz` and `alz-platform`. Full ALZ has none here either.
+
+### `alz-connectivity`
+
+No assignments. The connectivity subscription inherits from `alz` and `alz-platform`. Full ALZ assigns `Enable-DDoS-VNET` here, which this project drops. See the next section.
+
+### `alz-identity`
+
+| Assignment | What it does |
+|---|---|
+| `Deny-MgmtPorts-Internet` | Blocks RDP and SSH access from the internet. |
+| `Deny-Public-IP` | Blocks public IP addresses. |
+| `Deny-Subnet-Without-Nsg` | Requires a network security group on every subnet. |
+
+The group is empty until a customer adds an identity subscription. Full ALZ also assigns `Deploy-VM-Backup` here, which this project drops.
+
+### `alz-security`
+
+No assignments, like full ALZ. The group is empty until a customer adds a security subscription.
 
 ### `alz-landingzones`
 

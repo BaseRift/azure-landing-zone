@@ -14,7 +14,7 @@ data "azapi_client_config" "current" {}
 data "azapi_resource" "log_analytics_workspace" {
   type      = "Microsoft.OperationalInsights/workspaces@2023-09-01"
   name      = local.log_analytics_workspace_name
-  parent_id = provider::azapi::subscription_resource_id(var.platform_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
+  parent_id = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
 }
 
 module "alz" {
@@ -57,10 +57,17 @@ module "alz" {
     }
   }
 
+  # One subscription per platform area, each in its own group, as CAF
+  # recommends. Workload subscriptions are placed by subscription vending, not
+  # here, so only one state owns each placement. See docs/adr/0005.
   subscription_placement = {
-    platform = {
-      subscription_id       = var.platform_subscription_id
-      management_group_name = local.platform_management_group_id
+    management = {
+      subscription_id       = var.management_subscription_id
+      management_group_name = local.management_management_group_id
+    }
+    connectivity = {
+      subscription_id       = var.connectivity_subscription_id
+      management_group_name = local.connectivity_management_group_id
     }
   }
 }

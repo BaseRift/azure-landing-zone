@@ -23,7 +23,7 @@ Deploy the layers in numeric order. Each layer depends on the ones before it.
 | Layer | Builds | Depends on |
 |---|---|---|
 | [`10-management`](10-management/) | Log Analytics workspace. Data collection rules come later, with VM monitoring. | `bootstrap` |
-| [`20-governance`](20-governance/) | Management groups, policy assignments, and the platform subscription placement | `10-management`: some policy role assignments are created on its workspace |
+| [`20-governance`](20-governance/) | Management groups, policy assignments, and the platform subscription placements | `10-management`: some policy role assignments are created on its workspace |
 | `30-connectivity` (planned) | Hub virtual network, private DNS zones, and an optional firewall | `20-governance` |
 
 Order the layers by what their resources need, not by how important they seem. Governance comes second because it needs the workspace. See [ADR 0004](../docs/adr/0004-management-before-governance.md).

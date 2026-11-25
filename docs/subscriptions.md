@@ -1,21 +1,25 @@
 # Subscriptions
 
-This page explains how the landing zone uses subscriptions: the recommended model for customers, and the single subscription this project runs in today. Use it as a quick reference when someone asks how many subscriptions they need, or where a workload should go.
+This page explains how the landing zone uses subscriptions: the recommended model for customers, and the subscriptions this project runs in today. Use it as a quick reference when someone asks how many subscriptions they need, or where a workload should go.
 
 A subscription is a boundary for access, policy, quotas, and billing. Subscriptions are free, so the question is how much separation you need, not cost.
 
 For the groups that subscriptions sit in, see [Management groups](management-groups.md).
 
-## Current setup: One subscription
+## Current setup: Two platform subscriptions
 
-This project runs everything in **one subscription**, and the subscription sits in `alz-platform`:
+This project runs the platform in **two subscriptions**, one for each platform area it deploys. See [ADR 0005](adr/0005-separate-platform-subscriptions.md).
 
 ```
 Tenant Root Group
 └── alz
-    ├── alz-platform          ← the one subscription: bootstrap, platform, and test workloads
+    ├── alz-platform
+    │   ├── alz-management    ← management: bootstrap and 10-management
+    │   ├── alz-connectivity  ← connectivity: 30-connectivity
+    │   ├── alz-identity      (empty)
+    │   └── alz-security      (empty)
     ├── alz-landingzones
-    │   ├── alz-corp          (empty)
+    │   ├── alz-corp          (empty until subscription vending)
     │   └── alz-online        (empty)
     ├── alz-sandbox           (empty)
     └── alz-decommissioned    (empty)
@@ -23,29 +27,27 @@ Tenant Root Group
 
 What this means:
 
-- **Every layer deploys to the same subscription.** `bootstrap`, `10-management`, `30-connectivity`, and any test workload share it.
-- **Only `alz` and `alz-platform` policies apply.** A subscription can sit in only one management group, so the policies on `alz-corp`, `alz-online`, and `alz-sandbox` don't reach anything yet.
-- **You can't see workload policies in action.** For example, the corp rule that denies public IP addresses won't block anything until a subscription sits in `alz-corp`.
-- **The empty groups still matter.** They're ready for the first workload subscription, so adding one doesn't change the hierarchy.
-
-One subscription is fine for a demo or a trial. It isn't the recommended setup for a customer's production environment.
+- **Each layer deploys to the subscription for its area.** `bootstrap` and `10-management` use the management subscription. `30-connectivity` uses the connectivity subscription.
+- **`20-governance` places both platform subscriptions.** Subscription vending places workload subscriptions, so exactly one Terraform state owns each placement.
+- **Workload policies don't reach anything yet.** A subscription can sit in only one management group, so the policies on `alz-corp`, `alz-online`, and `alz-sandbox` apply only after a workload subscription moves there.
 
 ## Recommended model for customers
 
 | Subscription | Management group | Holds | How many |
 |---|---|---|---|
-| Platform | `alz-platform` | Log Analytics, the hub network, private Domain Name System (DNS) zones, and the pipeline identities. | Exactly one |
+| Management | `alz-management` | Log Analytics and the pipeline identities. | Exactly one |
+| Connectivity | `alz-connectivity` | The hub network, private Domain Name System (DNS) zones, and the optional firewall. | Exactly one |
 | Workload, production | `alz-corp` or `alz-online` | Production resources for one workload. | One per workload |
 | Workload, nonproduction | `alz-corp` or `alz-online` | Dev and test resources for the same workload. | One per workload, recommended |
 | Sandbox | `alz-sandbox` | Experiments. | Optional |
 
-A small company starts with **two or three subscriptions**: one platform subscription, plus one or two for its first workload. It adds more as it adds workloads.
+A small company starts with **three or four subscriptions**: two platform subscriptions, plus one or two for its first workload. It adds more as it adds workloads.
 
 ## Why the model looks like this
 
-### One platform subscription, not three
+### Two platform subscriptions, not four
 
-Full ALZ splits the platform into separate identity, management, and connectivity subscriptions. Small companies usually have one platform team, often one person, so the split adds overhead without real isolation.
+CAF says: "Do not combine platform responsibilities into a single subscription." Full ALZ has four platform areas: management, connectivity, identity, and security. This project builds all four management groups, but creates subscriptions only for the two it uses. A small company doesn't run domain controllers or Microsoft Sentinel on day one, so identity and security subscriptions would stay empty. Add them when a customer needs them.
 
 ### Separate production from nonproduction
 
@@ -57,25 +59,25 @@ Billing per workload stays clear, and each workload has its own quotas and acces
 
 ## How the Terraform supports growth
 
-Each layer has its own `subscription_id` variable. Today, every layer points to the same subscription.
+Each layer takes the ID of the subscription it deploys to, such as `management_subscription_id`, from its own `terraform.tfvars`. The IDs never appear in code.
 
-To grow, follow these steps:
+To add an identity or security subscription, follow these steps:
 
 1. Create the new subscription.
-2. Move it into the right management group.
-3. Change `subscription_id` in that layer's `terraform.tfvars`.
+2. Add its placement to `subscription_placement` in `platform/20-governance/main.tf`. The `alz-identity` and `alz-security` groups already exist.
+3. Apply `20-governance`.
 
-You don't change any code. For example, to move connectivity into its own subscription, you change only the value in `platform/30-connectivity/terraform.tfvars`.
+To add a workload subscription, use subscription vending.
 
 > [!WARNING]
-> Changing `subscription_id` on a layer that's already deployed makes Terraform plan to destroy the resources in the old subscription and create them in the new one. Review the plan, and move or re-create resources on purpose.
+> Changing the subscription ID on a layer that's already deployed makes Terraform plan to destroy the resources in the old subscription and create them in the new one. Review the plan, and move or re-create resources on purpose.
 
 ## How this differs from full ALZ
 
 | Full ALZ | This project | Why |
 |---|---|---|
-| Three platform subscriptions: identity, management, and connectivity | One platform subscription | One small platform team doesn't need the split. |
-| Many workload subscriptions from day one | Start with two or three subscriptions, and grow | Customers add subscriptions as they add workloads. |
+| Four platform subscriptions: management, connectivity, identity, and security | Four platform groups, but subscriptions for management and connectivity only | A small company doesn't need identity or security subscriptions on day one. |
+| Many workload subscriptions from day one | Start with three or four subscriptions, and grow | Customers add subscriptions as they add workloads. |
 
 The subscription counts are this project's own recommendation, not official guidance. The principles behind them, separating environments and treating a subscription as a unit of management, come from the CAF guidance in the next section.
 
