@@ -1,6 +1,6 @@
 # 0006: One Terraform state per platform layer
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-25
 
 ## Context
