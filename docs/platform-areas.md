@@ -82,7 +82,7 @@ CAF defines eight [design areas](https://learn.microsoft.com/azure/cloud-adoptio
 | Design area | Coverage | Where | Next |
 |---|---|---|---|
 | Management | Covered | `10-management` | Data collection rules, with VM monitoring |
-| Network topology and connectivity | Covered | `20-connectivity` | `modules/spoke-network`, and multi-region |
+| Network topology and connectivity | Covered | `20-connectivity` | Subscription vending, and multi-region |
 | Governance | Covered | `30-governance` | Nothing planned |
 | Resource organization | Covered | `30-governance` | `modules/subscription-vending` |
 | Identity and access management | Partial | `bootstrap` creates the pipeline identities. `alz-identity` has no subscription. | A role model for Microsoft Entra groups |

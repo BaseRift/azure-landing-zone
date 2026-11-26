@@ -1,0 +1,23 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is git-ignored, so your IDs stay local.
+
+tenant_id                = "00000000-0000-0000-0000-000000000000"
+workload_subscription_id = "00000000-0000-0000-0000-000000000000"
+owner                    = "app-team"
+
+# Optional. These are the defaults.
+# landing_zone           = "corp-example"
+# workload               = "corp-example-vm"
+# location               = "polandcentral"
+# environment            = "prod"
+# instance               = "001"
+# vm_size                = "Standard_D2als_v6"
+# disk_controller_type   = "NVMe"   # SCSI for B-series v2 sizes
+# zone                   = "1"
+# computer_name          = "corpex-vm-001"
+# admin_username         = "localadmin"
+# enable_auto_shutdown   = false  # not offered in polandcentral
+# auto_shutdown_time     = "1900"
+# auto_shutdown_timezone = "Central European Standard Time"
+# tags                   = {}
+# enable_telemetry       = false

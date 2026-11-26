@@ -13,7 +13,7 @@ It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/a
 | Policy definitions and initiatives | About 190 | The ALZ custom definitions, deployed at `alz`. A definition does nothing until something assigns it. |
 | Custom role definitions | 5 | The ALZ custom roles, deployed at `alz`. |
 | Role assignments | About 35 | Give the policy assignments' managed identities the permissions to deploy and modify resources. |
-| Subscription placement | 2 | Moves the management subscription into `alz-management` and the connectivity subscription into `alz-connectivity`. Subscription vending places workload subscriptions. |
+| Subscription placement | 2, plus one for each landing zone | Moves the management subscription into `alz-management`, the connectivity subscription into `alz-connectivity`, and each entry in `landing_zone_subscriptions` into its group. See [ADR 0008](../../docs/adr/0008-landing-zones-before-vending.md). |
 
 Everything in this layer is free. Management groups, policy definitions, and policy assignments have no cost. The policies that would turn on paid services are removed or disabled.
 
@@ -197,6 +197,7 @@ The script is safe to run again. See [Resources that already exist](../../docs/p
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | environment | Environment component of the platform resource names that policies refer to. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of the platform resource names that policies refer to. | `string` | `"001"` | no |
+| landing\_zone\_subscriptions | Landing zone subscriptions to place, keyed by a short, stable name such as corp-example. management\_group is corp, online, or sandbox. Place a subscription here before you deploy anything into it, so its policies apply from the start. | ```map(object({ subscription_id = string management_group = string }))``` | `{}` | no |
 | location | Azure region for the policy assignments' managed identities and the platform resources, for example, polandcentral. | `string` | `"polandcentral"` | no |
 
 ## Outputs

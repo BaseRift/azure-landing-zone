@@ -118,10 +118,12 @@ When a layer needs a value from an earlier layer, look it up with a data source 
 ```
 bootstrap/          CI/CD identities + optional state storage (plain azurerm, local state)
 modules/            naming: shared CAF name parts, no AVM
-                    planned wrappers over AVM: hub-network, spoke-network,
+                    planned wrappers over AVM: hub-network,
                     subscription-vending
 platform/           root modules, one state each (10-, 20-, 30-)
-landing-zones/      one config file per workload, input to subscription vending
+landing-zones/      one root module per landing zone on avm-ptn-alz-sub-vending,
+                    until subscription vending replaces them (ADR 0008)
+workloads/          workload root modules that deploy into a landing zone
 docs/adr/           Architecture Decision Records (NNNN-title.md)
 ```
 
@@ -195,7 +197,7 @@ Check off each item when you finish it.
 - [x] 30-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`. `Deploy-Private-DNS-Zones` points at the hub's zones.
 - [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
 - [ ] Role model: assign Azure roles to Microsoft Entra groups at management group scope, not to individual users. For example, platform owners on `alz-platform`, network operators on `alz-connectivity`, and readers on `alz`. Decide whether Terraform creates the groups or only references them, and cover break-glass accounts and Privileged Identity Management. Record the design in an ADR.
-- [ ] `modules/spoke-network` and the first example landing zone (corp).
+- [x] First example landing zone (corp) on `avm-ptn-alz-sub-vending`, with an example Windows VM workload. `30-governance` places landing zone subscriptions (ADR 0008).
 - [ ] `modules/subscription-vending`.
 - [ ] Multi-region: a second hub in another region, peered to the first, sharing the private DNS zones. The hub module already supports several hubs through `hub_virtual_networks`, but `20-connectivity` creates one `primary` hub today. Decide the address plan and region codes per region, and record the design in an ADR.
 - [ ] Later: GitHub Actions pipeline (plan on PR, apply with approval, OIDC).

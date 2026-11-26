@@ -33,6 +33,38 @@ variable "connectivity_subscription_id" {
   }
 }
 
+variable "landing_zone_subscriptions" {
+  description = "Landing zone subscriptions to place, keyed by a short, stable name such as corp-example. management_group is corp, online, or sandbox. Place a subscription here before you deploy anything into it, so its policies apply from the start."
+  type = map(object({
+    subscription_id  = string
+    management_group = string
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for lz in values(var.landing_zone_subscriptions) : can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", lz.subscription_id))])
+    error_message = "Every subscription_id in landing_zone_subscriptions must be a GUID."
+  }
+
+  validation {
+    condition     = alltrue([for lz in values(var.landing_zone_subscriptions) : contains(["corp", "online", "sandbox"], lz.management_group)])
+    error_message = "Every management_group in landing_zone_subscriptions must be corp, online, or sandbox."
+  }
+
+  validation {
+    condition     = length(distinct([for lz in values(var.landing_zone_subscriptions) : lower(lz.subscription_id)])) == length(var.landing_zone_subscriptions)
+    error_message = "A subscription can be in only one management group, so each subscription_id in landing_zone_subscriptions must be unique."
+  }
+
+  validation {
+    condition = alltrue([
+      for lz in values(var.landing_zone_subscriptions) :
+      !contains([lower(var.management_subscription_id), lower(var.connectivity_subscription_id)], lower(lz.subscription_id))
+    ])
+    error_message = "A landing zone can't use the management or connectivity subscription. Platform and workloads need separate subscriptions."
+  }
+}
+
 variable "location" {
   description = "Azure region for the policy assignments' managed identities and the platform resources, for example, polandcentral."
   type        = string

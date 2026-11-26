@@ -23,3 +23,5 @@ Don't edit an accepted ADR to change the decision. Write a new ADR that supersed
 | [0005](0005-separate-platform-subscriptions.md) | Full CAF platform hierarchy with separate platform subscriptions | Accepted |
 | [0006](0006-one-state-per-layer.md) | One Terraform state per platform layer | Accepted |
 | [0007](0007-diagnostics-through-policy.md) | Diagnostic settings through policy | Accepted |
+| [0008](0008-landing-zones-before-vending.md) | Landing zones before subscription vending | Proposed |
+| [0009](0009-spoke-dns-links-first.md) | Spoke name resolution with links first | Proposed |

@@ -29,6 +29,6 @@ output "private_dns_zone_resource_ids" {
 }
 
 output "dns_resolver_inbound_ip_addresses" {
-  description = "IP addresses of the DNS Private Resolver inbound endpoints. On-premises DNS servers forward to them. Empty when enable_private_dns_resolver is false."
+  description = "IP addresses of the DNS Private Resolver inbound endpoints. Spokes use them as their DNS servers, and on-premises DNS servers can forward to them. Empty when enable_private_dns_resolver is false."
   value       = try(module.hub.dns_resolver_inbound_endpoint_ip_addresses[local.hub_key], {})
 }

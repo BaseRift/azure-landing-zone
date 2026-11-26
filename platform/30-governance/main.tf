@@ -70,17 +70,8 @@ module "alz" {
     }
   }
 
-  # One subscription per platform area, each in its own group, as CAF
-  # recommends. Workload subscriptions are placed by subscription vending, not
-  # here, so only one state owns each placement. See docs/adr/0005.
-  subscription_placement = {
-    management = {
-      subscription_id       = var.management_subscription_id
-      management_group_name = local.management_management_group_id
-    }
-    connectivity = {
-      subscription_id       = var.connectivity_subscription_id
-      management_group_name = local.connectivity_management_group_id
-    }
-  }
+  # This layer places every subscription, platform and landing zone, so one
+  # state owns all placements and the policies apply before anything is built.
+  # See docs/adr/0005 and docs/adr/0008.
+  subscription_placement = local.subscription_placement
 }

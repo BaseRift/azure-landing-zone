@@ -1,6 +1,6 @@
 # 0005: Full CAF platform hierarchy with separate platform subscriptions
 
-- **Status:** Accepted
+- **Status:** Accepted. The placement owner is superseded by [ADR 0008](0008-landing-zones-before-vending.md).
 - **Date:** 2026-11-25
 
 ## Context

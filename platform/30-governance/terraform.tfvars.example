@@ -8,6 +8,15 @@ management_subscription_id   = "00000000-0000-0000-0000-000000000000"
 connectivity_subscription_id = "00000000-0000-0000-0000-000000000000"
 security_contact_email       = "security@example.com"
 
+# Landing zone subscriptions to place. Apply this layer before you deploy
+# anything into a new subscription, so its policies apply from the start.
+# landing_zone_subscriptions = {
+#   corp-example = {
+#     subscription_id  = "00000000-0000-0000-0000-000000000000"
+#     management_group = "corp"
+#   }
+# }
+
 # Optional. These are the defaults.
 # location          = "polandcentral"
 # environment       = "prod"

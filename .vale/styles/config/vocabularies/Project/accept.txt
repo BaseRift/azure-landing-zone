@@ -18,3 +18,8 @@ polandcentral
 (?i)nonproduction
 alzlib
 autoregistration
+modtm
+vCPUs?
+hhmm
+(?i)tls
+(?i)deallocate[ds]?

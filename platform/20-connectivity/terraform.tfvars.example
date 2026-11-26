@@ -21,4 +21,4 @@ owner                        = "platform-team"
 # enable_vpn_gateway          = false
 # enable_expressroute_gateway = false
 # enable_ddos_protection      = false
-# enable_private_dns_resolver = false
+# enable_private_dns_resolver = false  # USD 180 a month; needed for VPN or office clients, see ADR 0009

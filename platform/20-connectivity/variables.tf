@@ -111,7 +111,7 @@ variable "enable_ddos_protection" {
 }
 
 variable "enable_private_dns_resolver" {
-  description = "Create Azure DNS Private Resolver with an inbound endpoint, so on-premises networks can resolve the private DNS zones. Adds monthly cost. See README.md."
+  description = "Create Azure DNS Private Resolver with an inbound endpoint, so VPN users, offices, and on-premises networks can resolve the private DNS zones. Landing zones use it with spoke_dns_mode = resolver. Costs USD 180 a month. See README.md and docs/adr/0009."
   type        = bool
   default     = false
 }

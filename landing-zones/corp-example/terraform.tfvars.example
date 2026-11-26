@@ -1,0 +1,24 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is git-ignored, so your IDs stay local.
+
+tenant_id                    = "00000000-0000-0000-0000-000000000000"
+workload_subscription_id     = "00000000-0000-0000-0000-000000000000"
+connectivity_subscription_id = "00000000-0000-0000-0000-000000000000"
+owner                        = "platform-team"
+
+# Optional. These are the defaults.
+# workload                 = "corp-example"
+# location                 = "polandcentral"
+# environment              = "prod"
+# instance                 = "001"
+# address_space            = "10.0.4.0/24"
+# hub_resource_group_name  = "rg-hub-prod-plc-001"
+# hub_virtual_network_name = "vnet-hub-prod-plc-001"
+# use_hub_gateway          = false
+# spoke_dns_mode              = "links" # or "resolver", with enable_private_dns_resolver in 20-connectivity
+# hub_dns_resolver_name       = "dnspr-hub-prod-plc-001"
+# enable_vm_dns_registration  = true
+# hub_dns_resource_group_name = "rg-hub-dns-prod-plc-001"
+# vm_dns_zone_name            = "polandcentral.azure.local"
+# tags                     = {}
+# enable_telemetry         = false

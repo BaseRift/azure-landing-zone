@@ -79,7 +79,7 @@ Its two child groups add the rules that differ between private and public worklo
 
 This group is for workloads that people reach only through the internal network, such as internal apps and line-of-business systems.
 
-Policies here are the strictest on networking. They deny public network access on platform as a service (PaaS) services, so workloads reach them through private endpoints. They also deny public IP addresses on network interfaces, and they block VPN and ExpressRoute gateways, because connectivity belongs in the hub. No policy creates or checks the peering to the hub. Subscription vending will set it up.
+Policies here are the strictest on networking. They deny public network access on platform as a service (PaaS) services, so workloads reach them through private endpoints. They also deny public IP addresses on network interfaces, and they block VPN and ExpressRoute gateways, because connectivity belongs in the hub. No policy creates or checks the peering to the hub. Each landing zone sets it up, for example, `landing-zones/corp-example`.
 
 ### `alz-online`: Internet-facing workloads
 

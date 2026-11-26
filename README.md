@@ -26,7 +26,9 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 | [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. | Ready |
 | [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. | Ready |
 | [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. | Ready |
-| [`platform/30-governance`](platform/30-governance/) | Management group hierarchy and ALZ policies. Needs `10-management` and `20-connectivity`. | Ready |
+| [`platform/30-governance`](platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. | Ready |
+| [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub. Needs `30-governance` to place its subscription first. | Ready |
+| [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke. Needs `landing-zones/corp-example`. | Ready |
 
 ## Repository layout
 
@@ -34,7 +36,8 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 bootstrap/          pipeline identities + optional state storage (plain azurerm, local state)
 modules/            wrapper modules over AVM
 platform/           root modules, one state each (10-, 20-, 30-)
-landing-zones/      one config file per workload, input to subscription vending
+landing-zones/      one root module per landing zone, until subscription vending (ADR 0008)
+workloads/          workload root modules that deploy into a landing zone
 docs/               reference pages for management groups, subscriptions, and policies
 docs/adr/           architecture decision records
 ```

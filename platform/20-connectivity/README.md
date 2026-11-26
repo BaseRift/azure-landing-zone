@@ -31,7 +31,7 @@ Each feature sits behind a flag. They all default to `false`, except the private
 | `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-active with two public IPs. | `GatewaySubnet`, /27 |
 | `enable_expressroute_gateway` | A zone-redundant ExpressRoute gateway, `ErGw1AZ`. You also need an ExpressRoute circuit. | `GatewaySubnet`, /27 |
 | `enable_ddos_protection` | An Azure DDoS Network Protection plan, attached to the hub. | None |
-| `enable_private_dns_resolver` | Azure DNS Private Resolver with an inbound endpoint, for on-premises name resolution. | `dns-resolver`, /28 |
+| `enable_private_dns_resolver` | Azure DNS Private Resolver with one inbound endpoint, named `dns`, with a static IP. Turn it on when VPN users, offices, or on-premises networks must resolve private endpoints, and set `spoke_dns_mode = "resolver"` in each landing zone. Until then, spokes link to the zones for free. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md). | `dns-resolver`, /28 |
 
 The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand.
 
@@ -48,7 +48,8 @@ Each optional feature adds a monthly charge, whether you send traffic through it
 |---|---|---|
 | Azure DDoS Network Protection | About USD 3,000 a month, for up to 100 public IPs | [DDoS Protection pricing](https://azure.microsoft.com/pricing/details/ddos-protection/) |
 | Azure Firewall Standard | About USD 900 a month, plus data processing | [Azure Firewall pricing](https://azure.microsoft.com/pricing/details/azure-firewall/) |
-| Azure Bastion, VPN and ExpressRoute gateways, DNS Private Resolver | Each costs from about one hundred to a few hundred USD a month | [Bastion](https://azure.microsoft.com/pricing/details/azure-bastion/), [VPN Gateway](https://azure.microsoft.com/pricing/details/vpn-gateway/), [ExpressRoute](https://azure.microsoft.com/pricing/details/expressroute/), [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
+| Azure DNS Private Resolver, one inbound endpoint | USD 180 a month, plus USD 0.40 per million queries. No outbound endpoint (another USD 180) or forwarding ruleset (USD 2.50), because there's no on-premises DNS to forward to. Prices from the Azure retail prices API, November 2026. | [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
+| Azure Bastion, VPN and ExpressRoute gateways | Each costs from about one hundred to a few hundred USD a month | [Bastion](https://azure.microsoft.com/pricing/details/azure-bastion/), [VPN Gateway](https://azure.microsoft.com/pricing/details/vpn-gateway/), [ExpressRoute](https://azure.microsoft.com/pricing/details/expressroute/), [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
 
 These figures are rough list prices at the time of writing. Check the pricing calculator for your region before you turn a feature on.
 
@@ -58,7 +59,7 @@ These figures are rough list prices at the time of writing. Check the pricing ca
 
 In a [hub-spoke network topology](https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke), shared services sit in one central virtual network, the hub. Each workload gets its own virtual network, a spoke, which peers with the hub. Spokes don't peer with each other. Traffic between them goes through the hub, where a firewall can inspect it.
 
-This layer builds the hub. Spokes come later, with `modules/spoke-network` and subscription vending.
+This layer builds the hub. Each landing zone builds its own spoke and the peering, for example, [`landing-zones/corp-example`](../../landing-zones/corp-example/).
 
 ### Address space
 
@@ -170,7 +171,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | enable\_ddos\_protection | Create an Azure DDoS Network Protection plan and attach it to the hub. Costs about USD 3,000 a month. See README.md. | `bool` | `false` | no |
 | enable\_expressroute\_gateway | Create an ExpressRoute gateway in the hub. Adds significant monthly cost, and you need an ExpressRoute circuit to use it. See README.md. | `bool` | `false` | no |
 | enable\_firewall | Create Azure Firewall and a firewall policy in the hub. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
-| enable\_private\_dns\_resolver | Create Azure DNS Private Resolver with an inbound endpoint, so on-premises networks can resolve the private DNS zones. Adds monthly cost. See README.md. | `bool` | `false` | no |
+| enable\_private\_dns\_resolver | Create Azure DNS Private Resolver with an inbound endpoint, so VPN users, offices, and on-premises networks can resolve the private DNS zones. Landing zones use it with spoke\_dns\_mode = resolver. Costs USD 180 a month. See README.md and docs/adr/0009. | `bool` | `false` | no |
 | enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones. | `bool` | `true` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | enable\_vpn\_gateway | Create a VPN gateway in the hub for site-to-site or point-to-site VPN. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
@@ -184,7 +185,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 
 | Name | Description |
 | ---- | ----------- |
-| dns\_resolver\_inbound\_ip\_addresses | IP addresses of the DNS Private Resolver inbound endpoints. On-premises DNS servers forward to them. Empty when enable\_private\_dns\_resolver is false. |
+| dns\_resolver\_inbound\_ip\_addresses | IP addresses of the DNS Private Resolver inbound endpoints. Spokes use them as their DNS servers, and on-premises DNS servers can forward to them. Empty when enable\_private\_dns\_resolver is false. |
 | dns\_resource\_group\_name | Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 30-governance points at it. |
 | firewall\_private\_ip\_address | Private IP address of Azure Firewall, the next hop for spoke route tables. Null when enable\_firewall is false. |
 | hub\_virtual\_network\_id | Resource ID of the hub virtual network. Spokes peer with it. |

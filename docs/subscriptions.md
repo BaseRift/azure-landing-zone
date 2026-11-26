@@ -19,7 +19,7 @@ Tenant Root Group
     │   ├── alz-identity      (empty)
     │   └── alz-security      (empty)
     ├── alz-landingzones
-    │   ├── alz-corp          (empty until subscription vending)
+    │   ├── alz-corp          ← corp: landing-zones/corp-example
     │   └── alz-online        (empty)
     ├── alz-sandbox           (empty)
     └── alz-decommissioned    (empty)
@@ -28,7 +28,7 @@ Tenant Root Group
 What this means:
 
 - **Each layer deploys to the subscription for its area.** `bootstrap` and `10-management` use the management subscription. `20-connectivity` uses the connectivity subscription.
-- **`30-governance` places both platform subscriptions.** Subscription vending places workload subscriptions, so exactly one Terraform state owns each placement.
+- **`30-governance` places every subscription.** That includes the platform subscriptions and each landing zone subscription in `landing_zone_subscriptions`, so exactly one Terraform state owns each placement. See [ADR 0008](adr/0008-landing-zones-before-vending.md).
 - **Workload policies don't reach anything yet.** A subscription can sit in only one management group, so the policies on `alz-corp`, `alz-online`, and `alz-sandbox` apply only after a workload subscription moves there.
 
 ## Recommended model for customers
@@ -67,7 +67,14 @@ To add an identity or security subscription, follow these steps:
 2. Add its placement to `subscription_placement` in `platform/30-governance/main.tf`. The `alz-identity` and `alz-security` groups already exist.
 3. Apply `30-governance`.
 
-To add a workload subscription, use subscription vending.
+To add a workload subscription, follow these steps:
+
+1. Create the new subscription.
+2. Add it to `landing_zone_subscriptions` in `platform/30-governance/terraform.tfvars`, with the group `corp`, `online`, or `sandbox`.
+3. Apply `30-governance`.
+4. Copy `landing-zones/corp-example` to a new folder, and apply it.
+
+Subscription vending will replace steps 2 to 4 later.
 
 > [!WARNING]
 > Changing the subscription ID on a layer that's already deployed makes Terraform plan to destroy the resources in the old subscription and create them in the new one. Review the plan, and move or re-create resources on purpose.

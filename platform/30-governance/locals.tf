@@ -20,4 +20,33 @@ locals {
   root_management_group_id         = "alz"
   management_management_group_id   = "alz-management"
   connectivity_management_group_id = "alz-connectivity"
+
+  # Groups a landing zone subscription can go in, keyed by the short name that
+  # var.landing_zone_subscriptions uses.
+  landing_zone_management_group_ids = {
+    corp    = "alz-corp"
+    online  = "alz-online"
+    sandbox = "alz-sandbox"
+  }
+
+  # Every subscription this layer places. Keys must stay stable: changing one
+  # makes Terraform remove the old placement and create a new one.
+  subscription_placement = merge(
+    {
+      management = {
+        subscription_id       = var.management_subscription_id
+        management_group_name = local.management_management_group_id
+      }
+      connectivity = {
+        subscription_id       = var.connectivity_subscription_id
+        management_group_name = local.connectivity_management_group_id
+      }
+    },
+    {
+      for key, lz in var.landing_zone_subscriptions : "lz-${key}" => {
+        subscription_id       = lz.subscription_id
+        management_group_name = local.landing_zone_management_group_ids[lz.management_group]
+      }
+    },
+  )
 }

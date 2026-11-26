@@ -1,0 +1,214 @@
+# corp-example-vm workload
+
+This workload deploys one small Windows Server VM into the app subnet of the [`corp-example`](../../landing-zones/corp-example/) landing zone. It has no public IP and no internet access. It's an example of what a workload team deploys into a corp landing zone.
+
+It wraps two AVM modules:
+
+- [`Azure/avm-res-resources-resourcegroup`](https://registry.terraform.io/modules/Azure/avm-res-resources-resourcegroup/azurerm/0.5.0) for the resource group.
+- [`Azure/avm-res-compute-virtualmachine`](https://registry.terraform.io/modules/Azure/avm-res-compute-virtualmachine/azurerm/0.22.1) for the VM, its network interface, and its disk. It can also create an automatic shutdown schedule, in regions that offer one.
+
+## What it creates
+
+| Resource | Name | Why |
+|---|---|---|
+| Resource group | `rg-corp-example-vm-prod-plc-001` | The workload team's own group, apart from the platform team's network group. |
+| Virtual machine | `vm-corp-example-vm-prod-plc-001` | `Standard_D2als_v6`, Windows Server 2025 Datacenter: Azure Edition, in zone 1, with an NVMe disk controller. The computer name is `corpex-vm-001`, because Windows allows 15 characters. |
+| Network interface | `nic-corp-example-vm-prod-plc-001` | In the app subnet, with a private IP only. |
+| OS disk | `osdisk-corp-example-vm-prod-plc-001` | 32 GiB Standard SSD, from the small-disk image. |
+
+The VM uses these secure defaults:
+
+- **Trusted Launch:** Secure boot and a virtual TPM.
+- **Encryption at host:** Encrypts the disk caches on the host too. `landing-zones/corp-example` registers the feature on the subscription.
+- **No public IP:** The `Deny-Public-IP-On-NIC` corp policy blocks one anyway.
+- **Generated password:** Terraform keeps it in state, and the output is sensitive.
+
+## Cost
+
+Prices are pay-as-you-go list prices for Poland Central in USD, from the [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices) in November 2026. The month is 730 hours.
+
+| Item | Monthly cost (USD) |
+|---|---|
+| `Standard_D2als_v6` VM, Windows license included, running all month | 137.97 |
+| E4 Standard SSD OS disk, 32 GiB | 2.40 |
+| Managed boot diagnostics | 0. The data is "not currently billed." See [Boot diagnostics](https://learn.microsoft.com/azure/virtual-machines/boot-diagnostics). |
+| **Total, running all month** | **140.37** |
+
+The VM is billed per hour until you deallocate it. The disk is billed all month. A VM that runs only 10 hours each working day costs about USD 42 for compute. Poland Central has no automatic shutdown, so you deallocate it yourself. See [Stop the machine when you don't need it](#stop-the-machine-when-you-dont-need-it).
+
+### Cheaper sizes need quota
+
+Poland Central offers only the v2 B-series of burstable sizes. It doesn't offer B-series v1 sizes, such as `Standard_B2s` or `Standard_B1ms`, even though the price API lists them. A new subscription can have a quota of 0 for the B-series v2 family, so this layer defaults to `Standard_D2als_v6`, whose family has quota. See [Prerequisites](#prerequisites).
+
+| Size | vCPU / RAM | Monthly cost (USD) | Notes |
+|---|---|---|---|
+| `Standard_B2ats_v2` | 2 / 1 GiB | 14.60 | Below the 2 GB that Windows Server 2025 needs. See [Hardware requirements](https://learn.microsoft.com/windows-server/get-started/hardware-requirements). |
+| `Standard_B2ls_v2` | 2 / 4 GiB | 41.76 | Meets the 4 GB recommended for Desktop Experience. |
+| `Standard_B2s_v2` | 2 / 8 GiB | 76.65 | More memory for less money than the default. |
+| `Standard_D2als_v6` | 2 / 4 GiB | 137.97 | The default. Full CPU all the time, and only NVMe disk controllers. |
+
+B-series sizes are burstable. They earn CPU credits while idle and spend them under load, so they suit light and test workloads, not sustained CPU use. To switch to one, set `vm_size` and `disk_controller_type = "SCSI"`. The VM was created with NVMe, so read the plan: the switch may not work in place.
+
+### Stop the machine when you don't need it
+
+Azure doesn't offer automatic shutdown schedules (`Microsoft.DevTestLab/schedules`) in Poland Central, so `enable_auto_shutdown` defaults to `false`, and a validation rule blocks it there. Azure bills compute until a VM is *deallocated*. Shutting Windows down from inside the VM only stops it, and you still pay.
+
+Deallocate the VM when you're done, and start it when you need it:
+
+```bash
+az vm deallocate -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001
+az vm start -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001
+```
+
+Check the power state:
+
+```bash
+az vm get-instance-view -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 --query "instanceView.statuses[1].displayStatus" -o tsv
+```
+
+`VM deallocated` means compute billing has stopped.
+
+## Key concepts
+
+### No internet, and what that means for Windows
+
+The spoke has no outbound internet access. The VM boots and runs, but Windows can't reach the activation servers or Windows Update. After the activation grace period, Windows shows activation notices, and it gets no security updates. Add egress in the landing zone before this VM runs anything that matters. See [No internet access](../../landing-zones/corp-example/README.md#no-internet-access).
+
+### Host name
+
+The landing zone links the spoke to the hub's autoregistration zone, so the VM gets the name `corpex-vm-001.polandcentral.azure.local`. It uses Azure's default DNS, and the spoke is linked to every hub zone, so it can resolve private endpoints. See [Name resolution](../../landing-zones/corp-example/README.md#name-resolution).
+
+The VM keeps its old DNS settings until it restarts. If the landing zone switches `spoke_dns_mode` and changes the spoke's DNS servers, restart the VM:
+
+```bash
+az vm restart -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001
+```
+
+The record disappears while the VM is deallocated, and comes back when it starts.
+
+### How to sign in
+
+The corp policies block public IPs and RDP from the internet, and there's no Bastion. Use one of these options:
+
+- **Run Command:** Runs a PowerShell script in the VM through the Azure control plane. It's free and needs no network path. See [Run Command](https://learn.microsoft.com/azure/virtual-machines/windows/run-command).
+- **Serial console:** A text console through boot diagnostics, which this layer turns on. See [Serial console for Windows](https://learn.microsoft.com/troubleshoot/azure/virtual-machines/windows/serial-console-windows).
+- **Azure Bastion:** Turn on `enable_bastion` in `20-connectivity` for RDP in the browser. It adds significant monthly cost. See that layer's README.
+
+### The admin password
+
+The module generates the password and keeps it in the Terraform state, in plain text. While state is local, protect `terraform.tfstate` like a password file. To reset the password without reading it, run:
+
+```bash
+az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 -u localadmin -p "<new-password>"
+```
+
+## Prerequisites
+
+- Terraform 1.10 or later.
+- `landing-zones/corp-example` deployed. This layer looks up the app subnet by name, so `terraform plan` fails until the subnet exists.
+- Contributor on the workload subscription.
+- vCPU quota for the VM's family in the region. A new subscription can start with 0 for some families. Check it:
+
+  ```bash
+  az vm list-usage -l polandcentral --subscription <subscription-id> --query "[?contains(name.value, 'Dalv6') || contains(name.value, 'Bsv2')]" -o table
+  ```
+
+  If the portal can't raise a quota on its own, it asks you to open a support request. Select the issue type **Service and subscription limits (quotas)**. Quota requests are free on every support plan.
+
+## Usage
+
+1. Copy the example variables file, and fill in your values:
+
+   ```bash
+   cd workloads/corp-example-vm
+   cp terraform.tfvars.example terraform.tfvars
+   ```
+
+2. Initialize, check, and plan:
+
+   ```bash
+   terraform init
+   terraform fmt -recursive
+   terraform validate
+   terraform plan -out tfplan
+   ```
+
+3. Review the plan, then apply it:
+
+   ```bash
+   terraform apply tfplan
+   ```
+
+4. Check that the VM runs:
+
+   ```bash
+   az vm run-command invoke -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 --command-id RunPowerShellScript --scripts "hostname"
+   ```
+
+   The command returns `corpex-vm-001`.
+
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| terraform | >= 1.10 |
+| azapi | ~> 2.12 |
+| random | >= 3.6.2, < 4.0.0 |
+| time | ~> 0.13 |
+| tls | ~> 4.0 |
+
+## Providers
+
+| Name | Version |
+| ---- | ------- |
+| azapi | 2.14.0 |
+
+## Modules
+
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| naming | ../../modules/naming | n/a |
+| resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
+| virtual\_machine | Azure/avm-res-compute-virtualmachine/azurerm | 0.22.1 |
+
+## Resources
+
+| Name | Type |
+| ---- | ---- |
+| [azapi_resource.app_subnet](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
+| tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
+| workload\_subscription\_id | ID of the workload subscription. landing-zones/corp-example must have created the spoke network in it. | `string` | n/a | yes |
+| admin\_username | Name of the local administrator account. Azure rejects common names such as admin and administrator. | `string` | `"localadmin"` | no |
+| auto\_shutdown\_time | Daily shutdown time, in 24-hour hhmm format, for example, 1900. | `string` | `"1900"` | no |
+| auto\_shutdown\_timezone | Windows time zone ID for auto\_shutdown\_time, for example, Central European Standard Time. | `string` | `"Central European Standard Time"` | no |
+| computer\_name | Windows computer name. Windows allows at most 15 characters. | `string` | `"corpex-vm-001"` | no |
+| disk\_controller\_type | Disk controller for the VM: NVMe or SCSI. It must match vm\_size. v6 sizes such as Standard\_D2als\_v6 support only NVMe, and B-series v2 sizes support only SCSI. | `string` | `"NVMe"` | no |
+| enable\_auto\_shutdown | Shut down the VM every day at auto\_shutdown\_time, to cut compute cost. Azure doesn't offer the Microsoft.DevTestLab/schedules resource in every region, including Poland Central, so it's off by default. See README.md. | `bool` | `false` | no |
+| enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
+| environment | Environment component of resource names. | `string` | `"prod"` | no |
+| instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
+| landing\_zone | The workload value of the landing zone that holds the spoke network. This layer builds the spoke's names from it. | `string` | `"corp-example"` | no |
+| location | Azure region for the VM. Use the spoke network's region. | `string` | `"polandcentral"` | no |
+| tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
+| vm\_size | VM size. Standard\_D2als\_v6 has 2 vCPUs and 4 GiB, with no CPU credits. Standard\_B2s\_v2 costs less, but a new subscription can have no quota for it. See README.md. | `string` | `"Standard_D2als_v6"` | no |
+| workload | Workload component of this layer's resource names. | `string` | `"corp-example-vm"` | no |
+| zone | Availability zone for the VM: 1, 2, or 3. The VM and its disk stay in this zone. | `string` | `"1"` | no |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| admin\_password | Generated password of the local administrator. Read it with terraform output -raw admin\_password only when you need it, and don't paste it anywhere. |
+| admin\_username | Name of the local administrator account. |
+| private\_ip\_address | Private IP address of the VM in the spoke's app subnet. |
+| resource\_group\_name | Name of the resource group that holds the VM. |
+| vm\_id | Resource ID of the VM. |
+| vm\_name | Name of the VM resource in Azure. |
+<!-- END_TF_DOCS -->
