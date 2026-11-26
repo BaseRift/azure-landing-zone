@@ -61,6 +61,22 @@ We define our own three-letter codes, because CAF doesn't provide them. The shar
 
 Every layer builds names in `locals`, never inline in a resource block.
 
+### Alternatives considered
+
+Two widely used tools generate CAF names. This project builds names in `locals` with a small `modules/naming` module instead:
+
+| Tool | Why not |
+|---|---|
+| [`aztfmod/azurecaf`](https://registry.terraform.io/providers/aztfmod/azurecaf/latest) provider | It's a third-party provider in every layer. The AVM specification says that "third-party providers MUST NOT be used by any AVM Terraform module." See [TFFR3](https://azure.github.io/Azure-Verified-Modules/spec/TFFR3/). |
+| [`Azure/naming/azurerm`](https://registry.terraform.io/modules/Azure/naming/azurerm/latest) module | It's pre-1.0 and not an AVM module, so it needs pinning and upgrades. For this project's names, it returns the same strings that one line in `locals` builds. |
+
+Both tools have the same two gaps:
+
+- **No region codes.** CAF doesn't define short region codes, and neither tool knows `polandcentral` is `plc`. The map in `modules/naming` would stay anyway.
+- **No templates.** Some modules number their own resources, such as `avm-ptn-alz-connectivity-hub-and-spoke-vnet` with its `${sequence}` placeholder. Both tools return finished names, not templates.
+
+Their strength is checking names against Azure's length and character limits, and generating globally unique names. This project needs that only for the state storage account in `bootstrap`, which handles it with `random_string`. Revisit this choice if many workload modules need resources with strict limits, such as Key Vault, storage accounts, or container registries.
+
 ## Consequences
 
 - Names follow published Microsoft guidance, so anyone who knows CAF can read them.

@@ -34,7 +34,7 @@
 .EXAMPLE
     ./scripts/policy-remediation.ps1 -WhatIf
 
-    Run from platform/20-governance. Lists the tasks the script would create, without creating them.
+    Run from platform/30-governance. Lists the tasks the script would create, without creating them.
 
 .EXAMPLE
     ./scripts/policy-remediation.ps1

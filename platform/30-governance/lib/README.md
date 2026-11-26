@@ -1,6 +1,8 @@
 # Custom ALZ library
 
-This folder holds the configuration files that the `alz` provider reads to build the ALZ-lite hierarchy. They aren't Terraform code. They use the library format that Microsoft's ALZ tools share, and `avm-ptn-alz` turns them into Azure resources.
+This folder holds the configuration files that the `alz` provider reads to build the BaseRift management group hierarchy. They aren't Terraform code. They use the library format that Microsoft's ALZ tools share, and `avm-ptn-alz` turns them into Azure resources.
+
+File and archetype names end in `_lite`, because each one is a trimmed copy of the library archetype with the same base name, such as `corp_lite` for `corp`. The names never reach Azure.
 
 The provider loads two libraries, which `../providers.tf` references:
 

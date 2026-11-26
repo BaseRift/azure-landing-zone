@@ -5,7 +5,7 @@
 
 ## Context
 
-The platform has three areas: management, governance, and connectivity. You can deploy them from one root module with one state, or split them into layers that each have their own state.
+The platform has three areas: management, connectivity, and governance. You can deploy them from one root module with one state, or split them into layers that each have their own state.
 
 One state is simpler to run. Terraform orders every resource for you, and outputs pass directly between areas. But every plan refreshes and shows the whole platform, so every change carries the full blast radius. `avm-ptn-alz` creates hundreds of policy resources, so one state also makes every plan slow.
 
@@ -19,7 +19,7 @@ HashiCorp's [workspace best practices](https://developer.hashicorp.com/terraform
 
 Deploy each platform area as its own root module in `platform/`, with its own state:
 
-- `10-management`, `20-governance`, and `30-connectivity` each have one state. After the state migration, they share `backend.hcl` and set only their own `key`.
+- `10-management`, `20-connectivity`, and `30-governance` each have one state. After the state migration, they share `backend.hcl` and set only their own `key`.
 - `bootstrap/` keeps its own local state permanently. See [ADR 0002](0002-local-state-first.md).
 - A layer finds values from an earlier layer with a data source and a deterministic name. Use read-only `terraform_remote_state` only when a lookup isn't possible. This follows HashiCorp's [`terraform_remote_state` docs](https://developer.hashicorp.com/terraform/language/state/remote-state-data), which recommend that you publish data explicitly instead of reading another configuration's state.
 - Don't split further. A state for each resource type would add coordination cost without reducing risk much.
@@ -27,6 +27,6 @@ Deploy each platform area as its own root module in `platform/`, with its own st
 ## Consequences
 
 - A mistake in one layer can't change resources in another, and each plan is smaller and faster to review.
-- Terraform doesn't order resources across states. You apply layers in numeric order, and a future pipeline must do the same. [ADR 0004](0004-management-before-governance.md) explains why management comes first.
-- Some dependencies run backward. `Deploy-Private-DNS-Zones` in `20-governance` needs the private DNS zones from `30-connectivity`, and `avm-ptn-alz` creates role assignments on those zones. Building the zone IDs as strings isn't enough. So governance deploys the assignment with `enforcement_mode = "DoNotEnforce"`. After `30-connectivity` exists, a second governance apply turns on enforcement.
+- Terraform doesn't order resources across states. You apply layers in numeric order, and a future pipeline must do the same. [ADR 0004](0004-governance-last.md) explains the order.
+- Dependencies point one way only: a layer can read from earlier layers, never from a later one. Governance reads from both other layers, so it deploys last.
 - Moving a resource between layers is expensive. It needs `removed` and `import` blocks, or `terraform state mv` across states. Choose the right layer when you add a resource.

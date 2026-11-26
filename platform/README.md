@@ -8,7 +8,7 @@ Each folder here is a **layer**: a Terraform root module that you deploy on its 
 
 | Term | Means | Example |
 |---|---|---|
-| Layer | A root module with its own state, deployed in order | `platform/20-governance` |
+| Layer | A root module with its own state, deployed in order | `platform/30-governance` |
 | Module | A reusable child module that layers call. It has no state of its own. | `modules/naming` |
 | Platform | The set of layers that build the shared foundation | Everything in this folder |
 
@@ -18,15 +18,15 @@ HashiCorp calls a layer a root module. See [Modules overview](https://developer.
 
 ## Deploy order
 
-Deploy the layers in numeric order. Each layer depends on the ones before it.
+Deploy the layers in numeric order. A layer can depend on earlier layers, never on a later one. After the state migration, every layer also needs the state storage from `bootstrap`.
 
 | Layer | Builds | Depends on |
 |---|---|---|
-| [`10-management`](10-management/) | Log Analytics workspace. Data collection rules come later, with VM monitoring. | `bootstrap` |
-| [`20-governance`](20-governance/) | Management groups, policy assignments, and the platform subscription placements | `10-management`: some policy role assignments are created on its workspace |
-| [`30-connectivity`](30-connectivity/) | Hub virtual network, private DNS zones, and optional firewall, Bastion, and gateways | `20-governance`: it places the connectivity subscription in `alz-connectivity`, and its policy sends the hub's logs to the workspace |
+| [`10-management`](10-management/) | Log Analytics workspace. Data collection rules come later, with VM monitoring. | Nothing |
+| [`20-connectivity`](20-connectivity/) | Hub virtual network, private DNS zones, and optional firewall, Bastion, and gateways | Nothing |
+| [`30-governance`](30-governance/) | Management groups, policy assignments, and the platform subscription placements | `10-management` and `20-connectivity`: some policy role assignments are created on the workspace and on the private DNS zones |
 
-Order the layers by what their resources need, not by how important they seem. Governance comes second because it needs the workspace. See [ADR 0004](../docs/adr/0004-management-before-governance.md).
+Order the layers by what their resources need, not by how important they seem. Governance comes last, because its policies need the workspace and the private DNS zones. See [ADR 0004](../docs/adr/0004-governance-last.md).
 
 The numbers aren't a CAF standard. They show the deploy order, and the gaps leave room for new layers, such as `15-identity`, without renaming anything. The names match Azure landing zone [design areas](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-areas).
 
@@ -38,13 +38,13 @@ Each layer keeps its own state, so:
 - Plans are faster, because Terraform refreshes only one layer's resources.
 - A future pipeline can give each layer only the permissions it needs.
 
-For now, state is local: `terraform.tfstate` in each layer's folder. After the state migration, each layer stores its state as a separate blob, such as `20-governance.tfstate`, in the storage account that `bootstrap` creates. See [ADR 0002](../docs/adr/0002-local-state-first.md).
+For now, state is local: `terraform.tfstate` in each layer's folder. After the state migration, each layer stores its state as a separate blob, such as `30-governance.tfstate`, in the storage account that `bootstrap` creates. See [ADR 0002](../docs/adr/0002-local-state-first.md).
 
 ## Share values between layers
 
 Layers can't reference each other's resources directly. When a layer needs a value from an earlier layer, use the first option that works:
 
-1. Look up the resource by its deterministic name with a data source. `20-governance` does this for the Log Analytics workspace. If the resource is missing, the plan fails early with a clear error.
+1. Look up the resource by its deterministic name with a data source. `30-governance` does this for the Log Analytics workspace. If the resource is missing, the plan fails early with a clear error.
 2. Build the resource ID from the name, only when nothing needs the resource to exist yet.
 3. Read the earlier layer's outputs with a read-only `terraform_remote_state` data source.
 

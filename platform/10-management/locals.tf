@@ -3,8 +3,8 @@ locals {
   # shared part, so every layer uses the same region codes. See docs/adr/0001.
   name_suffix = module.naming.name_suffix
 
-  # 20-governance looks these up by name. Keep them in step with
-  # platform/20-governance/locals.tf.
+  # 30-governance looks these up by name. Keep them in step with
+  # platform/30-governance/locals.tf.
   resource_group_name          = "rg-management-${local.name_suffix}"
   log_analytics_workspace_name = "log-management-${local.name_suffix}"
 

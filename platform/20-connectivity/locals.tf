@@ -3,7 +3,7 @@ locals {
   # shared part, so every layer uses the same region codes. See docs/adr/0001.
   name_suffix = module.naming.name_suffix
 
-  # Spokes and 20-governance will look these up by name. Keep them stable.
+  # Spokes and 30-governance will look these up by name. Keep them stable.
   resource_group_name     = "rg-hub-${local.name_suffix}"
   dns_resource_group_name = "rg-hub-dns-${local.name_suffix}"
 
@@ -40,10 +40,9 @@ locals {
   # Map key for the one hub. The hub module keys its outputs by it.
   hub_key = "primary"
 
-
   tags = merge(var.tags, {
     managed_by = "terraform"
-    layer      = "30-connectivity"
+    layer      = "20-connectivity"
     owner      = var.owner
   })
 }

@@ -2,7 +2,7 @@
 
 This page lists the Azure Policy assignments on each management group, and explains how policies work. Use it as a quick reference when someone asks why a request was denied, or why a resource shows as noncompliant.
 
-`platform/20-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except one custom assignment of a built-in policy.
+`platform/30-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except one custom assignment of a built-in policy.
 
 For the groups themselves, see [Management groups](management-groups.md).
 
@@ -99,7 +99,7 @@ No assignments, like full ALZ. The group is empty until a customer adds a securi
 | `Deny-Public-IP-On-NIC` | Blocks public IP addresses on network interfaces. |
 | `Deny-HybridNetworking` | Blocks VPN, ExpressRoute, and Virtual WAN gateways in workloads, because connectivity belongs in the hub. |
 | `Audit-PeDnsZones` | Flags private DNS zones created outside the hub. |
-| `Deploy-Private-DNS-Zones` | Registers private endpoints in the hub's private DNS zones. Turn it on after `30-connectivity` exists, because it needs the zone IDs. |
+| `Deploy-Private-DNS-Zones` | Registers private endpoints in the hub's private DNS zones, which `20-connectivity` creates. |
 
 ### `alz-online`
 
@@ -121,7 +121,7 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 
 `Deploy-MDFC-Config-H224` turns each Defender plan on or off through a parameter, such as `enableAscForServers`. The ALZ library sets twelve of them to `Disabled` in its default values.
 
-`enableAscForAI`, for Defender for AI Services, isn't in the library's default values, and the initiative's own default is `DeployIfNotExists`. Without an override, a remediation task would turn that paid plan on in every subscription. `platform/20-governance/main.tf` sets it to `Disabled` in `policy_assignments_to_modify`.
+`enableAscForAI`, for Defender for AI Services, isn't in the library's default values, and the initiative's own default is `DeployIfNotExists`. Without an override, a remediation task would turn that paid plan on in every subscription. `platform/30-governance/main.tf` sets it to `Disabled` in `policy_assignments_to_modify`.
 
 > [!CAUTION]
 > After each library upgrade, check the initiative for new `enableAscFor*` parameters whose default is `DeployIfNotExists`, and set each one to `Disabled` in `main.tf`. Otherwise, the next remediation run turns that plan on.
@@ -146,9 +146,9 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 
 Three `alz` assignments need the Log Analytics workspace that `10-management` creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`.
 
-The workspace must exist before `20-governance` runs. The workspace ID is a policy parameter, and some of the policy identities' role assignments are created on the workspace itself. Azure can't create a role assignment on a resource that doesn't exist. `20-governance` looks the workspace up by name, so its plan fails early with `Resource not found` if `10-management` isn't deployed. See [ADR 0004](adr/0004-management-before-governance.md).
+The workspace must exist before `30-governance` runs. The workspace ID is a policy parameter, and some of the policy identities' role assignments are created on the workspace itself. Azure can't create a role assignment on a resource that doesn't exist. `30-governance` looks the workspace up by name, so its plan fails early with `Resource not found` if `10-management` isn't deployed. See [ADR 0004](adr/0004-governance-last.md).
 
-`Deploy-Private-DNS-Zones` in `alz-corp` needs the private DNS zones from `30-connectivity`, so it stays off until that layer exists.
+`Deploy-Private-DNS-Zones` in `alz-corp` needs the private DNS zones from `20-connectivity`, and `avm-ptn-alz` creates role assignments on them. So `20-connectivity` deploys before `30-governance`. See [ADR 0004](adr/0004-governance-last.md).
 
 ## How policies work
 
@@ -188,7 +188,7 @@ When you assign a new policy, Azure doesn't delete or change resources that alre
 - **Audit:** Existing resources show as noncompliant.
 - **Modify and DeployIfNotExists:** These act on new and updated resources only. To fix existing resources, start a **remediation task**.
 
-`platform/20-governance/scripts/policy-remediation.ps1` creates the remediation tasks. Run it after each governance apply, and after you move a subscription into a management group. It's idempotent: it skips compliant policies, policies whose effect is no longer `DeployIfNotExists` or `Modify`, and policies that already have a running or recently finished task. Run it with `-WhatIf` first to see what it would create.
+`platform/30-governance/scripts/policy-remediation.ps1` creates the remediation tasks. Run it after each governance apply, and after you move a subscription into a management group. It's idempotent: it skips compliant policies, policies whose effect is no longer `DeployIfNotExists` or `Modify`, and policies that already have a running or recently finished task. Run it with `-WhatIf` first to see what it would create.
 
 Audit findings, such as the Microsoft cloud security benchmark checks in `Deploy-MCSB2-Monitoring`, can't be remediated. Fix them by hand or in code.
 

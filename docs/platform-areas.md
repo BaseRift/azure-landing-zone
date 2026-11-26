@@ -16,8 +16,8 @@ The layers in this project follow the same split:
 | Layer | ALZ area | Deploys to |
 |---|---|---|
 | `platform/10-management` | Management | The management subscription, in `alz-management` |
-| `platform/20-governance` | Governance and Resource organization | Management groups under `alz` |
-| `platform/30-connectivity` | Network topology and connectivity | The connectivity subscription, in `alz-connectivity` |
+| `platform/20-connectivity` | Network topology and connectivity | The connectivity subscription, in `alz-connectivity` |
+| `platform/30-governance` | Governance and Resource organization | Management groups under `alz` |
 
 Like full ALZ, this project uses separate management and connectivity subscriptions. See [Subscriptions](subscriptions.md).
 
@@ -47,11 +47,11 @@ What it delivers:
 
 - Azure Policy definitions, initiatives, and assignments at management group scope. Examples include allowed regions, required tags, diagnostic settings through `DeployIfNotExists`, denied public IP addresses in `alz-corp`, and Microsoft Defender for Cloud plans.
 - Policy exemptions and remediation tasks.
-- Role assignments for the managed identities of `DeployIfNotExists` and `Modify` policies. Some of these are on the Log Analytics workspace, so `20-governance` runs after `10-management`. See [ADR 0004](adr/0004-management-before-governance.md).
+- Role assignments for the managed identities of `DeployIfNotExists` and `Modify` policies. Some of these are on the Log Analytics workspace and the private DNS zones, so `30-governance` runs after `10-management` and `20-connectivity`. See [ADR 0004](adr/0004-governance-last.md).
 - Cost controls, such as budgets, tags for chargeback, and restrictions on allowed resource sizes.
 - Regulatory compliance tracking through built-in initiatives, such as the Microsoft cloud security benchmark.
 
-The management group hierarchy belongs to a different design area, [Resource organization](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-management-groups). It lives in `20-governance` because you assign policies to management groups, and `Azure/avm-ptn-alz` deploys both together. See [Management groups](management-groups.md) and [Policies](policies.md).
+The management group hierarchy belongs to a different design area, [Resource organization](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-management-groups). It lives in `30-governance` because you assign policies to management groups, and `Azure/avm-ptn-alz` deploys both together. See [Management groups](management-groups.md) and [Policies](policies.md).
 
 ## Connectivity
 
@@ -75,13 +75,27 @@ Responsibilities:
 
 Azure Firewall, Azure DDoS Protection, VPN and ExpressRoute gateways, and Azure Bastion are expensive. In this project, each one sits behind a feature flag that defaults to `false`.
 
-## Other ALZ areas
+## Design area coverage
 
-Full ALZ has more parts than these three:
+CAF defines eight [design areas](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-areas) for Azure landing zones. The three platform layers cover four of them. Three more are partly covered, and one isn't covered yet:
 
-- **Identity:** a platform subscription and management group for domain controllers or Microsoft Entra Domain Services. This project creates the `alz-identity` group, but no subscription.
+| Design area | Coverage | Where | Next |
+|---|---|---|---|
+| Management | Covered | `10-management` | Data collection rules, with VM monitoring |
+| Network topology and connectivity | Covered | `20-connectivity` | `modules/spoke-network`, and multi-region |
+| Governance | Covered | `30-governance` | Nothing planned |
+| Resource organization | Covered | `30-governance` | `modules/subscription-vending` |
+| Identity and access management | Partial | `bootstrap` creates the pipeline identities. `alz-identity` has no subscription. | A role model for Microsoft Entra groups |
+| Security | Partial | `30-governance` configures Microsoft Defender for Cloud through policy. `alz-security` has no subscription. | Microsoft Sentinel, when a customer needs it |
+| Platform automation and DevOps | Partial | The Terraform layers, `bootstrap`, and Vale | The state migration and the pipeline |
+| Azure billing and Microsoft Entra tenants | Not covered | Nothing yet | The billing scope that subscription vending uses |
+
+The layer numbers leave gaps, so a new area can become its own layer, such as `15-identity`, without renaming anything.
+
+Full ALZ also has two more platform subscriptions:
+
+- **Identity:** for domain controllers or Microsoft Entra Domain Services. This project creates the `alz-identity` group, but no subscription.
 - **Security:** newer ALZ versions add a separate subscription for Microsoft Sentinel and other security tools. This project creates the `alz-security` group, but no subscription.
-- **Other design areas:** Azure billing and Microsoft Entra tenants, Identity and access management, Security, and Platform automation and DevOps. The pipeline identities in [`bootstrap`](../bootstrap/README.md) belong to Platform automation and DevOps.
 
 Add an identity or security subscription when a customer needs it. See [ADR 0005](adr/0005-separate-platform-subscriptions.md).
 

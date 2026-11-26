@@ -1,6 +1,6 @@
 # 10-management
 
-The management layer creates the central Log Analytics workspace that every platform and workload resource sends its logs to. Deploy it first, before `20-governance`, because governance policies and their role assignments need the workspace. See [ADR 0004](../../docs/adr/0004-management-before-governance.md).
+The management layer creates the central Log Analytics workspace that every platform and workload resource sends its logs to. Deploy it first, before `30-governance`, because governance policies and their role assignments need the workspace. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
 It wraps two AVM resource modules:
 
@@ -15,7 +15,7 @@ It wraps two AVM resource modules:
 | Log Analytics workspace | `log-management-prod-plc-001` | The central store for activity logs, resource logs, and Defender for Cloud exports. |
 | Diagnostic setting | `diag-log-management-prod-plc-001` | Sends the workspace's own audit logs, such as who ran which query, to the workspace. |
 
-`20-governance` looks the workspace up by these names, so keep them in step with `platform/20-governance/locals.tf`.
+`30-governance` looks the workspace up by these names, so keep them in step with `platform/30-governance/locals.tf`.
 
 ## Cost
 
@@ -27,7 +27,7 @@ A small platform with few resources ingests little data. The biggest sources are
 
 ### Why not the ALZ management pattern module
 
-AVM also has `Azure/avm-ptn-alz-management`, which builds the full ALZ management layer. It always creates an Automation account, and by default it adds a managed identity for the Azure Monitor Agent, three data collection rules, and Log Analytics solutions. ALZ-lite doesn't use any of them yet, because the VM monitoring policies are off. See [Policies](../../docs/policies.md).
+AVM also has `Azure/avm-ptn-alz-management`, which builds the full ALZ management layer. It always creates an Automation account, and by default it adds a managed identity for the Azure Monitor Agent, three data collection rules, and Log Analytics solutions. BaseRift doesn't use any of them yet, because the VM monitoring policies are off. See [Policies](../../docs/policies.md).
 
 The resource modules create only what's needed. You add data collection rules when you turn on VM monitoring.
 
@@ -49,7 +49,7 @@ When Terraform destroys the workspace, Azure soft-deletes it for 14 days. During
 
 `permanently_delete_workspace_on_destroy` sets the `azurerm` provider's `permanently_delete_on_destroy` feature. It's `false` by default, so a destroy by mistake is still recoverable. Set it to `true` only for a planned replacement when you want to free the name right away, and set it back afterward. Terraform doesn't store provider settings in state, so the value counts in the same apply that destroys the workspace. A permanently deleted workspace and its data can't be recovered.
 
-If you don't need the old name, keep the default and change `instance` to `002` instead. The old workspace then stays recoverable for 14 days. Change `instance` in `20-governance` too, because governance looks the workspace up by name.
+If you don't need the old name, keep the default and change `instance` to `002` instead. The old workspace then stays recoverable for 14 days. Change `instance` in `30-governance` too, because governance looks the workspace up by name.
 
 ## Prerequisites
 
@@ -120,7 +120,7 @@ The plan shows a `Deprecated value used` warning from inside the resource group 
 
 | Name | Description |
 | ---- | ----------- |
-| log\_analytics\_workspace\_id | Resource ID of the central Log Analytics workspace. 20-governance looks it up by name. |
+| log\_analytics\_workspace\_id | Resource ID of the central Log Analytics workspace. 30-governance looks it up by name. |
 | log\_analytics\_workspace\_name | Name of the central Log Analytics workspace. |
 | resource\_group\_name | Name of the management resource group. |
 <!-- END_TF_DOCS -->

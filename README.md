@@ -1,6 +1,8 @@
-# alz-platform
+# BaseRift
 
-A right-sized Azure landing zone ("ALZ-lite") built with Terraform. It follows Microsoft's [Cloud Adoption Framework (CAF)](https://learn.microsoft.com/azure/cloud-adoption-framework/) and [Azure landing zone](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/) guidance, and its modules wrap [Azure Verified Modules (AVM)](https://azure.github.io/Azure-Verified-Modules/).
+BaseRift is a right-sized Azure landing zone built with Terraform. It follows Microsoft's [Cloud Adoption Framework (CAF)](https://learn.microsoft.com/azure/cloud-adoption-framework/) and [Azure landing zone](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/) guidance, and its modules wrap [Azure Verified Modules (AVM)](https://azure.github.io/Azure-Verified-Modules/).
+
+It's built for small businesses and designed to grow with them into medium-sized ones. The defaults fit a small company, and feature flags let you turn on more as you grow, such as Azure Firewall, VPN gateways, or more policies.
 
 ## About landing zones
 
@@ -17,12 +19,14 @@ The full Azure landing zone reference architecture targets large enterprises. Th
 
 Each layer is a separate Terraform root module with its own state. Deploy them in order, because later layers read values from earlier ones.
 
+The three platform layers cover four of the eight ALZ design areas. See [Design area coverage](docs/platform-areas.md#design-area-coverage) for the other four, and what's planned.
+
 | Layer | Purpose | Status |
 |---|---|---|
 | [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. | Ready |
 | [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. | Ready |
-| [`platform/20-governance`](platform/20-governance/) | Management group hierarchy and ALZ policies. Needs `10-management`. | Ready |
-| [`platform/30-connectivity`](platform/30-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. | Ready |
+| [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. | Ready |
+| [`platform/30-governance`](platform/30-governance/) | Management group hierarchy and ALZ policies. Needs `10-management` and `20-connectivity`. | Ready |
 
 ## Repository layout
 
@@ -90,7 +94,7 @@ The script merges without waiting for a review, so review your changes before yo
 
 ## Remediate existing resources
 
-After a governance apply, run `./platform/20-governance/scripts/policy-remediation.ps1 -WhatIf`, and then the same command without `-WhatIf`. It creates Azure Policy remediation tasks for resources that existed before a policy reached them. See [Run remediation after apply](platform/20-governance/README.md#run-remediation-after-apply).
+After a governance apply, run `./platform/30-governance/scripts/policy-remediation.ps1 -WhatIf`, and then the same command without `-WhatIf`. It creates Azure Policy remediation tasks for resources that existed before a policy reached them. See [Run remediation after apply](platform/30-governance/README.md#run-remediation-after-apply).
 
 ## Design decisions
 
@@ -103,3 +107,4 @@ The [architecture decision records](docs/adr/README.md) explain each significant
 - [Subscriptions](docs/subscriptions.md): the subscription model for customers, and the subscriptions this project runs in today.
 - [Policies](docs/policies.md): the policy assignments on each management group, and how policies work.
 - [Terraform commands](docs/terraform-commands.md): a quick reference for running Terraform from your machine.
+- [Blog post ideas](docs/blog-ideas.md): ideas for posts that come out of building this landing zone.

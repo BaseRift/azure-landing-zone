@@ -2,7 +2,7 @@
 
 This page explains what each management group in the hierarchy is for. Use it as a quick reference when you decide where a subscription belongs, or when someone asks why a group exists.
 
-`platform/20-governance` builds this hierarchy.
+`platform/30-governance` builds this hierarchy.
 
 ## The hierarchy
 
@@ -57,7 +57,7 @@ This group holds the management subscription. It runs the central Log Analytics 
 
 ### `alz-connectivity`: The hub network
 
-This group holds the connectivity subscription. It runs the hub virtual network, the private Domain Name System (DNS) zones, and the optional firewall, all from `30-connectivity`.
+This group holds the connectivity subscription. It runs the hub virtual network, the private Domain Name System (DNS) zones, and the optional firewall, all from `20-connectivity`.
 
 Full ALZ assigns Azure DDoS Network Protection here. This project leaves it out because of its cost. See [Policies](policies.md).
 

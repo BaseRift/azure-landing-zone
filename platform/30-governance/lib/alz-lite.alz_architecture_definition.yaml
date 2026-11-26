@@ -1,9 +1,11 @@
-# The ALZ-lite hierarchy: eleven management groups instead of twelve.
+# The BaseRift hierarchy: eleven management groups instead of twelve.
 # See docs/management-groups.md, docs/adr/0003, and docs/adr/0005.
 name: alz-lite
 management_groups:
   - id: alz
-    display_name: Azure Landing Zones
+    # Per customer: set this to the customer's name, for example "Contoso (BaseRift)".
+    # avm-ptn-alz has no input for it. See README.md, "Per-customer settings".
+    display_name: BaseRift
     archetypes:
       - root_lite
     parent_id: null

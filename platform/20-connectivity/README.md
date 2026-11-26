@@ -1,6 +1,6 @@
-# 30-connectivity
+# 20-connectivity
 
-The connectivity layer creates the hub network that workload networks (spokes) connect to, and the private Domain Name System (DNS) zones that every private endpoint registers in. Deploy it after `20-governance`, which places the connectivity subscription in the `alz-connectivity` management group. The `Deploy-Diag-LogsCat` policy from `20-governance` sends the hub's resource logs to the workspace that `10-management` creates.
+The connectivity layer creates the hub network that workload networks (spokes) connect to, and the private Domain Name System (DNS) zones that every private endpoint registers in. Deploy it second, before `30-governance`, because governance's `Deploy-Private-DNS-Zones` policy needs these zones. Governance then places the connectivity subscription in the `alz-connectivity` management group, and its `Deploy-Diag-LogsCat` policy sends the hub's resource logs to the workspace that `10-management` creates. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
 It wraps two AVM modules:
 
@@ -70,7 +70,7 @@ Pick the range before you deploy. Changing it later replaces the hub and breaks 
 
 When you create a private endpoint, for example, for a storage account, its name must resolve to the private IP instead of the public one. Azure does this through a private DNS zone, such as `privatelink.blob.core.windows.net`, linked to the network that does the lookup.
 
-ALZ keeps one copy of each zone in the connectivity subscription, linked to the hub. The `Deploy-Private-DNS-Zones` policy in `alz-corp` then adds a DNS record to the right zone for each new private endpoint. That policy is in `DoNotEnforce` mode until this layer exists. See [Private Link and DNS integration at scale](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/private-link-and-dns-integration-at-scale).
+ALZ keeps one copy of each zone in the connectivity subscription, linked to the hub. The `Deploy-Private-DNS-Zones` policy in `alz-corp` then adds a DNS record to the right zone for each new private endpoint. `30-governance` deploys after this layer, so the zones exist when it assigns the policy. See [ADR 0004](../../docs/adr/0004-governance-last.md). See [Private Link and DNS integration at scale](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/private-link-and-dns-integration-at-scale).
 
 ### Names
 
@@ -84,7 +84,7 @@ The module names the DNS zone links itself, for example, `vnet_link-azure_acr_re
 
 ### Diagnostic settings
 
-This layer doesn't create diagnostic settings. The `Deploy-Diag-LogsCat` policy that `20-governance` assigns at `alz` adds them, and sends the logs to the central workspace, `log-management-prod-plc-001`. This is the ALZ design principle of [policy-driven governance](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-principles#policy-driven-governance). It's also why the hub module has no input for diagnostic settings. See [ADR 0007](../../docs/adr/0007-diagnostics-through-policy.md).
+This layer doesn't create diagnostic settings. The `Deploy-Diag-LogsCat` policy that `30-governance` assigns at `alz` adds them, and sends the logs to the central workspace, `log-management-prod-plc-001`. This is the ALZ design principle of [policy-driven governance](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-principles#policy-driven-governance). It's also why the hub module has no input for diagnostic settings. See [ADR 0007](../../docs/adr/0007-diagnostics-through-policy.md).
 
 The policy is a `DeployIfNotExists` initiative. It adds a setting named `setByPolicy-LogAnalytics`, with the `allLogs` category group, to each supported resource:
 
@@ -96,7 +96,7 @@ The policy is a `DeployIfNotExists` initiative. It adds a setting named `setByPo
 
 Keep these points in mind:
 
-- The policy acts 10 minutes after Azure creates or updates a resource, by default. Logs from those first minutes don't reach the workspace. See [DeployIfNotExists evaluation](https://learn.microsoft.com/azure/governance/policy/concepts/effect-deploy-if-not-exists).
+- This layer deploys before `30-governance`, so the hub exists before the policy does. On a fresh deployment, the hub gets its setting from a remediation task that you run after governance. After that, the policy acts 10 minutes after Azure creates or updates a resource, by default. Logs from those first minutes don't reach the workspace. See [DeployIfNotExists evaluation](https://learn.microsoft.com/azure/governance/policy/concepts/effect-deploy-if-not-exists).
 - A Terraform plan doesn't show the settings, because Terraform doesn't manage them. Check them after each apply that adds a resource. See [Usage](#usage).
 - Terraform doesn't remove them either. Azure deletes a resource's diagnostic settings together with the resource.
 
@@ -105,14 +105,14 @@ Keep these points in mind:
 - Terraform 1.9 or later.
 - Azure CLI, signed in to the right tenant with `az login --tenant <tenant-id>`.
 - Contributor on the connectivity subscription.
-- `20-governance` deployed, so the connectivity subscription sits in `alz-connectivity`, and the `Deploy-Diag-LogsCat` policy applies to it.
+- No earlier layer. This layer doesn't read anything from `10-management`.
 
 ## Usage
 
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd platform/30-connectivity
+   cd platform/20-connectivity
    cp terraform.tfvars.example terraform.tfvars
    ```
 
@@ -131,7 +131,7 @@ Keep these points in mind:
    terraform apply tfplan
    ```
 
-4. Wait at least 10 minutes, then check that the policy added a diagnostic setting to the hub:
+4. Deploy `30-governance`, and run its remediation script, as its README describes. Then check that the policy added a diagnostic setting to the hub:
 
    ```bash
    az monitor diagnostic-settings list --resource "$(terraform output -raw hub_virtual_network_id)" --query "[].name" -o tsv
@@ -162,7 +162,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| connectivity\_subscription\_id | ID of the connectivity subscription that holds the hub network and the private DNS zones. 20-governance places it in the alz-connectivity management group. | `string` | n/a | yes |
+| connectivity\_subscription\_id | ID of the connectivity subscription that holds the hub network and the private DNS zones. 30-governance places it in the alz-connectivity management group. | `string` | n/a | yes |
 | owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | address\_space | IP range for the hub and all spoke networks in this region. The hub takes the first /22, and the module carves the hub subnets from it. Don't overlap any network you may connect later, such as on-premises or another cloud. | `string` | `"10.0.0.0/16"` | no |
@@ -185,7 +185,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | Name | Description |
 | ---- | ----------- |
 | dns\_resolver\_inbound\_ip\_addresses | IP addresses of the DNS Private Resolver inbound endpoints. On-premises DNS servers forward to them. Empty when enable\_private\_dns\_resolver is false. |
-| dns\_resource\_group\_name | Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 20-governance points at it. |
+| dns\_resource\_group\_name | Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 30-governance points at it. |
 | firewall\_private\_ip\_address | Private IP address of Azure Firewall, the next hop for spoke route tables. Null when enable\_firewall is false. |
 | hub\_virtual\_network\_id | Resource ID of the hub virtual network. Spokes peer with it. |
 | hub\_virtual\_network\_name | Name of the hub virtual network. |

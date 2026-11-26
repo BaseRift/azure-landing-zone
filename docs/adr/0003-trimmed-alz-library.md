@@ -5,16 +5,16 @@
 
 ## Context
 
-This project targets small companies. The full Azure landing zone (ALZ) architecture has 12 management groups and assigns 122 policies in the groups we use. Some of those policies turn on paid services, such as Azure DDoS Network Protection at about USD 3,000 a month.
+This project is built for small businesses and designed to grow with them into medium-sized ones. Its defaults have to fit a small company, without blocking that growth. The full Azure landing zone (ALZ) architecture has 12 management groups and assigns 122 policies in the groups we use. Some of those policies turn on paid services, such as Azure DDoS Network Protection at about USD 3,000 a month.
 
-We had two options:
+There are two options:
 
-- **Plain `azurerm` resources:** Create management groups and assign a few built-in policies. It's simple to read, but we'd maintain the policy set ourselves and drift from ALZ.
+- **Plain `azurerm` resources:** Create management groups and assign a few built-in policies. It's simple to read, but the project would maintain its own policy set and drift from ALZ.
 - **`Azure/avm-ptn-alz` with a custom library:** Use Microsoft's module and policy library, and trim them. Microsoft's guidance on [tailoring the Azure landing zone architecture](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/tailoring-alz) supports adapting ALZ to your requirements.
 
 ## Decision
 
-Use `avm-ptn-alz` with the official ALZ library and a custom library in `platform/20-governance/lib/`:
+Use `avm-ptn-alz` with the official ALZ library and a custom library in `platform/30-governance/lib/`:
 
 - **Hierarchy:** Eleven management groups, described in [Management groups](../management-groups.md). [ADR 0005](0005-separate-platform-subscriptions.md) explains the four platform groups.
 - **Policies:** 28 assignments, listed with reasons in [Policies](../policies.md).
@@ -24,6 +24,7 @@ Use `avm-ptn-alz` with the official ALZ library and a custom library in `platfor
 
 ## Consequences
 
+- The trimmed set is a default, not a limit. [Policies](../policies.md) lists each dropped assignment with when to add it back, and expensive network features in `20-connectivity` sit behind feature flags. A growing customer turns those on without a redesign.
 - Customers can grow into full ALZ by adding groups and assignments, without a rewrite.
 - Microsoft maintains the policy definitions. We maintain only the short lists of what to keep.
 - Each library upgrade needs a manual review of new and changed assignments. The allow-lists make that review explicit.

@@ -19,7 +19,7 @@ Don't edit an accepted ADR to change the decision. Write a new ADR that supersed
 | [0001](0001-naming-convention.md) | Naming convention | Accepted |
 | [0002](0002-local-state-first.md) | Local Terraform state first | Accepted |
 | [0003](0003-trimmed-alz-library.md) | Trimmed ALZ library on avm-ptn-alz | Accepted |
-| [0004](0004-management-before-governance.md) | Deploy management before governance | Accepted |
+| [0004](0004-governance-last.md) | Deploy governance last | Accepted |
 | [0005](0005-separate-platform-subscriptions.md) | Full CAF platform hierarchy with separate platform subscriptions | Accepted |
 | [0006](0006-one-state-per-layer.md) | One Terraform state per platform layer | Accepted |
-| [0007](0007-diagnostics-through-policy.md) | Diagnostic settings through policy | Proposed |
+| [0007](0007-diagnostics-through-policy.md) | Diagnostic settings through policy | Accepted |

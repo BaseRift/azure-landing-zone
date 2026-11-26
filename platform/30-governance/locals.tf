@@ -8,6 +8,10 @@ locals {
   management_resource_group_name = "rg-management-${local.name_suffix}"
   log_analytics_workspace_name   = "log-management-${local.name_suffix}"
 
+  # 20-connectivity creates this. main.tf looks it up by name, so keep it in
+  # step with that layer.
+  private_dns_resource_group_name = "rg-hub-dns-${local.name_suffix}"
+
   # Defender for Cloud creates this resource group in each subscription to
   # hold its continuous export settings.
   mdfc_export_resource_group_name = "rg-mdfc-export-${local.name_suffix}"
@@ -16,5 +20,4 @@ locals {
   root_management_group_id         = "alz"
   management_management_group_id   = "alz-management"
   connectivity_management_group_id = "alz-connectivity"
-  corp_management_group_id         = "alz-corp"
 }

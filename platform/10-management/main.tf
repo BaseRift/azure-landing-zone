@@ -45,7 +45,7 @@ module "log_analytics_workspace" {
   log_analytics_workspace_allow_resource_only_permissions = true
 
   # The workspace's own audit logs, such as who ran which query. This also
-  # matches what the Deploy-Diag-LogsCat policy in 20-governance expects.
+  # matches what the Deploy-Diag-LogsCat policy in 30-governance expects.
   diagnostic_settings = {
     self = {
       name                  = "diag-${local.log_analytics_workspace_name}"

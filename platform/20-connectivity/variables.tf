@@ -9,7 +9,7 @@ variable "tenant_id" {
 }
 
 variable "connectivity_subscription_id" {
-  description = "ID of the connectivity subscription that holds the hub network and the private DNS zones. 20-governance places it in the alz-connectivity management group."
+  description = "ID of the connectivity subscription that holds the hub network and the private DNS zones. 30-governance places it in the alz-connectivity management group."
   type        = string
 
   validation {

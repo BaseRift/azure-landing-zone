@@ -15,7 +15,7 @@ Layers that set a tenant ID or a subscription ID in `terraform.tfvars` use those
 
 ## Deploy a layer
 
-Run these commands inside the layer's folder, for example, `platform/20-governance`:
+Run these commands inside the layer's folder, for example, `platform/30-governance`:
 
 1. Copy the example variables file the first time, and fill in your values:
 

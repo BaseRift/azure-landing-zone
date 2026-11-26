@@ -4,7 +4,7 @@ output "resource_group_name" {
 }
 
 output "dns_resource_group_name" {
-  description = "Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 20-governance points at it."
+  description = "Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 30-governance points at it."
   value       = module.resource_group["dns"].name
 }
 

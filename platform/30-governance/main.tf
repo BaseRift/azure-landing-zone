@@ -17,6 +17,15 @@ data "azapi_resource" "log_analytics_workspace" {
   parent_id = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
 }
 
+# The private DNS zones come from 20-connectivity. Looking up their resource
+# group makes the plan fail early if that layer isn't deployed yet. The
+# Deploy-Private-DNS-Zones policy gets role assignments on each zone.
+data "azapi_resource" "private_dns_resource_group" {
+  type      = "Microsoft.Resources/resourceGroups@2024-03-01"
+  name      = local.private_dns_resource_group_name
+  parent_id = provider::azapi::tenant_resource_id("Microsoft.Resources/subscriptions", [var.connectivity_subscription_id])
+}
+
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
   version = "0.22.0"
@@ -33,6 +42,12 @@ module "alz" {
     email_security_contact     = jsonencode({ value = var.security_contact_email })
     resource_group_location    = jsonencode({ value = var.location })
     resource_group_name_mdfc   = jsonencode({ value = local.mdfc_export_resource_group_name })
+
+    # Deploy-Private-DNS-Zones builds every zone ID from these three. Without
+    # them, the IDs keep the library's placeholders.
+    private_dns_zone_subscription_id     = jsonencode({ value = var.connectivity_subscription_id })
+    private_dns_zone_resource_group_name = jsonencode({ value = data.azapi_resource.private_dns_resource_group.name })
+    private_dns_zone_region              = jsonencode({ value = var.location })
   }
 
   policy_assignments_to_modify = {
@@ -50,16 +65,6 @@ module "alz" {
           parameters = {
             enableAscForAI = jsonencode({ value = "Disabled" })
           }
-        }
-      }
-    }
-
-    (local.corp_management_group_id) = {
-      policy_assignments = {
-        # Needs the private DNS zones from 30-connectivity. Turn on enforcement
-        # after that layer exists. See docs/policies.md.
-        Deploy-Private-DNS-Zones = {
-          enforcement_mode = "DoNotEnforce"
         }
       }
     }

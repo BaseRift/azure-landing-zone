@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-`alz-platform` is a right-sized Azure landing zone ("ALZ-lite") built with Terraform. It follows Cloud Adoption Framework (CAF) and Azure landing zone (ALZ) best practices, and its modules wrap Azure Verified Modules (AVM).
+BaseRift (`alz-platform`) is a right-sized Azure landing zone built with Terraform. It follows Cloud Adoption Framework (CAF) and Azure landing zone (ALZ) best practices, and its modules wrap Azure Verified Modules (AVM).
+
+It's built for small businesses and designed to grow with them into medium-sized ones. Keep the defaults right for a small company, and make what a medium-sized company needs available behind feature flags.
 
 It's a template that small and medium-sized companies can clone and tailor. Code quality, documentation, and clear design decisions matter as much as working infrastructure.
 
@@ -102,8 +104,8 @@ Don't run plain `vale .`. Vale doesn't read `.gitignore`, so it also lints the m
 Each directory in `platform/` is a root module that you deploy as a layer with its own state file. Deploy layers in numeric order:
 
 1. `10-management`: Log Analytics workspace. Data collection rules come later, with VM monitoring.
-2. `20-governance`: Management groups and policy. It needs the workspace from `10-management`, because some policy role assignments are created on it. See `docs/adr/0004-management-before-governance.md`.
-3. `30-connectivity`: Hub virtual network, private DNS zones, and an optional firewall.
+2. `20-connectivity`: Hub virtual network, private DNS zones, and an optional firewall.
+3. `30-governance`: Management groups and policy. It needs the workspace from `10-management` and the private DNS zones from `20-connectivity`, because some policy role assignments are created on them. See `docs/adr/0004-governance-last.md`.
 
 For now, every layer keeps local state. After the migration, all layers share `backend.hcl`, and each layer sets only its own state key in `providers.tf`: `backend "azurerm" { key = "<layer>.tfstate" }`. `bootstrap/` always keeps local state.
 
@@ -142,7 +144,7 @@ Tenant Root Group
     └── alz-decommissioned
 ```
 
-`20-governance` builds this hierarchy with `Azure/avm-ptn-alz` and a custom architecture definition in `platform/20-governance/lib/`. Don't hand-write policy initiatives that the ALZ library already provides.
+`30-governance` builds this hierarchy with `Azure/avm-ptn-alz` and a custom architecture definition in `platform/30-governance/lib/`. Don't hand-write policy initiatives that the ALZ library already provides.
 
 Connectivity starts as hub-and-spoke in a single region.
 
@@ -179,6 +181,7 @@ Connectivity starts as hub-and-spoke in a single region.
 
 - Record each significant design decision as an ADR in `docs/adr/`, with context, decision, and consequences, in about one page.
 - Keep the layer table in the root `README.md` up to date.
+- Keep `docs/blog-ideas.md` up to date while you work. Add an idea when a change produces a new ADR, a surprising default, a cost comparison with real prices, or a mistake worth sharing. Give it a working title, the angle, the source in this repository, and the status `Idea`. Tell the user when you add one.
 - In each module's `README.md`, describe its purpose, the AVM modules it wraps, a summary of inputs and outputs, and an example. You can use the terraform-docs format.
 
 ## Roadmap
@@ -187,10 +190,13 @@ Check off each item when you finish it.
 
 - [x] Bootstrap: CI/CD identities, and state storage behind `create_state_storage`. The `local_operator_object_ids` variable gives local operators `Storage Blob Data Contributor` on the state account.
 - [ ] Migrate state: Turn on `create_state_storage`, add `backend.hcl`, and migrate each layer's state.
-- [x] 10-management: Log Analytics workspace, deployed. Data collection rules come later, with VM monitoring.
-- [x] 20-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`, deployed.
-- [x] 30-connectivity: Hub virtual network, private DNS zones, and an optional firewall, deployed. Diagnostic settings come from policy (ADR 0007). `Deploy-Private-DNS-Zones` in `20-governance` is still `DoNotEnforce`.
+- [x] 10-management: Log Analytics workspace. Data collection rules come later, with VM monitoring.
+- [x] 20-connectivity: Hub virtual network, private DNS zones, and an optional firewall. Diagnostic settings come from policy (ADR 0007).
+- [x] 30-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`. `Deploy-Private-DNS-Zones` points at the hub's zones.
+- [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
+- [ ] Role model: assign Azure roles to Microsoft Entra groups at management group scope, not to individual users. For example, platform owners on `alz-platform`, network operators on `alz-connectivity`, and readers on `alz`. Decide whether Terraform creates the groups or only references them, and cover break-glass accounts and Privileged Identity Management. Record the design in an ADR.
 - [ ] `modules/spoke-network` and the first example landing zone (corp).
 - [ ] `modules/subscription-vending`.
+- [ ] Multi-region: a second hub in another region, peered to the first, sharing the private DNS zones. The hub module already supports several hubs through `hub_virtual_networks`, but `20-connectivity` creates one `primary` hub today. Decide the address plan and region codes per region, and record the design in an ADR.
 - [ ] Later: GitHub Actions pipeline (plan on PR, apply with approval, OIDC).
   - Open question: the repository is private on GitHub Pro. Pro supports environments in private repositories, but GitHub's docs don't confirm required reviewers there. Create the `prod` environment and check for the **Required reviewers** option. If it's missing, limit `prod` to the `main` branch, or start apply jobs only with `workflow_dispatch`.

@@ -15,7 +15,7 @@ Tenant Root Group
 └── alz
     ├── alz-platform
     │   ├── alz-management    ← management: bootstrap and 10-management
-    │   ├── alz-connectivity  ← connectivity: 30-connectivity
+    │   ├── alz-connectivity  ← connectivity: 20-connectivity
     │   ├── alz-identity      (empty)
     │   └── alz-security      (empty)
     ├── alz-landingzones
@@ -27,8 +27,8 @@ Tenant Root Group
 
 What this means:
 
-- **Each layer deploys to the subscription for its area.** `bootstrap` and `10-management` use the management subscription. `30-connectivity` uses the connectivity subscription.
-- **`20-governance` places both platform subscriptions.** Subscription vending places workload subscriptions, so exactly one Terraform state owns each placement.
+- **Each layer deploys to the subscription for its area.** `bootstrap` and `10-management` use the management subscription. `20-connectivity` uses the connectivity subscription.
+- **`30-governance` places both platform subscriptions.** Subscription vending places workload subscriptions, so exactly one Terraform state owns each placement.
 - **Workload policies don't reach anything yet.** A subscription can sit in only one management group, so the policies on `alz-corp`, `alz-online`, and `alz-sandbox` apply only after a workload subscription moves there.
 
 ## Recommended model for customers
@@ -64,8 +64,8 @@ Each layer takes the ID of the subscription it deploys to, such as `management_s
 To add an identity or security subscription, follow these steps:
 
 1. Create the new subscription.
-2. Add its placement to `subscription_placement` in `platform/20-governance/main.tf`. The `alz-identity` and `alz-security` groups already exist.
-3. Apply `20-governance`.
+2. Add its placement to `subscription_placement` in `platform/30-governance/main.tf`. The `alz-identity` and `alz-security` groups already exist.
+3. Apply `30-governance`.
 
 To add a workload subscription, use subscription vending.
 

@@ -19,7 +19,7 @@ variable "management_subscription_id" {
 }
 
 variable "connectivity_subscription_id" {
-  description = "ID of the connectivity subscription. This layer places it in the alz-connectivity management group. 30-connectivity deploys the hub network in it later."
+  description = "ID of the connectivity subscription. This layer places it in the alz-connectivity management group. 20-connectivity deploys the hub network in it first."
   type        = string
 
   validation {

@@ -23,7 +23,7 @@ module "resource_group" {
   enable_telemetry = var.enable_telemetry
 }
 
-# No diagnostic settings here: the Deploy-Diag-LogsCat policy from 20-governance
+# No diagnostic settings here: the Deploy-Diag-LogsCat policy from 30-governance
 # adds them, and sends the logs to the central workspace. See docs/adr/0007.
 module "hub" {
   source  = "Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm"

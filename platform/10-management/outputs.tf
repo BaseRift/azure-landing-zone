@@ -4,7 +4,7 @@ output "resource_group_name" {
 }
 
 output "log_analytics_workspace_id" {
-  description = "Resource ID of the central Log Analytics workspace. 20-governance looks it up by name."
+  description = "Resource ID of the central Log Analytics workspace. 30-governance looks it up by name."
   value       = module.log_analytics_workspace.resource_id
 }
 

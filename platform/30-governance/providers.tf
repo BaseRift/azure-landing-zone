@@ -26,7 +26,7 @@ provider "alz" {
       ref  = "2026.11.0"
     },
     {
-      # The ALZ-lite hierarchy and trimmed archetypes. See docs/adr/0003.
+      # The BaseRift hierarchy and trimmed archetypes. See docs/adr/0003.
       custom_url = "${path.root}/lib"
     },
   ]

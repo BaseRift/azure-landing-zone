@@ -1,8 +1,8 @@
-# 20-governance
+# 30-governance
 
-The governance layer builds the management group hierarchy, assigns the Azure Policy guardrails, and places the management and connectivity subscriptions in their groups under `alz-platform`. Deploy it after `10-management`, because it needs the Log Analytics workspace.
+The governance layer builds the management group hierarchy, assigns the Azure Policy guardrails, and places the management and connectivity subscriptions in their groups under `alz-platform`. Deploy it last, after `10-management` and `20-connectivity`, because its policies need the Log Analytics workspace and the private DNS zones. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
-It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/avm-ptn-alz/azurerm/0.22.0) pattern module. A custom library in `lib/` trims the full Azure landing zone (ALZ) architecture to the ALZ-lite design. See [ADR 0003](../../docs/adr/0003-trimmed-alz-library.md).
+It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/avm-ptn-alz/azurerm/0.22.0) pattern module. A custom library in `lib/` trims the full Azure landing zone (ALZ) architecture to the BaseRift design. See [ADR 0003](../../docs/adr/0003-trimmed-alz-library.md).
 
 ## What it creates
 
@@ -40,11 +40,16 @@ The root uses an override, because the library's `root` archetype also deploys e
 
 The child groups use allow-lists that name each assignment to keep. When you upgrade the library, a new release can't add assignments to them without a code change. With an override, every new assignment in the base archetype would arrive automatically.
 
-### Why it needs 10-management first
+### Why it needs the earlier layers
 
-Three assignments send logs to the Log Analytics workspace that `10-management` creates. The workspace ID is a policy parameter. Some of the policy identities' role assignments are also created on the workspace itself, and Azure can't create a role assignment on a resource that doesn't exist.
+Some policies point at resources that earlier layers create, and `avm-ptn-alz` creates role assignments for the policy identities on those resources. Azure can't create a role assignment on a resource that doesn't exist.
 
-So `main.tf` looks the workspace up with a data source. If `10-management` isn't deployed, `terraform plan` fails early with `Resource not found`, before anything changes. See [ADR 0004](../../docs/adr/0004-management-before-governance.md).
+| Policy | Needs | From |
+|---|---|---|
+| `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224` | The Log Analytics workspace | `10-management` |
+| `Deploy-Private-DNS-Zones` | The private DNS zones | `20-connectivity` |
+
+So `main.tf` looks up the workspace and the DNS zones' resource group with data sources. If either layer isn't deployed, `terraform plan` fails early with `Resource not found`, before anything changes. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
 The `alz` provider also needs every value to be known at plan time. A data source fits, because Terraform reads it during the plan.
 
@@ -73,16 +78,26 @@ The provider flag `suppress_warning_policy_role_assignments` hides the warning, 
 
 - Terraform 1.9 or later.
 - `10-management` deployed, so the Log Analytics workspace exists.
+- `20-connectivity` deployed, so the private DNS zones exist.
 - Azure CLI, signed in to the right tenant with `az login --tenant <tenant-id>`.
 - Permissions to create management groups under the tenant root group, assign policies, and create role assignments on them. Owner on the tenant root group covers everything. See [Management group access](https://learn.microsoft.com/azure/governance/management-groups/overview#management-group-access).
 - Owner on the management and connectivity subscriptions, to move them into their groups.
+
+## Per-customer settings
+
+Each customer gets their own copy of the repository. Set these before the first plan:
+
+1. **`terraform.tfvars`:** the tenant, the subscription IDs, the security contact, and the allowed regions. Copy it from `terraform.tfvars.example`.
+2. **The root management group's display name:** the `display_name` of `alz` in `lib/alz-lite.alz_architecture_definition.yaml`. The repository default is `BaseRift`. For a customer, use their name first, such as `Contoso (BaseRift)`, or just `Contoso` if they don't want the product name in their tenant.
+
+The display name is the name everyone sees at the top of the hierarchy in the Azure portal. It can't be a Terraform variable, because `avm-ptn-alz` reads it only from the architecture file and has no input for it. Changing it later is safe: it's an in-place update, and the management group ID stays `alz`.
 
 ## Usage
 
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd platform/20-governance
+   cd platform/30-governance
    cp terraform.tfvars.example terraform.tfvars
    ```
 
@@ -103,9 +118,17 @@ The provider flag `suppress_warning_policy_role_assignments` hides the warning, 
 
 The first apply takes a while. The module waits between steps so that Azure can replicate new management groups and definitions.
 
+### Private endpoint name resolution
+
+`Deploy-Private-DNS-Zones` in `alz-corp` registers each new private endpoint in the hub's private DNS zones, in `rg-hub-dns-prod-plc-001`. `main.tf` sets three default values for it: the connectivity subscription, that resource group, and the region. The policy builds each zone ID from them, and ignores the placeholder zone IDs in the rest of its parameters.
+
+`avm-ptn-alz` adds about 50 role assignments for the policy, each scoped to one zone.
+
+The policy also expects `polandcentral.data.privatelink.azurecr.io`, for the data endpoints of Azure Container Registry. `20-connectivity` doesn't create that zone. Add it there before a workload uses a private endpoint for Container Registry.
+
 ### Run remediation after apply
 
-`DeployIfNotExists` and `Modify` policies fix only resources that are created or updated after the assignment. For resources that already existed, such as the subscriptions themselves, run `scripts/policy-remediation.ps1` from this folder:
+`DeployIfNotExists` and `Modify` policies fix only resources that are created or updated after the assignment. For resources that already existed, such as the subscriptions themselves and the hub network from `20-connectivity`, run `scripts/policy-remediation.ps1` from this folder:
 
 1. Wait about 30 minutes after the apply, so that Azure Policy finishes its first compliance scan.
 2. See what the script would do:
@@ -130,6 +153,7 @@ The script is safe to run again. See [Resources that already exist](../../docs/p
 2. Run `terraform plan`, and read every change to the policy definitions and assignments.
 3. Check the release notes for renamed or retired assignments, and update the allow-lists in `lib/` and the tables in `docs/policies.md`.
 4. Check `Deploy-MDFC-Config-H224` for new paid Defender plans that default to on. See [Paid Defender plans](../../docs/policies.md#paid-defender-plans).
+5. Check whether `avm-ptn-alz` now has an input for management group display names. If it does, replace the per-customer edit in the architecture file with a variable.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -159,12 +183,13 @@ The script is safe to run again. See [Resources that already exist](../../docs/p
 | ---- | ---- |
 | [azapi_client_config.current](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/client_config) | data source |
 | [azapi_resource.log_analytics_workspace](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
+| [azapi_resource.private_dns_resource_group](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| connectivity\_subscription\_id | ID of the connectivity subscription. This layer places it in the alz-connectivity management group. 30-connectivity deploys the hub network in it later. | `string` | n/a | yes |
+| connectivity\_subscription\_id | ID of the connectivity subscription. This layer places it in the alz-connectivity management group. 20-connectivity deploys the hub network in it first. | `string` | n/a | yes |
 | management\_subscription\_id | ID of the management subscription. This layer places it in the alz-management management group. 10-management creates the Log Analytics workspace in it before this layer runs. | `string` | n/a | yes |
 | security\_contact\_email | Email address that Microsoft Defender for Cloud sends security alerts to. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant to build the management group hierarchy in. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
