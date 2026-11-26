@@ -99,6 +99,34 @@ The script merges without waiting for a review, so review your changes before yo
 
 After a governance apply, run `./platform/30-governance/scripts/policy-remediation.ps1 -WhatIf`, and then the same command without `-WhatIf`. It creates Azure Policy remediation tasks for resources that existed before a policy reached them. See [Run remediation after apply](platform/30-governance/README.md#run-remediation-after-apply).
 
+## Deploy or tear down everything
+
+### Deploy
+
+```powershell
+./scripts/deploy-all.ps1
+```
+
+The script deploys every layer that has a `terraform.tfvars` file, in dependency order: `10-management`, `20-connectivity`, `30-governance`, landing zones, and then workloads. It asks you to type `yes` one time, and then plans and applies each layer in turn. Terraform can't plan a layer until the layers it looks up exist, so the plans can't all run up front.
+
+The deploy adds monthly cost. See each layer's `README.md`. The script stops at the first failure, and at any plan that would destroy or replace a resource, unless you add `-AllowDestroy`. A rerun is safe, because the layers that are already deployed show no changes. On a deployed environment, `-PlanOnly` works as a drift check.
+
+After it applies `30-governance`, the script reminds you to run [remediation](#remediate-existing-resources) about 30 minutes later.
+
+### Tear down
+
+> [!WARNING]
+> This destroys every deployed layer, and you can't undo it. Run it with `-PlanOnly` first.
+
+```powershell
+./scripts/destroy-all.ps1 -PlanOnly
+./scripts/destroy-all.ps1
+```
+
+The script finds every layer with state and destroys them in reverse dependency order: workloads, landing zones, `30-governance`, `20-connectivity`, and then `10-management`. It plans every layer first, shows a summary, and asks you to type `yes` one time. It stops at the first failure, and a rerun skips layers that are already empty.
+
+Both scripts leave `bootstrap/` alone unless you add `-IncludeBootstrap`. Resources that policy remediation created aren't in any state file, so check for leftovers in the portal afterward.
+
 ## Design decisions
 
 The [architecture decision records](docs/adr/README.md) explain each significant design decision.

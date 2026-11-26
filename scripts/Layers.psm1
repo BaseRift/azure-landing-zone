@@ -1,0 +1,69 @@
+# Shared helpers for deploy-all.ps1 and destroy-all.ps1. One ordering rule for
+# both scripts, so deploy and destroy can't drift apart.
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+
+# Deploy order. Destroy uses the same list reversed.
+$groups = @('bootstrap', 'platform', 'landing-zones', 'workloads')
+
+function Write-Step([string]$Text) {
+    Write-Host "`n==> $Text" -ForegroundColor Cyan
+}
+
+function Get-StatusColor([string]$Status) {
+    switch ($Status) {
+        { $_ -in 'Applied', 'Destroyed', 'NoChanges' } { 'Green' }
+        { $_ -in 'Planned', 'Applying', 'Destroying' } { 'Yellow' }
+        { $_ -in 'Failed', 'Blocked' } { 'Red' }
+        { $_ -in 'NotRun', 'Empty', 'NoTfvars' } { 'DarkGray' }
+        default { 'White' }
+    }
+}
+
+<#
+.SYNOPSIS
+    Lists the Terraform layers in deploy or destroy order.
+
+.DESCRIPTION
+    A layer is bootstrap/ or a direct subfolder of platform/, landing-zones/, or
+    workloads/ that contains providers.tf. Platform layers deploy in name order,
+    so their number prefixes (10-, 20-, 30-) set the order.
+#>
+function Get-Layer {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateSet('Deploy', 'Destroy')]
+        [string]$Order,
+
+        [switch]$IncludeBootstrap
+    )
+
+    $layers = foreach ($group in $groups) {
+        if ($group -eq 'bootstrap' -and -not $IncludeBootstrap) { continue }
+
+        $groupPath = Join-Path $repoRoot $group
+        if (-not (Test-Path $groupPath)) { continue }
+
+        $folders = if ($group -eq 'bootstrap') {
+            Get-Item $groupPath
+        }
+        else {
+            Get-ChildItem -Path $groupPath -Directory | Sort-Object Name
+        }
+
+        foreach ($folder in $folders) {
+            if (-not (Test-Path (Join-Path $folder.FullName 'providers.tf'))) { continue }
+            [pscustomobject]@{
+                Name = [IO.Path]::GetRelativePath($repoRoot, $folder.FullName) -replace '\\', '/'
+                Path = $folder.FullName
+            }
+        }
+    }
+
+    $layers = @($layers)
+    if ($Order -eq 'Destroy') { [array]::Reverse($layers) }
+    $layers
+}
+
+Export-ModuleMember -Function Write-Step, Get-StatusColor, Get-Layer
