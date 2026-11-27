@@ -92,6 +92,17 @@ variable "enable_bastion" {
   default     = false
 }
 
+variable "bastion_sku" {
+  description = "Azure Bastion SKU: Basic, Standard, or Premium. Used only when enable_bastion is true. Basic covers portal access for a small team. Changing the SKU later re-creates Bastion, because the hub module replaces it on any SKU change. Poland Central doesn't offer the free Developer SKU."
+  type        = string
+  default     = "Basic"
+
+  validation {
+    condition     = contains(["Basic", "Standard", "Premium"], var.bastion_sku)
+    error_message = "bastion_sku must be Basic, Standard, or Premium."
+  }
+}
+
 variable "enable_vpn_gateway" {
   description = "Create a VPN gateway in the hub for site-to-site or point-to-site VPN. Adds significant monthly cost. See README.md."
   type        = bool

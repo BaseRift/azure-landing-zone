@@ -18,6 +18,7 @@ owner                        = "platform-team"
 # enable_firewall             = false
 # firewall_sku_tier           = "Standard"
 # enable_bastion              = false
+# bastion_sku                 = "Basic"
 # enable_vpn_gateway          = false
 # enable_expressroute_gateway = false
 # enable_ddos_protection      = false

@@ -80,6 +80,11 @@ module "hub" {
         sku = var.firewall_sku_tier
       }
 
+      # The module defaults to Standard, which costs more than a small team needs.
+      bastion = {
+        sku = var.bastion_sku
+      }
+
       virtual_network_gateways = {
         express_route = {
           # The module has no default SKU for ExpressRoute.

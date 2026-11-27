@@ -27,7 +27,7 @@ Each feature sits behind a flag. They all default to `false`, except the private
 |---|---|---|
 | `enable_private_dns_zones` | The Private Link DNS zones and the autoregistration zone. Default `true`. | None |
 | `enable_firewall` | Azure Firewall, a firewall policy, a public IP, and route tables. `firewall_sku_tier` picks the tier. | `AzureFirewallSubnet`, /26 |
-| `enable_bastion` | Azure Bastion, Standard SKU, and a public IP. | `AzureBastionSubnet`, /26 |
+| `enable_bastion` | Azure Bastion and a public IP. `bastion_sku` picks the SKU, `Basic` by default. | `AzureBastionSubnet`, /26 |
 | `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-active with two public IPs. | `GatewaySubnet`, /27 |
 | `enable_expressroute_gateway` | A zone-redundant ExpressRoute gateway, `ErGw1AZ`. You also need an ExpressRoute circuit. | `GatewaySubnet`, /27 |
 | `enable_ddos_protection` | An Azure DDoS Network Protection plan, attached to the hub. | None |
@@ -49,7 +49,8 @@ Each optional feature adds a monthly charge, whether you send traffic through it
 | Azure DDoS Network Protection | About USD 3,000 a month, for up to 100 public IPs | [DDoS Protection pricing](https://azure.microsoft.com/pricing/details/ddos-protection/) |
 | Azure Firewall Standard | About USD 900 a month, plus data processing | [Azure Firewall pricing](https://azure.microsoft.com/pricing/details/azure-firewall/) |
 | Azure DNS Private Resolver, one inbound endpoint | USD 180 a month, plus USD 0.40 per million queries. No outbound endpoint (another USD 180) or forwarding ruleset (USD 2.50), because there's no on-premises DNS to forward to. Prices from the Azure retail prices API, November 2026. | [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
-| Azure Bastion, VPN and ExpressRoute gateways | Each costs from about one hundred to a few hundred USD a month | [Bastion](https://azure.microsoft.com/pricing/details/azure-bastion/), [VPN Gateway](https://azure.microsoft.com/pricing/details/vpn-gateway/), [ExpressRoute](https://azure.microsoft.com/pricing/details/expressroute/), [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
+| Azure Bastion | Basic: USD 0.19 an hour, about USD 139 a month. Standard: USD 0.29 an hour, about USD 212 a month. Premium: USD 0.45 an hour, about USD 329 a month. Plus about USD 3.65 a month for the public IP, and outbound data. Prices from the Azure retail prices API, November 2026. The API lists only Premium for Poland Central, so the Basic and Standard rates come from West Europe, where they match. | [Azure Bastion pricing](https://azure.microsoft.com/pricing/details/azure-bastion/) |
+| VPN and ExpressRoute gateways | Each costs from about one hundred to a few hundred USD a month | [VPN Gateway](https://azure.microsoft.com/pricing/details/vpn-gateway/), [ExpressRoute](https://azure.microsoft.com/pricing/details/expressroute/) |
 
 These figures are rough list prices at the time of writing. Check the pricing calculator for your region before you turn a feature on.
 
@@ -167,6 +168,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | address\_space | IP range for the hub and all spoke networks in this region. The hub takes the first /22, and the module carves the hub subnets from it. Don't overlap any network you may connect later, such as on-premises or another cloud. | `string` | `"10.0.0.0/16"` | no |
+| bastion\_sku | Azure Bastion SKU: Basic, Standard, or Premium. Used only when enable\_bastion is true. Basic covers portal access for a small team. Changing the SKU later re-creates Bastion, because the hub module replaces it on any SKU change. Poland Central doesn't offer the free Developer SKU. | `string` | `"Basic"` | no |
 | enable\_bastion | Create Azure Bastion in the hub for secure access to virtual machines. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
 | enable\_ddos\_protection | Create an Azure DDoS Network Protection plan and attach it to the hub. Costs about USD 3,000 a month. See README.md. | `bool` | `false` | no |
 | enable\_expressroute\_gateway | Create an ExpressRoute gateway in the hub. Adds significant monthly cost, and you need an ExpressRoute circuit to use it. See README.md. | `bool` | `false` | no |
