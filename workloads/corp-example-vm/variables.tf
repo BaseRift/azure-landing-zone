@@ -142,3 +142,22 @@ variable "enable_telemetry" {
   type        = bool
   default     = false
 }
+
+variable "vm_admin_login_principals" {
+  description = "Microsoft Entra users or groups that sign in to the VM as administrators, keyed by a short name. Each gets the Virtual Machine Administrator Login role on the resource group. Use member accounts or groups of the VM's tenant: guest (B2B) accounts can't sign in. Prefer groups over individual users. To change a principal, add a new key."
+  type = map(object({
+    principal_id   = string
+    principal_type = optional(string, "Group")
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for p in values(var.vm_admin_login_principals) : can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", p.principal_id))])
+    error_message = "Each principal_id must be a GUID: the object ID of a Microsoft Entra user or group."
+  }
+
+  validation {
+    condition     = alltrue([for p in values(var.vm_admin_login_principals) : contains(["User", "Group"], p.principal_type)])
+    error_message = "principal_type must be User or Group."
+  }
+}

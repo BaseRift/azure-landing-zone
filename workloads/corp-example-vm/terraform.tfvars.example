@@ -21,3 +21,10 @@ owner                    = "app-team"
 # auto_shutdown_timezone = "Central European Standard Time"
 # tags                   = {}
 # enable_telemetry       = false
+
+# Microsoft Entra users or groups that sign in as VM administrators.
+# Use member accounts or groups, not guest (#EXT#) accounts.
+# vm_admin_login_principals = {
+#   vm_admins = { principal_id = "00000000-0000-0000-0000-000000000000" }  # a group
+#   jane      = { principal_id = "00000000-0000-0000-0000-000000000000", principal_type = "User" }
+# }

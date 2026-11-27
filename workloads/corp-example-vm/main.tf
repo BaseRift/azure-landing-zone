@@ -28,6 +28,16 @@ module "resource_group" {
   location         = var.location
   tags             = local.tags
   enable_telemetry = var.enable_telemetry
+
+  # Resource group scope, not VM scope: Entra sign-in through Bastion also
+  # needs read access to the VM's NIC, and the role includes it.
+  role_assignments = {
+    for key, principal in var.vm_admin_login_principals : "vm_admin_login_${key}" => {
+      role_definition_id_or_name = "Virtual Machine Administrator Login"
+      principal_id               = principal.principal_id
+      principal_type             = principal.principal_type
+    }
+  }
 }
 
 # No diagnostic settings here: the Deploy-Diag-LogsCat policy adds them.
@@ -80,6 +90,22 @@ module "virtual_machine" {
     # Applies only to Linux. Windows always signs in with a password, and the
     # module rejects false for Windows.
     password_authentication_disabled = true
+  }
+
+  # Microsoft Entra ID sign-in. The extension joins the VM to Microsoft Entra ID,
+  # and it needs the system-assigned identity to do that. See README.md.
+  managed_identities = {
+    system_assigned = true
+  }
+
+  extensions = {
+    entra_login = {
+      name                       = "AADLoginForWindows"
+      publisher                  = "Microsoft.Azure.ActiveDirectory"
+      type                       = "AADLoginForWindows"
+      type_handler_version       = "2.2"
+      auto_upgrade_minor_version = true
+    }
   }
 
   network_interfaces = {

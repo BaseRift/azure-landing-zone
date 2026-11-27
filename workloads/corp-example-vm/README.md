@@ -98,13 +98,30 @@ The record disappears while the VM is deallocated, and comes back when it starts
 
 The corp policies block public IPs and RDP from the internet. Use one of these options:
 
-- **Azure Bastion:** RDP in the browser, through the hub's Bastion and the peering. Bastion is off by default, because it adds significant monthly cost. To turn it on, set `enable_bastion = true` in `20-connectivity`. See [Connect through Azure Bastion](#connect-through-azure-bastion).
+- **Azure Bastion:** RDP in the browser, through the hub's Bastion and the peering. Bastion is off by default, because it adds significant monthly cost. To turn it on, set `enable_bastion = true` in `20-connectivity`. See [Sign in with Microsoft Entra ID](#sign-in-with-microsoft-entra-id) and [Connect through Azure Bastion with the local password](#connect-through-azure-bastion-with-the-local-password).
 - **Run Command:** Runs a PowerShell script in the VM through the Azure control plane. It's free and needs no network path. See [Run Command](https://learn.microsoft.com/azure/virtual-machines/windows/run-command).
 - **Serial console:** A text console through boot diagnostics, which this layer turns on. See [Serial console for Windows](https://learn.microsoft.com/troubleshoot/azure/virtual-machines/windows/serial-console-windows).
 
-### Connect through Azure Bastion
+### Sign in with Microsoft Entra ID
 
-You sign in as `localadmin`, with the password that Terraform generated. Copy it straight to the clipboard, so it never shows on screen:
+The VM joins Microsoft Entra ID through the `AADLoginForWindows` extension. You sign in with your Microsoft Entra account instead of the shared local password. Azure RBAC decides who can sign in, and Conditional Access and MFA apply. See [Sign in to a Windows VM by using Microsoft Entra ID](https://learn.microsoft.com/entra/identity/devices/howto-vm-sign-in-azure-ad-windows).
+
+- **Who can sign in:** The principals in `vm_admin_login_principals` get the **Virtual Machine Administrator Login** role on the resource group. Owner or Contributor alone doesn't grant sign-in.
+- **Use a cloud-only member account.** Guest (B2B) accounts can't sign in. Neither can a member account that a personal Microsoft account backs, such as the account you get when you sign up for Azure with a personal email: its name contains `#EXT#`, and its identity issuer is `MicrosoftAccount`. Create a member account in the tenant, such as `name@<tenant>.onmicrosoft.com`, for VM sign-in.
+- **Bastion signs in as the portal user.** In the portal flow, Bastion uses the account that's signed in to the Azure portal, not one that you type. Sign in to the portal as the member account, for example, in an InPrivate window.
+- **Reader on the hub side:** Through Bastion, the user also needs Reader on the Bastion host and on the VM's virtual network, because Bastion is in a peered network. This layer doesn't grant those roles. See [Microsoft Entra ID authentication for Bastion](https://learn.microsoft.com/azure/bastion/bastion-entra-id-authentication).
+- **To change a principal, add a new key.** The role assignment's name comes from the map key. azapi would update `principalId` in place, and Azure rejects that change.
+- **Bastion SKU:** Basic supports Entra sign-in from the portal, in preview. The native RDP client (`az network bastion rdp --enable-mfa`) needs Standard or Premium.
+- **Network:** The VM needs outbound HTTPS to `login.microsoftonline.com`, `enterpriseregistration.windows.net`, and `pas.windows.net`. The hub firewall's web rule allows it.
+
+To connect through Bastion in the portal, set **Authentication type** to **Microsoft Entra ID**.
+
+> [!WARNING]
+> **Known issue:** In tests in Poland Central, in November 2026, the portal flow didn't work with Bastion Basic or Standard. The session ends with `An internal error has occurred within the Bastion Host`. The VM is Microsoft Entra joined, RBAC is in place, and the VM never receives a sign-in attempt. The Microsoft Entra sign-in log shows `The target-device identifier in the request {targetDeviceId} was not found in the tenant {tenantId}`. The cause isn't confirmed. One lead is that the Azure VM name differs from the Windows computer name. Until it's solved, use the local administrator.
+
+### Connect through Azure Bastion with the local password
+
+The local administrator stays as a break-glass account, for when Microsoft Entra ID sign-in fails. You sign in as `localadmin`, with the password that Terraform generated. Copy it straight to the clipboard, so it never shows on screen:
 
 1. In a PowerShell window, go to this folder, and copy the password:
 
@@ -122,7 +139,7 @@ You sign in as `localadmin`, with the password that Terraform generated. Copy it
    Set-Clipboard -Value $null
    ```
 
-The default Bastion SKU, Basic, supports connections from the portal only. The native RDP client and Microsoft Entra ID sign-in need Standard or Premium, so set `bastion_sku` in `20-connectivity`. Changing the SKU re-creates Bastion. See [Bastion SKUs](https://learn.microsoft.com/azure/bastion/configuration-settings#skus).
+The default Bastion SKU, Basic, supports connections from the portal only. The native RDP client needs Standard or Premium, so set `bastion_sku` in `20-connectivity`. Changing the SKU re-creates Bastion. See [Bastion SKUs](https://learn.microsoft.com/azure/bastion/configuration-settings#skus).
 
 ### The admin password
 
@@ -227,6 +244,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 | landing\_zone | The workload value of the landing zone that holds the spoke network. This layer builds the spoke's names from it. | `string` | `"corp-example"` | no |
 | location | Azure region for the VM. Use the spoke network's region. | `string` | `"polandcentral"` | no |
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
+| vm\_admin\_login\_principals | Microsoft Entra users or groups that sign in to the VM as administrators, keyed by a short name. Each gets the Virtual Machine Administrator Login role on the resource group. Use member accounts or groups of the VM's tenant: guest (B2B) accounts can't sign in. Prefer groups over individual users. To change a principal, add a new key. | ```map(object({ principal_id = string principal_type = optional(string, "Group") }))``` | `{}` | no |
 | vm\_size | VM size. Standard\_D2als\_v6 has 2 vCPUs and 4 GiB, with no CPU credits. Standard\_B2s\_v2 costs less, but a new subscription can have no quota for it. See README.md. | `string` | `"Standard_D2als_v6"` | no |
 | workload | Workload component of this layer's resource names. | `string` | `"corp-example-vm"` | no |
 | zone | Availability zone for the VM: 1, 2, or 3. The VM and its disk stay in this zone. | `string` | `"1"` | no |
