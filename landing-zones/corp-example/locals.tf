@@ -10,6 +10,7 @@ locals {
   app_nsg_name           = "nsg-${var.workload}-app-${local.name_suffix}"
   peering_to_hub_name    = "peer-${var.workload}-to-hub-${local.name_suffix}"
   peering_from_hub_name  = "peer-hub-to-${var.workload}-${local.name_suffix}"
+  app_route_table_name   = "rt-${var.workload}-app-${local.name_suffix}"
   app_subnet_prefix      = cidrsubnet(var.address_space, 26 - tonumber(split("/", var.address_space)[1]), 0)
   hub_virtual_network_id = data.azapi_resource.hub_virtual_network.id
 
@@ -44,6 +45,29 @@ locals {
   vnet_key = "spoke"
   rg_key   = "network"
   nsg_key  = "app"
+  rt_key   = "app"
+
+  # One route is enough: the peering's routes for the hub range are more
+  # specific than 0.0.0.0/0, so Bastion, DNS, and other hub traffic still
+  # goes direct and returns the same way.
+  app_route_tables = var.route_internet_through_hub_firewall ? {
+    (local.rt_key) = {
+      name               = local.app_route_table_name
+      location           = var.location
+      resource_group_key = local.rg_key
+      tags               = local.tags
+      # Off, so a future gateway's learned routes can't bypass the firewall.
+      bgp_route_propagation_enabled = false
+      routes = {
+        internet = {
+          name                   = "udr-internet-to-hub-firewall"
+          address_prefix         = "0.0.0.0/0"
+          next_hop_type          = "VirtualAppliance"
+          next_hop_in_ip_address = data.azapi_resource.hub_firewall[0].output.private_ip_address
+        }
+      }
+    }
+  } : {}
 
   tags = merge(var.tags, {
     managed_by = "terraform"

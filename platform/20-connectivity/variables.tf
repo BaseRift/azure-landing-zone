@@ -70,15 +70,15 @@ variable "enable_private_dns_zones" {
 }
 
 variable "enable_firewall" {
-  description = "Create Azure Firewall and a firewall policy in the hub. Adds significant monthly cost. See README.md."
+  description = "Create Azure Firewall, a firewall policy, and egress rules in the hub, so spokes can reach the internet. Adds significant monthly cost. See README.md."
   type        = bool
   default     = false
 }
 
 variable "firewall_sku_tier" {
-  description = "Azure Firewall SKU tier: Basic, Standard, or Premium. Used only when enable_firewall is true."
+  description = "Azure Firewall SKU tier: Basic, Standard, or Premium. Used only when enable_firewall is true. Basic costs about a third of Standard and handles up to 250 Mbps, which covers a small company. Choose Standard for DNS proxy, FQDNs in network rules, or threat intelligence that blocks traffic. Changing the tier can re-create the firewall and its public IPs, so check the plan."
   type        = string
-  default     = "Standard"
+  default     = "Basic"
 
   validation {
     condition     = contains(["Basic", "Standard", "Premium"], var.firewall_sku_tier)

@@ -34,11 +34,18 @@ CAF splits a landing zone between two teams. The platform team creates the subsc
 
 This repository follows the split with separate folders and states. `30-governance` places the subscription, this folder builds the network, and `workloads/corp-example-vm` builds the VM. A mistake in the VM layer can't touch the peering.
 
-### No internet access
+### Internet access
 
-The app subnet has `default_outbound_access_enabled = false`, and the hub has no firewall, so nothing in the spoke can reach the internet. That's the safest default. But Windows needs outbound access for activation and Windows Update. See [Default outbound access](https://learn.microsoft.com/azure/virtual-network/ip-services/default-outbound-access).
+The app subnet has `default_outbound_access_enabled = false`, so by default nothing in the spoke can reach the internet. That's the safest default. But Windows needs outbound access for activation and Windows Update. See [Default outbound access](https://learn.microsoft.com/azure/virtual-network/ip-services/default-outbound-access).
 
-In the [hub-spoke reference architecture](https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke), "The firewall is the primary egress point for traffic from peered spoke virtual networks to the internet." To add egress later, turn on the firewall in `20-connectivity` and add a route table here, or add a NAT gateway to this spoke.
+In the [hub-spoke reference architecture](https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke), "The firewall is the primary egress point for traffic from peered spoke virtual networks to the internet." To give the spoke internet access:
+
+1. In `20-connectivity`, set `enable_firewall = true`, and apply.
+2. In this folder, set `route_internet_through_hub_firewall = true`, and apply.
+
+The second step adds a route table, `rt-corp-example-app-prod-plc-001`, to the app subnet. Its one route sends `0.0.0.0/0` to the firewall's private IP. This layer looks up the IP by the firewall's name, `hub_firewall_name`, so the plan fails if the firewall doesn't exist yet. The firewall allows web traffic and Windows activation. See [Internet egress](../../platform/20-connectivity/README.md#internet-egress).
+
+Bastion, DNS, and anything else in the hub still work, because Azure picks the most specific route. The peering adds routes for the hub's range, which beat `0.0.0.0/0`, so that traffic goes direct and returns the same way. The route table turns off BGP route propagation, so a future VPN or ExpressRoute gateway can't add routes that skip the firewall. See [Virtual network traffic routing](https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview).
 
 ### Peering and gateways
 
@@ -144,6 +151,7 @@ After you change the spoke's DNS servers, restart its VMs. Microsoft's docs say:
 | [azapi_resource.hub_dns_zone_links](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) | resource |
 | [azapi_resource.vm_dns_registration_link](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) | resource |
 | [azapi_resource.hub_dns_resolver_inbound](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
+| [azapi_resource.hub_firewall](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 | [azapi_resource.hub_virtual_network](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 | [azapi_resource.vm_dns_zone](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 | [azapi_resource_list.hub_dns_zones](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource_list) | data source |
@@ -162,10 +170,12 @@ After you change the spoke's DNS servers, restart its VMs. Microsoft's docs say:
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | hub\_dns\_resolver\_name | Name of the DNS Private Resolver in the hub. Used only when spoke\_dns\_mode is resolver. 20-connectivity creates it when enable\_private\_dns\_resolver is true. | `string` | `"dnspr-hub-prod-plc-001"` | no |
 | hub\_dns\_resource\_group\_name | Name of the resource group that holds the hub's private DNS zones. 20-connectivity creates it. | `string` | `"rg-hub-dns-prod-plc-001"` | no |
+| hub\_firewall\_name | Name of Azure Firewall in the hub. Used only when route\_internet\_through\_hub\_firewall is true. 20-connectivity creates it when enable\_firewall is true. | `string` | `"afw-hub-prod-plc-001"` | no |
 | hub\_resource\_group\_name | Name of the resource group that holds the hub network. 20-connectivity creates it. | `string` | `"rg-hub-prod-plc-001"` | no |
 | hub\_virtual\_network\_name | Name of the hub network to peer with. 20-connectivity creates it. | `string` | `"vnet-hub-prod-plc-001"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | location | Azure region for the spoke network, for example, polandcentral. Use the hub's region: peering across regions costs more. | `string` | `"polandcentral"` | no |
+| route\_internet\_through\_hub\_firewall | Send the app subnet's internet traffic (0.0.0.0/0) to Azure Firewall in the hub. That's the only way out to the internet, because the subnet has no default outbound access. Turn on enable\_firewall in 20-connectivity first: the plan fails if the firewall doesn't exist. See docs/adr/0010. | `bool` | `false` | no |
 | spoke\_dns\_mode | How the spoke resolves the hub's private DNS zones. links: link the spoke to every hub zone; free, but only Azure resources can use it. resolver: use the hub's DNS Private Resolver as the spoke's DNS server; needed when VPN users or offices must resolve private endpoints, and needs enable\_private\_dns\_resolver in 20-connectivity. Restart VMs after a change. See docs/adr/0009. | `string` | `"links"` | no |
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
 | use\_hub\_gateway | Send traffic for on-premises networks through the hub's VPN or ExpressRoute gateway. Set it to true only after you turn on a gateway in 20-connectivity: Azure rejects the peering when the hub has no gateway. | `bool` | `false` | no |

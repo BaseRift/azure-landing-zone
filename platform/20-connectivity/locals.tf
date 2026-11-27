@@ -40,6 +40,10 @@ locals {
   # Map key for the one hub. The hub module keys its outputs by it.
   hub_key = "primary"
 
+  # IPs of azkms.core.windows.net in the Azure global cloud. Windows activation
+  # needs them in a network rule, because Basic can't resolve FQDNs there.
+  azure_kms_ip_addresses = ["20.118.99.224", "40.83.235.53"]
+
   tags = merge(var.tags, {
     managed_by = "terraform"
     layer      = "20-connectivity"

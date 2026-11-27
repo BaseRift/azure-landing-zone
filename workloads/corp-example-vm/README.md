@@ -70,9 +70,17 @@ az vm get-instance-view -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm
 
 ## Key concepts
 
-### No internet, and what that means for Windows
+### Internet access, and what it means for Windows
 
-The spoke has no outbound internet access. The VM boots and runs, but Windows can't reach the activation servers or Windows Update. After the activation grace period, Windows shows activation notices, and it gets no security updates. Add egress in the landing zone before this VM runs anything that matters. See [No internet access](../../landing-zones/corp-example/README.md#no-internet-access).
+By default, the spoke has no outbound internet access. The VM boots and runs, but Windows can't reach the activation servers or Windows Update. After the activation grace period, Windows shows activation notices, and it gets no security updates. Turn on egress through the hub firewall before this VM runs anything that matters. See [Internet access](../../landing-zones/corp-example/README.md#internet-access).
+
+To check egress, connect to the VM, and run these commands in PowerShell:
+
+```powershell
+Test-NetConnection azkms.core.windows.net -Port 1688
+Invoke-WebRequest https://www.microsoft.com -UseBasicParsing | Select-Object StatusCode
+slmgr.vbs /ato
+```
 
 ### Host name
 
@@ -88,15 +96,37 @@ The record disappears while the VM is deallocated, and comes back when it starts
 
 ### How to sign in
 
-The corp policies block public IPs and RDP from the internet, and there's no Bastion. Use one of these options:
+The corp policies block public IPs and RDP from the internet. Use one of these options:
 
+- **Azure Bastion:** RDP in the browser, through the hub's Bastion and the peering. Bastion is off by default, because it adds significant monthly cost. To turn it on, set `enable_bastion = true` in `20-connectivity`. See [Connect through Azure Bastion](#connect-through-azure-bastion).
 - **Run Command:** Runs a PowerShell script in the VM through the Azure control plane. It's free and needs no network path. See [Run Command](https://learn.microsoft.com/azure/virtual-machines/windows/run-command).
 - **Serial console:** A text console through boot diagnostics, which this layer turns on. See [Serial console for Windows](https://learn.microsoft.com/troubleshoot/azure/virtual-machines/windows/serial-console-windows).
-- **Azure Bastion:** Turn on `enable_bastion` in `20-connectivity` for RDP in the browser. It adds significant monthly cost. See that layer's README.
+
+### Connect through Azure Bastion
+
+You sign in as `localadmin`, with the password that Terraform generated. Copy it straight to the clipboard, so it never shows on screen:
+
+1. In a PowerShell window, go to this folder, and copy the password:
+
+   ```powershell
+   cd workloads/corp-example-vm
+   terraform output -raw admin_password | Set-Clipboard
+   ```
+
+2. In the Azure portal, open `vm-corp-example-vm-prod-plc-001`, select **Connect**, and then select **Bastion**.
+3. Set **Authentication type** to **VM Password**, enter `localadmin` as the username, and paste the password.
+4. Select **Connect**. The session opens in a new browser tab.
+5. Clear the clipboard:
+
+   ```powershell
+   Set-Clipboard -Value $null
+   ```
+
+The default Bastion SKU, Basic, supports connections from the portal only. The native RDP client and Microsoft Entra ID sign-in need Standard or Premium, so set `bastion_sku` in `20-connectivity`. Changing the SKU re-creates Bastion. See [Bastion SKUs](https://learn.microsoft.com/azure/bastion/configuration-settings#skus).
 
 ### The admin password
 
-The module generates the password and keeps it in the Terraform state, in plain text. While state is local, protect `terraform.tfstate` like a password file. To reset the password without reading it, run:
+The module generates the password and keeps it in the Terraform state, in plain text. `sensitive = true` only hides it in `plan` and `apply` output. `terraform output -raw admin_password` still shows it. While state is local, protect `terraform.tfstate` like a password file. To reset the password without reading it, run:
 
 ```bash
 az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 -u localadmin -p "<new-password>"
@@ -205,7 +235,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 
 | Name | Description |
 | ---- | ----------- |
-| admin\_password | Generated password of the local administrator. Read it with terraform output -raw admin\_password only when you need it, and don't paste it anywhere. |
+| admin\_password | Generated password of the local administrator. Copy it with terraform output -raw admin\_password \| Set-Clipboard, so it doesn't show on screen. See README.md. |
 | admin\_username | Name of the local administrator account. |
 | private\_ip\_address | Private IP address of the VM in the spoke's app subnet. |
 | resource\_group\_name | Name of the resource group that holds the VM. |

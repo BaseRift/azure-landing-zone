@@ -26,7 +26,7 @@ Each feature sits behind a flag. They all default to `false`, except the private
 | Flag | Creates | Hub subnet |
 |---|---|---|
 | `enable_private_dns_zones` | The Private Link DNS zones and the autoregistration zone. Default `true`. | None |
-| `enable_firewall` | Azure Firewall, a firewall policy, a public IP, and route tables. `firewall_sku_tier` picks the tier. | `AzureFirewallSubnet`, /26 |
+| `enable_firewall` | Azure Firewall, a firewall policy with egress rules, two public IPs, and route tables. `firewall_sku_tier` picks the tier, `Basic` by default. See [Internet egress](#internet-egress). | `AzureFirewallSubnet`, /26, and `AzureFirewallManagementSubnet`, /26, for Basic |
 | `enable_bastion` | Azure Bastion and a public IP. `bastion_sku` picks the SKU, `Basic` by default. | `AzureBastionSubnet`, /26 |
 | `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-active with two public IPs. | `GatewaySubnet`, /27 |
 | `enable_expressroute_gateway` | A zone-redundant ExpressRoute gateway, `ErGw1AZ`. You also need an ExpressRoute circuit. | `GatewaySubnet`, /27 |
@@ -34,6 +34,21 @@ Each feature sits behind a flag. They all default to `false`, except the private
 | `enable_private_dns_resolver` | Azure DNS Private Resolver with one inbound endpoint, named `dns`, with a static IP. Turn it on when VPN users, offices, or on-premises networks must resolve private endpoints, and set `spoke_dns_mode = "resolver"` in each landing zone. Until then, spokes link to the zones for free. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md). | `dns-resolver`, /28 |
 
 The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand.
+
+### Internet egress
+
+Spokes have no default outbound access, so the hub firewall is their only way to the internet. A firewall policy without rules denies all traffic, so this layer adds one rule collection group, `rcg-egress`, when `enable_firewall` is `true`:
+
+| Rule collection | Type | Allows |
+|---|---|---|
+| `allow-windows-activation` | Network | TCP 1688 to `20.118.99.224` and `40.83.235.53`, the IPs of `azkms.core.windows.net`. See [Custom routes for KMS activation](https://learn.microsoft.com/troubleshoot/azure/virtual-machines/windows/custom-routes-enable-kms-activation). |
+| `allow-web` | Application | HTTP and HTTPS to any FQDN |
+
+Both rules allow traffic from `address_space`, so they cover every spoke in the region. The firewall logs every flow, but doesn't filter destinations yet. To build an allowlist, replace `*` in `allow-web` with the FQDNs or FQDN tags a customer needs.
+
+Basic has no DNS proxy, so network rules can't use FQDNs. That's why the activation rule uses IPs. See [Azure Firewall features by SKU](https://learn.microsoft.com/azure/firewall/features-by-sku).
+
+Each spoke opts in with its own route table. In `landing-zones/corp-example`, set `route_internet_through_hub_firewall = true` after the firewall exists. See [ADR 0010](../../docs/adr/0010-egress-through-hub-firewall.md).
 
 ## Cost
 
@@ -47,7 +62,7 @@ Each optional feature adds a monthly charge, whether you send traffic through it
 | Feature | Rough cost | Pricing page |
 |---|---|---|
 | Azure DDoS Network Protection | About USD 3,000 a month, for up to 100 public IPs | [DDoS Protection pricing](https://azure.microsoft.com/pricing/details/ddos-protection/) |
-| Azure Firewall Standard | About USD 900 a month, plus data processing | [Azure Firewall pricing](https://azure.microsoft.com/pricing/details/azure-firewall/) |
+| Azure Firewall | Basic: USD 0.395 an hour, about USD 288 a month, plus USD 0.065 per GB processed. Standard: USD 1.25 an hour, about USD 913 a month, plus USD 0.016 per GB. Premium: USD 1.75 an hour, about USD 1,278 a month, plus USD 0.016 per GB. Plus about USD 3.65 a month for each public IP: Basic needs two. Firewall logs also add Log Analytics ingestion, because the `Deploy-Diag-LogsCat` policy sends them to the central workspace. Prices for Poland Central from the Azure retail prices API, November 2026. | [Azure Firewall pricing](https://azure.microsoft.com/pricing/details/azure-firewall/) |
 | Azure DNS Private Resolver, one inbound endpoint | USD 180 a month, plus USD 0.40 per million queries. No outbound endpoint (another USD 180) or forwarding ruleset (USD 2.50), because there's no on-premises DNS to forward to. Prices from the Azure retail prices API, November 2026. | [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
 | Azure Bastion | Basic: USD 0.19 an hour, about USD 139 a month. Standard: USD 0.29 an hour, about USD 212 a month. Premium: USD 0.45 an hour, about USD 329 a month. Plus about USD 3.65 a month for the public IP, and outbound data. Prices from the Azure retail prices API, November 2026. The API lists only Premium for Poland Central, so the Basic and Standard rates come from West Europe, where they match. | [Azure Bastion pricing](https://azure.microsoft.com/pricing/details/azure-bastion/) |
 | VPN and ExpressRoute gateways | Each costs from about one hundred to a few hundred USD a month | [VPN Gateway](https://azure.microsoft.com/pricing/details/vpn-gateway/), [ExpressRoute](https://azure.microsoft.com/pricing/details/expressroute/) |
@@ -156,6 +171,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| firewall\_egress\_rules | Azure/avm-res-network-firewallpolicy/azurerm//modules/rule_collection_groups | 0.4.0 |
 | hub | Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm | 0.18.4 |
 | naming | ../../modules/naming | n/a |
 | resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
@@ -172,13 +188,13 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | enable\_bastion | Create Azure Bastion in the hub for secure access to virtual machines. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
 | enable\_ddos\_protection | Create an Azure DDoS Network Protection plan and attach it to the hub. Costs about USD 3,000 a month. See README.md. | `bool` | `false` | no |
 | enable\_expressroute\_gateway | Create an ExpressRoute gateway in the hub. Adds significant monthly cost, and you need an ExpressRoute circuit to use it. See README.md. | `bool` | `false` | no |
-| enable\_firewall | Create Azure Firewall and a firewall policy in the hub. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
+| enable\_firewall | Create Azure Firewall, a firewall policy, and egress rules in the hub, so spokes can reach the internet. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
 | enable\_private\_dns\_resolver | Create Azure DNS Private Resolver with an inbound endpoint, so VPN users, offices, and on-premises networks can resolve the private DNS zones. Landing zones use it with spoke\_dns\_mode = resolver. Costs USD 180 a month. See README.md and docs/adr/0009. | `bool` | `false` | no |
 | enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones. | `bool` | `true` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | enable\_vpn\_gateway | Create a VPN gateway in the hub for site-to-site or point-to-site VPN. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
-| firewall\_sku\_tier | Azure Firewall SKU tier: Basic, Standard, or Premium. Used only when enable\_firewall is true. | `string` | `"Standard"` | no |
+| firewall\_sku\_tier | Azure Firewall SKU tier: Basic, Standard, or Premium. Used only when enable\_firewall is true. Basic costs about a third of Standard and handles up to 250 Mbps, which covers a small company. Choose Standard for DNS proxy, FQDNs in network rules, or threat intelligence that blocks traffic. Changing the tier can re-create the firewall and its public IPs, so check the plan. | `string` | `"Basic"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | location | Azure region for the hub network, for example, polandcentral. | `string` | `"polandcentral"` | no |
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |

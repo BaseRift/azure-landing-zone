@@ -14,6 +14,19 @@ data "azapi_resource" "hub_virtual_network" {
   parent_id = provider::azapi::subscription_resource_id(var.connectivity_subscription_id, "Microsoft.Resources/resourceGroups", [var.hub_resource_group_name])
 }
 
+# The firewall's private IP is the spoke's next hop to the internet. Looking it
+# up by name, like the hub network, keeps this layer free of the hub's state.
+data "azapi_resource" "hub_firewall" {
+  count = var.route_internet_through_hub_firewall ? 1 : 0
+
+  type      = "Microsoft.Network/azureFirewalls@2024-05-01"
+  name      = var.hub_firewall_name
+  parent_id = provider::azapi::subscription_resource_id(var.connectivity_subscription_id, "Microsoft.Resources/resourceGroups", [var.hub_resource_group_name])
+  response_export_values = {
+    private_ip_address = "properties.ipConfigurations[0].properties.privateIPAddress"
+  }
+}
+
 # Spoke DNS has two modes. See docs/adr/0009.
 # - links: link the spoke to every hub zone. Free, but only Azure resources can
 #   use it.
@@ -180,9 +193,12 @@ module "landing_zone" {
           network_security_group = {
             key_reference = local.nsg_key
           }
-          # No internet access until the hub gets a firewall or this spoke gets
-          # a NAT gateway. Windows can't activate or update meanwhile.
+          # Internet access only through the hub firewall, and only when
+          # the spoke opts in. See docs/adr/0010.
           default_outbound_access_enabled = false
+          route_table = var.route_internet_through_hub_firewall ? {
+            key_reference = local.rt_key
+          } : null
         }
       }
 
@@ -206,7 +222,9 @@ module "landing_zone" {
     }
   }
 
-  route_table_enabled     = false
+  route_table_enabled = var.route_internet_through_hub_firewall
+  route_tables        = local.app_route_tables
+
   role_assignment_enabled = false
   umi_enabled             = false
   budget_enabled          = false

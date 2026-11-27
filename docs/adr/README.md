@@ -25,3 +25,4 @@ Don't edit an accepted ADR to change the decision. Write a new ADR that supersed
 | [0007](0007-diagnostics-through-policy.md) | Diagnostic settings through policy | Accepted |
 | [0008](0008-landing-zones-before-vending.md) | Landing zones before subscription vending | Proposed |
 | [0009](0009-spoke-dns-links-first.md) | Spoke name resolution with links first | Proposed |
+| [0010](0010-egress-through-hub-firewall.md) | Internet egress through Azure Firewall Basic in the hub | Proposed |

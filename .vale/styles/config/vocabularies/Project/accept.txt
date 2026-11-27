@@ -23,3 +23,4 @@ vCPUs?
 hhmm
 (?i)tls
 (?i)deallocate[ds]?
+Mbps

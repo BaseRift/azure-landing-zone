@@ -90,6 +90,18 @@ variable "hub_virtual_network_name" {
   default     = "vnet-hub-prod-plc-001"
 }
 
+variable "route_internet_through_hub_firewall" {
+  description = "Send the app subnet's internet traffic (0.0.0.0/0) to Azure Firewall in the hub. That's the only way out to the internet, because the subnet has no default outbound access. Turn on enable_firewall in 20-connectivity first: the plan fails if the firewall doesn't exist. See docs/adr/0010."
+  type        = bool
+  default     = false
+}
+
+variable "hub_firewall_name" {
+  description = "Name of Azure Firewall in the hub. Used only when route_internet_through_hub_firewall is true. 20-connectivity creates it when enable_firewall is true."
+  type        = string
+  default     = "afw-hub-prod-plc-001"
+}
+
 variable "spoke_dns_mode" {
   description = "How the spoke resolves the hub's private DNS zones. links: link the spoke to every hub zone; free, but only Azure resources can use it. resolver: use the hub's DNS Private Resolver as the spoke's DNS server; needed when VPN users or offices must resolve private endpoints, and needs enable_private_dns_resolver in 20-connectivity. Restart VMs after a change. See docs/adr/0009."
   type        = string

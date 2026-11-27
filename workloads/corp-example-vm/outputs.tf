@@ -24,7 +24,7 @@ output "admin_username" {
 }
 
 output "admin_password" {
-  description = "Generated password of the local administrator. Read it with terraform output -raw admin_password only when you need it, and don't paste it anywhere."
+  description = "Generated password of the local administrator. Copy it with terraform output -raw admin_password | Set-Clipboard, so it doesn't show on screen. See README.md."
   value       = module.virtual_machine.admin_password
   sensitive   = true
 }
