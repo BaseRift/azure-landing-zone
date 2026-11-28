@@ -1,0 +1,51 @@
+---
+name: ship-pr
+description: Ship the current change end to end with scripts/ship.ps1. Write the commit message and pull request description, then commit, push, open a GitHub pull request, squash-merge it, and clean up.
+disable-model-invocation: true
+argument-hint: "[optional commit message or intent]"
+---
+
+# Ship a pull request
+
+When the user types `/ship-pr`, they approve the whole cycle: commit, push, pull request, and merge. Don't ask for another confirmation.
+
+`scripts/ship.ps1` does the git and GitHub work, and runs the checks. This skill writes the text the script needs. Don't repeat the script's steps by hand. If the script stops, report why, and don't work around it.
+
+If the user passed text after `/ship-pr`, use it as the commit message, or as the intent to write the message from: $ARGUMENTS
+
+## 1. Get on a feature branch
+
+1. Run `git status --short --branch`.
+2. If you're on `main` and there are changes, create a branch. Name it `<type>/<short-kebab-description>`, using the conventional commit type, for example, `refactor/naming-abbreviations`.
+
+## 2. Write the messages
+
+Read what will ship: `git diff HEAD`, the content of untracked files, and `git log --oneline origin/main..HEAD`. Follow the writing style in `CLAUDE.md`. Then write:
+
+- **Message:** a conventional commit summary, `type(scope): summary`. Take the scopes from recent history (`git log --oneline -10`), for example, `connectivity`, `workloads`, or `naming`. The script also uses it as the pull request title.
+- **Body:** one short paragraph on why the change exists. End it with the commit attribution lines from the current system reminder, if there are any.
+- **PrBody:** Markdown with a `## Summary` list of what changed and why, and a `## Checks` list that says the script runs `terraform fmt -check`, TFLint, and Vale. End it with the pull request attribution line from the current system reminder, if there is one.
+
+## 3. Run the script
+
+Run it in PowerShell from the repository root. Pass the multi-line text as single-quoted here-strings, so PowerShell doesn't expand `$` or backticks. The closing `'@` must start at column 0.
+
+```powershell
+$body = @'
+<Body>
+'@
+$prBody = @'
+<PrBody>
+'@
+./scripts/ship.ps1 -Message '<Message>' -Body $body -PrBody $prBody -Yes
+```
+
+The script stops, and commits nothing, when there's nothing to ship, a blocked file is staged, or a check fails. It also stops before cleanup when GitHub doesn't merge the pull request. Show the user the script's output in each case.
+
+## 4. Report
+
+Give a short summary:
+
+- The commit message and the files in the commit
+- The pull request link
+- Confirmation that you're on an up-to-date `main` and that the branch is gone locally and on GitHub

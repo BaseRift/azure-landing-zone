@@ -4,20 +4,26 @@
 
 .DESCRIPTION
     1. Stages all changes and shows what will ship.
-    2. Asks for confirmation (skip with -Yes).
-    3. Commits (if there's anything to commit) and pushes the branch.
-    4. Opens a pull request, or reuses the open one for this branch.
-    5. Squash-merges the pull request and deletes the remote branch.
-    6. Switches to the default branch, pulls it, and deletes the local branch.
+    2. Runs terraform fmt -check, tflint, and Vale on the changed files.
+    3. Asks for confirmation (skip with -Yes).
+    4. Commits (if there's anything to commit) and pushes the branch.
+    5. Opens a pull request, or reuses the open one for this branch.
+    6. Squash-merges the pull request and deletes the remote branch.
+    7. Switches to the default branch, pulls it, and deletes the local branch.
 
     It merges without waiting for a review, so use it only for changes you've
-    already reviewed yourself.
+    already reviewed yourself. The /ship-pr skill in .claude/skills/ calls this
+    script with -Yes after it writes the messages.
 
 .PARAMETER Message
     Commit message and pull request title, for example "feat(bootstrap): add identities".
 
 .PARAMETER Body
     Optional extra paragraph for the commit message.
+
+.PARAMETER PrBody
+    Optional pull request description in Markdown. Without it, the description
+    lists the branch's commits.
 
 .PARAMETER Yes
     Skip the confirmation prompt. Needed when no one can type an answer.
@@ -32,6 +38,8 @@ param(
     [string]$Message,
 
     [string]$Body = '',
+
+    [string]$PrBody = '',
 
     [switch]$Yes
 )
@@ -61,7 +69,7 @@ $staged = @(git diff --cached --name-only)
 
 # .gitignore already excludes these. This is a second line of defense,
 # because a committed state or tfvars file can leak secrets.
-$blocked = $staged | Where-Object { $_ -match '(\.tfvars|\.tfstate(\..*)?|tfplan|\.tfplan|backend\.hcl)$' }
+$blocked = $staged | Where-Object { $_ -match '(\.tfvars|\.tfstate(\..*)?|tfplan|\.tfplan|backend\.hcl|settings\.local\.json)$' }
 if ($blocked) {
     throw "Refusing to commit secrets-prone files: $($blocked -join ', ')"
 }
@@ -84,6 +92,30 @@ if ($staged.Count -eq 0 -and $existingCommits.Count -eq 0) {
     Write-Host "`nNothing to ship."
     return
 }
+
+Write-Step 'Checks'
+# Run the checks before anything leaves this machine. A failure stops here,
+# with the changes still staged and nothing committed.
+foreach ($tool in 'terraform', 'tflint', 'vale') {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+        throw "'$tool' isn't on PATH. Install it, or ship by hand."
+    }
+}
+try {
+    terraform fmt -check -recursive
+    tflint --recursive
+
+    # Only the files this branch changes, so old suggestions elsewhere don't
+    # block the change. --diff-filter=d skips deleted files, which Vale can't read.
+    $lintFiles = @(git diff --cached --name-only --diff-filter=d "origin/$default" -- '*.md' '*.tf')
+    if ($lintFiles.Count -gt 0) {
+        vale @lintFiles
+    }
+}
+catch {
+    throw "A check failed, so nothing was committed. Fix the problem, and run the script again. $_"
+}
+Write-Host 'terraform fmt, TFLint, and Vale passed.'
 
 if (-not $Yes) {
     $answer = Read-Host "`nCommit, push, open a PR, and squash-merge into '$default'? Type yes to continue"
@@ -113,9 +145,11 @@ if ($pr) {
     Write-Host "Reusing open pull request #$pr."
 }
 else {
-    $commitList = (git log --format='- %s' "origin/$default..HEAD") -join "`n"
-    $prBody = "## Commits`n`n$commitList"
-    $url = gh pr create --base $default --head $branch --title $Message --body $prBody
+    if (-not $PrBody) {
+        $commitList = (git log --format='- %s' "origin/$default..HEAD") -join "`n"
+        $PrBody = "## Commits`n`n$commitList"
+    }
+    $url = gh pr create --base $default --head $branch --title $Message --body $PrBody
     $pr = gh pr view $url --json number --jq '.number'
     Write-Host "Created $url"
 }

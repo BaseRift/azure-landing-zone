@@ -46,7 +46,7 @@ Vale checks this style. See [Commands](#commands).
 
 - You can run `terraform init`, `fmt`, `validate`, and `plan`, and read-only `az ... show` and `az ... list` commands, without asking.
 - Before you show a plan that destroys or replaces resources, call it out clearly.
-- Don't commit or push until you've shown the user the diff and they've approved it.
+- Don't commit or push until you've shown the user the diff and they've approved it. The exception is `/ship-pr` (`.claude/skills/ship-pr/`, which runs `scripts/ship.ps1`): when the user types it, they approve the commit, push, pull request, and squash merge in one step.
 - Never commit `*.tfvars`, `backend.hcl`, state files, or plan files. Run `git status` before each commit.
 - Never print or store secrets, tokens, or keys in files or output.
 - Check the cost of every resource before you add it, including resources that a module creates by default. Use the Azure pricing page or the [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices), not memory.

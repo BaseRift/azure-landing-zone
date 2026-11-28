@@ -91,7 +91,9 @@ From a feature branch, run:
 ./scripts/ship.ps1 -Message "feat(bootstrap): add identities"
 ```
 
-The script shows what will ship, asks you to type `yes`, and then commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
+The script shows what will ship, and runs `terraform fmt -check`, TFLint, and Vale on the changed files. It then asks you to type `yes`, and commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
+
+In Claude Code, type `/ship-pr` instead. Claude writes the commit message and the pull request description, and then runs the same script without the prompt.
 
 The script merges without waiting for a review, so review your changes before you run it.
 
