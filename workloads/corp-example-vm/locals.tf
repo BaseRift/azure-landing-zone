@@ -1,16 +1,19 @@
 locals {
   # <type>-<workload>-<env>-<region>-<instance>. See docs/adr/0001.
+  abbr        = module.naming.abbreviations
   name_suffix = module.naming.name_suffix
 
-  resource_group_name = "rg-${var.workload}-${local.name_suffix}"
-  vm_name             = "vm-${var.workload}-${local.name_suffix}"
-  nic_name            = "nic-${var.workload}-${local.name_suffix}"
-  os_disk_name        = "osdisk-${var.workload}-${local.name_suffix}"
+  resource_group_name = "${local.abbr.resource_group}-${var.workload}-${local.name_suffix}"
+  vm_name             = "${local.abbr.virtual_machine}-${var.workload}-${local.name_suffix}"
+  nic_name            = "${local.abbr.network_interface}-${var.workload}-${local.name_suffix}"
+  os_disk_name        = "${local.abbr.os_disk}-${var.workload}-${local.name_suffix}"
+
+  nic_ip_configuration_name = "${local.abbr.ip_configuration}-${local.nic_name}"
 
   # landing-zones/corp-example creates these. Keep them in step with its locals.tf.
-  spoke_resource_group_name  = "rg-${var.landing_zone}-network-${local.name_suffix}"
-  spoke_virtual_network_name = "vnet-${var.landing_zone}-${local.name_suffix}"
-  spoke_app_subnet_name      = "snet-${var.landing_zone}-app-${local.name_suffix}"
+  spoke_resource_group_name  = "${local.abbr.resource_group}-${var.landing_zone}-network-${local.name_suffix}"
+  spoke_virtual_network_name = "${local.abbr.virtual_network}-${var.landing_zone}-${local.name_suffix}"
+  spoke_app_subnet_name      = "${local.abbr.subnet}-${var.landing_zone}-app-${local.name_suffix}"
 
   tags = merge(var.tags, {
     managed_by = "terraform"

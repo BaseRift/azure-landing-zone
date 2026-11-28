@@ -113,7 +113,7 @@ module "virtual_machine" {
       name = local.nic_name
       ip_configurations = {
         primary = {
-          name                          = "ipconfig-${local.nic_name}"
+          name                          = local.nic_ip_configuration_name
           private_ip_subnet_resource_id = data.azapi_resource.app_subnet.id
           # The corp policy Deny-Public-IP-On-NIC blocks public IPs anyway.
           create_public_ip_address = false

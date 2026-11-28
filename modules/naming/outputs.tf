@@ -5,5 +5,20 @@ output "region_code" {
 
 output "name_suffix" {
   description = "The `<env>-<region>-<instance>` part of a CAF name, for example, `prod-plc-001`. Put the type and workload in front of it."
-  value       = "${var.environment}-${local.region_codes[var.location]}-${var.instance}"
+  value       = local.name_suffix
+}
+
+output "name_suffix_without_instance" {
+  description = "The `<env>-<region>` part of a CAF name, for example, `prod-plc`. Use it in name templates where a module adds the instance itself, such as `$${sequence}`."
+  value       = local.name_suffix_without_instance
+}
+
+output "abbreviations" {
+  description = "Resource type part of a CAF name, keyed by resource type, for example, `abbreviations.virtual_network` is `vnet`. Most values come from CAF. The rest are this project's choice, for types CAF doesn't list."
+  value       = local.abbreviations
+}
+
+output "platform_names" {
+  description = "Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `hub_resource_group`, and `hub_dns_resource_group`."
+  value       = local.platform_names
 }

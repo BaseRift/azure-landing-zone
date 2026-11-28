@@ -12,9 +12,16 @@ Names follow the pattern in [ADR 0001](../../docs/adr/0001-naming-convention.md)
 <type>-<workload>-<env>-<region>-<instance>
 ```
 
-This module returns the `<env>-<region>-<instance>` part as `name_suffix`. Each layer adds the type and the workload in its own `locals`, because those parts differ for each resource.
+This module returns the type abbreviations as `abbreviations`, and the `<env>-<region>-<instance>` part as `name_suffix`. Each layer puts the type, the workload, and the suffix together in its own `locals`, because the workload differs for each resource.
+
+Read the type from `abbreviations` instead of typing it. A mistyped key fails at `terraform validate`, but a mistyped string creates a wrongly named resource. Most values come from CAF. The rest are this project's choice, for types CAF doesn't list. See [ADR 0001](../../docs/adr/0001-naming-convention.md#type-abbreviations).
 
 Storage accounts can't contain hyphens, so they use `region_code` directly.
+
+Two more outputs cover special cases:
+
+- `name_suffix_without_instance` returns `<env>-<region>` for name templates where a module adds the instance itself, such as the hub module's `${sequence}`.
+- `platform_names` returns the names of platform resources that other layers look up by name. The layer that creates the resource and the layers that look it up both read the name from here, so they can't drift apart.
 
 ## Example
 
@@ -28,7 +35,10 @@ module "naming" {
 }
 
 locals {
-  resource_group_name = "rg-management-${module.naming.name_suffix}" # rg-management-prod-plc-001
+  abbr = module.naming.abbreviations
+
+  # rg-billing-prod-plc-001
+  resource_group_name = "${local.abbr.resource_group}-billing-${module.naming.name_suffix}"
 }
 ```
 
@@ -56,6 +66,9 @@ locals {
 
 | Name | Description |
 | ---- | ----------- |
+| abbreviations | Resource type part of a CAF name, keyed by resource type, for example, `abbreviations.virtual_network` is `vnet`. Most values come from CAF. The rest are this project's choice, for types CAF doesn't list. |
 | name\_suffix | The `<env>-<region>-<instance>` part of a CAF name, for example, `prod-plc-001`. Put the type and workload in front of it. |
+| name\_suffix\_without\_instance | The `<env>-<region>` part of a CAF name, for example, `prod-plc`. Use it in name templates where a module adds the instance itself, such as `${sequence}`. |
+| platform\_names | Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `hub_resource_group`, and `hub_dns_resource_group`. |
 | region\_code | Three-letter code for the region, for example, `plc`. |
 <!-- END_TF_DOCS -->

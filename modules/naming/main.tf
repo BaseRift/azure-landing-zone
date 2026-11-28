@@ -13,4 +13,53 @@ locals {
     germanywestcentral = "gwc"
     uksouth            = "uks"
   }
+
+  # Resource type part of a name. Layers read it from here, so a mistyped key
+  # fails at validate instead of creating a wrongly named resource.
+  abbreviations = merge(
+    # From CAF's abbreviation recommendations:
+    # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations
+    {
+      bastion                 = "bas"
+      dns_private_resolver    = "dnspr"
+      firewall                = "afw"
+      firewall_policy         = "afwp"
+      log_analytics_workspace = "log"
+      managed_identity        = "id"
+      nat_gateway             = "ng"
+      network_interface       = "nic"
+      network_security_group  = "nsg"
+      os_disk                 = "osdisk"
+      public_ip               = "pip"
+      resource_group          = "rg"
+      route                   = "udr"
+      route_table             = "rt"
+      storage_account         = "st"
+      subnet                  = "snet"
+      virtual_machine         = "vm"
+      virtual_network         = "vnet"
+      virtual_network_gateway = "vgw"
+      virtual_network_peering = "peer"
+    },
+    # CAF has no abbreviation for these, so they're this project's choice.
+    {
+      ddos_protection_plan          = "ddos"
+      dns_domain_list               = "dnsdl"
+      dns_security_policy           = "dnspol"
+      ip_configuration              = "ipconfig"
+      private_dns_zone_virtual_link = "vnetlink"
+    },
+  )
+
+  name_suffix_without_instance = "${var.environment}-${local.region_codes[var.location]}"
+  name_suffix                  = "${local.name_suffix_without_instance}-${var.instance}"
+
+  # Platform names that more than one layer needs: the layer that creates the
+  # resource and the layers that look it up by name. One copy keeps them in step.
+  platform_names = {
+    management_resource_group = "${local.abbreviations.resource_group}-management-${local.name_suffix}"
+    log_analytics_workspace   = "${local.abbreviations.log_analytics_workspace}-management-${local.name_suffix}"
+    hub_resource_group        = "${local.abbreviations.resource_group}-hub-${local.name_suffix}"
+    hub_dns_resource_group    = "${local.abbreviations.resource_group}-hub-dns-${local.name_suffix}"
+  }
 }

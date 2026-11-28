@@ -1,40 +1,41 @@
 locals {
   # <type>-<workload>-<env>-<region>-<instance>. modules/naming builds the
-  # shared part, so every layer uses the same region codes. See docs/adr/0001.
-  name_suffix = module.naming.name_suffix
+  # shared parts, so every layer uses the same region codes. See docs/adr/0001.
+  abbr = module.naming.abbreviations
 
-  # Spokes and 30-governance will look these up by name. Keep them stable.
-  resource_group_name     = "rg-hub-${local.name_suffix}"
-  dns_resource_group_name = "rg-hub-dns-${local.name_suffix}"
+  # Spokes and 30-governance look these up by name, so modules/naming holds the
+  # one copy.
+  resource_group_name     = module.naming.platform_names.hub_resource_group
+  dns_resource_group_name = module.naming.platform_names.hub_dns_resource_group
 
   # The hub module fills $${sequence} with the CAF instance count, starting at
   # var.instance. It counts up when it creates several resources of one type,
   # such as the two public IPs of an active-active VPN gateway. See docs/adr/0001.
-  # CAF has no abbreviation for DDoS plans or DNS security policies, so those
-  # are this project's choice.
-  hub_name_prefix = "${var.environment}-${module.naming.region_code}"
+  # Names of child resources start with the parent's type, for example,
+  # pip-afw-hub for the firewall's public IP.
+  hub_name_prefix = module.naming.name_suffix_without_instance
   hub_naming_convention = {
-    virtual_network_name                                        = "vnet-hub-${local.hub_name_prefix}-$${sequence}"
-    firewall_name                                               = "afw-hub-${local.hub_name_prefix}-$${sequence}"
-    firewall_policy_name                                        = "afwp-hub-${local.hub_name_prefix}-$${sequence}"
-    firewall_public_ip_name                                     = "pip-afw-hub-${local.hub_name_prefix}-$${sequence}"
-    firewall_management_public_ip_name                          = "pip-afw-mgmt-hub-${local.hub_name_prefix}-$${sequence}"
-    route_table_firewall_name                                   = "rt-afw-hub-${local.hub_name_prefix}-$${sequence}"
-    route_table_user_subnets_name                               = "rt-hub-${local.hub_name_prefix}-$${sequence}"
-    virtual_network_gateway_express_route_name                  = "vgw-er-hub-${local.hub_name_prefix}-$${sequence}"
-    virtual_network_gateway_express_route_ip_configuration_name = "ipconfig-vgw-er-hub-${local.hub_name_prefix}-$${sequence}"
-    virtual_network_gateway_express_route_public_ip_name        = "pip-vgw-er-hub-${local.hub_name_prefix}-$${sequence}"
-    virtual_network_gateway_vpn_name                            = "vgw-vpn-hub-${local.hub_name_prefix}-$${sequence}"
-    virtual_network_gateway_vpn_ip_configuration_name           = "ipconfig-vgw-vpn-hub-${local.hub_name_prefix}-$${sequence}"
-    virtual_network_gateway_vpn_public_ip_name                  = "pip-vgw-vpn-hub-${local.hub_name_prefix}-$${sequence}"
-    virtual_network_gateway_route_table_name                    = "rt-vgw-hub-${local.hub_name_prefix}-$${sequence}"
-    private_dns_resolver_name                                   = "dnspr-hub-${local.hub_name_prefix}-$${sequence}"
-    dns_resolver_policy_name                                    = "dnspol-hub-${local.hub_name_prefix}-$${sequence}"
-    dns_resolver_domain_list_name                               = "dnsdl-hub-${local.hub_name_prefix}-$${sequence}"
-    bastion_host_name                                           = "bas-hub-${local.hub_name_prefix}-$${sequence}"
-    bastion_host_public_ip_name                                 = "pip-bas-hub-${local.hub_name_prefix}-$${sequence}"
-    ddos_protection_plan_name                                   = "ddos-hub-${local.hub_name_prefix}-$${sequence}"
-    nat_gateway_name                                            = "ng-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_name                                        = "${local.abbr.virtual_network}-hub-${local.hub_name_prefix}-$${sequence}"
+    firewall_name                                               = "${local.abbr.firewall}-hub-${local.hub_name_prefix}-$${sequence}"
+    firewall_policy_name                                        = "${local.abbr.firewall_policy}-hub-${local.hub_name_prefix}-$${sequence}"
+    firewall_public_ip_name                                     = "${local.abbr.public_ip}-${local.abbr.firewall}-hub-${local.hub_name_prefix}-$${sequence}"
+    firewall_management_public_ip_name                          = "${local.abbr.public_ip}-${local.abbr.firewall}-mgmt-hub-${local.hub_name_prefix}-$${sequence}"
+    route_table_firewall_name                                   = "${local.abbr.route_table}-${local.abbr.firewall}-hub-${local.hub_name_prefix}-$${sequence}"
+    route_table_user_subnets_name                               = "${local.abbr.route_table}-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_gateway_express_route_name                  = "${local.abbr.virtual_network_gateway}-er-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_gateway_express_route_ip_configuration_name = "${local.abbr.ip_configuration}-${local.abbr.virtual_network_gateway}-er-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_gateway_express_route_public_ip_name        = "${local.abbr.public_ip}-${local.abbr.virtual_network_gateway}-er-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_gateway_vpn_name                            = "${local.abbr.virtual_network_gateway}-vpn-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_gateway_vpn_ip_configuration_name           = "${local.abbr.ip_configuration}-${local.abbr.virtual_network_gateway}-vpn-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_gateway_vpn_public_ip_name                  = "${local.abbr.public_ip}-${local.abbr.virtual_network_gateway}-vpn-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_gateway_route_table_name                    = "${local.abbr.route_table}-${local.abbr.virtual_network_gateway}-hub-${local.hub_name_prefix}-$${sequence}"
+    private_dns_resolver_name                                   = "${local.abbr.dns_private_resolver}-hub-${local.hub_name_prefix}-$${sequence}"
+    dns_resolver_policy_name                                    = "${local.abbr.dns_security_policy}-hub-${local.hub_name_prefix}-$${sequence}"
+    dns_resolver_domain_list_name                               = "${local.abbr.dns_domain_list}-hub-${local.hub_name_prefix}-$${sequence}"
+    bastion_host_name                                           = "${local.abbr.bastion}-hub-${local.hub_name_prefix}-$${sequence}"
+    bastion_host_public_ip_name                                 = "${local.abbr.public_ip}-${local.abbr.bastion}-hub-${local.hub_name_prefix}-$${sequence}"
+    ddos_protection_plan_name                                   = "${local.abbr.ddos_protection_plan}-hub-${local.hub_name_prefix}-$${sequence}"
+    nat_gateway_name                                            = "${local.abbr.nat_gateway}-hub-${local.hub_name_prefix}-$${sequence}"
   }
 
   # Map key for the one hub. The hub module keys its outputs by it.

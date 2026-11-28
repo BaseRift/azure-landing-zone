@@ -61,6 +61,29 @@ We define our own three-letter codes, because CAF doesn't provide them. The shar
 
 Every layer builds names in `locals`, never inline in a resource block.
 
+### Where code builds names
+
+CAF defines the pattern, but not where code builds it. This split is the project's own choice:
+
+- `modules/naming` holds the parts that must match everywhere: the resource type abbreviations (`abbreviations`), the region code, the `<env>-<region>-<instance>` suffix, and the names of platform resources that another layer looks up by name (`platform_names`).
+- Each layer puts the type, its workload, and the suffix together for its own resources in its `locals`. Only that layer knows its resources, so a central list of every name would couple all layers to one module.
+
+### Type abbreviations
+
+Layers read the type from `module.naming.abbreviations` instead of typing it, for example, `"${local.abbr.virtual_network}-hub-..."`. A mistyped key fails at `terraform validate`, but a mistyped string creates a wrongly named resource, and you can't rename most resources. The cost is longer, harder-to-read name expressions.
+
+Most values come from CAF's [abbreviation recommendations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations). CAF has no abbreviation for these types, so they're this project's choice:
+
+| Type | Abbreviation |
+|---|---|
+| DDoS protection plan | `ddos` |
+| DNS security policy | `dnspol` |
+| DNS domain list | `dnsdl` |
+| IP configuration | `ipconfig` |
+| Private DNS zone virtual network link | `vnetlink` |
+
+A child resource's name starts with its own type, followed by its parent's type, for example, `pip-afw-hub-prod-plc-001` for the firewall's public IP.
+
 ### Alternatives considered
 
 Two widely used tools generate CAF names. This project builds names in `locals` with a small `modules/naming` module instead:
