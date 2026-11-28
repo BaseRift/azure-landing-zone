@@ -22,6 +22,7 @@ locals {
     {
       bastion                 = "bas"
       dns_private_resolver    = "dnspr"
+      express_route_gateway   = "ergw"
       firewall                = "afw"
       firewall_policy         = "afwp"
       log_analytics_workspace = "log"
