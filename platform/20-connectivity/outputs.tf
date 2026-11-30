@@ -23,6 +23,11 @@ output "firewall_private_ip_address" {
   value       = try(module.hub.firewall_private_ip_addresses[local.hub_key], null)
 }
 
+output "vpn_client_address_pool" {
+  description = "IP range of point-to-site VPN clients. Spokes that route through the hub firewall need a route for it. Null when enable_vpn_point_to_site is false."
+  value       = var.enable_vpn_point_to_site ? var.vpn_client_address_pool : null
+}
+
 output "private_dns_zone_resource_ids" {
   description = "Resource IDs of the Private Link private DNS zones, keyed by the module's zone key. Empty when enable_private_dns_zones is false."
   value       = try(module.hub.private_dns_zone_resource_ids[local.hub_key], {})

@@ -45,11 +45,13 @@ In the [hub-spoke reference architecture](https://learn.microsoft.com/azure/arch
 
 The second step adds a route table, `rt-corp-example-app-prod-plc-001`, to the app subnet. Its one route sends `0.0.0.0/0` to the firewall's private IP. This layer looks up the IP by the firewall's name, `hub_firewall_name`, so the plan fails if the firewall doesn't exist yet. The firewall allows web traffic and Windows activation. See [Internet egress](../../platform/20-connectivity/README.md#internet-egress).
 
-Bastion, DNS, and anything else in the hub still work, because Azure picks the most specific route. The peering adds routes for the hub's range, which beat `0.0.0.0/0`, so that traffic goes direct and returns the same way. The route table turns off BGP route propagation, so a future VPN or ExpressRoute gateway can't add routes that skip the firewall. See [Virtual network traffic routing](https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview).
+Bastion, DNS, and anything else in the hub still work, because Azure picks the most specific route. The peering adds routes for the hub's range, which beat `0.0.0.0/0`, so that traffic goes direct and returns the same way. The route table turns off BGP route propagation, so a VPN or ExpressRoute gateway can't add routes that skip the firewall. See [Virtual network traffic routing](https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview).
+
+There's one exception, for point-to-site VPN users. Without a route for their IPs, replies to them follow `0.0.0.0/0` to the firewall, which drops them because it never saw the request. Set `vpn_client_address_pool` to the `vpn_client_address_pool` output of `20-connectivity`, and the route table gets a second route that sends those replies straight to the hub's VPN gateway. VPN traffic to the spoke skips the firewall. See [ADR 0011](../../docs/adr/0011-point-to-site-vpn-with-entra-id.md).
 
 ### Peering and gateways
 
-The module sets `use_remote_gateways` on the spoke side and `allow_gateway_transit` on the hub side to `true` by default. Azure rejects those settings while the hub has no VPN or ExpressRoute gateway. This layer ties both to `use_hub_gateway`, which defaults to `false`.
+The module sets `use_remote_gateways` on the spoke side and `allow_gateway_transit` on the hub side to `true` by default. Azure rejects those settings while the hub has no VPN or ExpressRoute gateway. This layer ties both to `use_hub_gateway`, which defaults to `false`. Set it to `true` after the hub gateway exists, so point-to-site VPN users can reach the spoke. The app subnet's network security group needs no new rule: its default `AllowVnetInBound` rule uses the `VirtualNetwork` service tag, which includes the VPN client range.
 
 ### Name resolution
 
@@ -180,6 +182,7 @@ After you change the spoke's DNS servers, restart its VMs. Microsoft's docs say:
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
 | use\_hub\_gateway | Send traffic for on-premises networks through the hub's VPN or ExpressRoute gateway. Set it to true only after you turn on a gateway in 20-connectivity: Azure rejects the peering when the hub has no gateway. | `bool` | `false` | no |
 | vm\_dns\_zone\_name | Name of the hub's autoregistration zone for VMs. The hub module names it <location>.azure.local. | `string` | `"polandcentral.azure.local"` | no |
+| vpn\_client\_address\_pool | IP range of the hub's point-to-site VPN clients, from the vpn\_client\_address\_pool output of 20-connectivity. Set it when route\_internet\_through\_hub\_firewall is true, so replies to VPN users go straight to the VPN gateway instead of the firewall. Needs use\_hub\_gateway = true. See docs/adr/0011. | `string` | `null` | no |
 | workload | Workload component of resource names, for example, corp-example. workloads/ layers use the same value to find this spoke. | `string` | `"corp-example"` | no |
 
 ## Outputs

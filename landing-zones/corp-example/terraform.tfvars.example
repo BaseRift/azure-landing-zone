@@ -15,6 +15,7 @@ owner                        = "platform-team"
 # hub_resource_group_name  = "rg-hub-prod-plc-001"
 # hub_virtual_network_name = "vnet-hub-prod-plc-001"
 # use_hub_gateway          = false
+# vpn_client_address_pool  = null # set to the hub's pool when you route through the firewall, see ADR 0011
 # spoke_dns_mode              = "links" # or "resolver", with enable_private_dns_resolver in 20-connectivity
 # hub_dns_resolver_name       = "dnspr-hub-prod-plc-001"
 # enable_vm_dns_registration  = true

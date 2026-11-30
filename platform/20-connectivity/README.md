@@ -28,7 +28,8 @@ Each feature sits behind a flag. They all default to `false`, except the private
 | `enable_private_dns_zones` | The Private Link DNS zones and the autoregistration zone. Default `true`. | None |
 | `enable_firewall` | Azure Firewall, a firewall policy with egress rules, two public IPs, and route tables. `firewall_sku_tier` picks the tier, `Basic` by default. See [Internet egress](#internet-egress). | `AzureFirewallSubnet`, /26, and `AzureFirewallManagementSubnet`, /26, for Basic |
 | `enable_bastion` | Azure Bastion and a public IP. `bastion_sku` picks the SKU, `Basic` by default. | `AzureBastionSubnet`, /26 |
-| `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-active with two public IPs. | `GatewaySubnet`, /27 |
+| `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-standby with one public IP. See [ADR 0011](../../docs/adr/0011-point-to-site-vpn-with-entra-id.md). | `GatewaySubnet`, /27 |
+| `enable_vpn_point_to_site` | Point-to-site VPN on that gateway: users connect from their own devices with the Azure VPN Client and sign in with Microsoft Entra ID. Needs `enable_vpn_gateway`. Clients get IPs from `vpn_client_address_pool`, `172.16.200.0/24` by default. See [Point-to-site access](#point-to-site-access). | None, it uses `GatewaySubnet` |
 | `enable_expressroute_gateway` | A zone-redundant ExpressRoute gateway, `ErGw1AZ`. You also need an ExpressRoute circuit. | `GatewaySubnet`, /27 |
 | `enable_ddos_protection` | An Azure DDoS Network Protection plan, attached to the hub. | None |
 | `enable_private_dns_resolver` | Azure DNS Private Resolver with one inbound endpoint, named `dns`, with a static IP. Turn it on when VPN users, offices, or on-premises networks must resolve private endpoints, and set `spoke_dns_mode = "resolver"` in each landing zone. Until then, spokes link to the zones for free. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md). | `dns-resolver`, /28 |
@@ -50,6 +51,32 @@ Basic has no DNS proxy, so network rules can't use FQDNs. That's why the activat
 
 Each spoke opts in with its own route table. In `landing-zones/corp-example`, set `route_internet_through_hub_firewall = true` after the firewall exists. See [ADR 0010](../../docs/adr/0010-egress-through-hub-firewall.md).
 
+### Point-to-site access
+
+Point-to-site (P2S) VPN lets you reach private IPs in the hub and in peered spokes from your own device, for example, to connect to a VM with RDP. Users sign in with their Microsoft Entra ID account, so Conditional Access and multifactor authentication apply, and there are no certificates to manage. The gateway uses the Microsoft-registered Azure VPN Client app, so you don't register an app or grant admin consent. See [Configure P2S VPN Gateway for Microsoft Entra ID authentication](https://learn.microsoft.com/azure/vpn-gateway/point-to-site-entra-gateway).
+
+To turn it on and connect:
+
+1. In `terraform.tfvars`, set `enable_vpn_gateway = true` and `enable_vpn_point_to_site = true`.
+2. Plan and apply. The gateway takes 30 to 45 minutes to create.
+3. In each landing zone that should accept VPN traffic, set `use_hub_gateway = true`. If the landing zone routes its internet traffic through the hub firewall, also set `vpn_client_address_pool` to this layer's output of the same name. Then plan and apply.
+4. Download the VPN client profile. The command returns a link to a .zip file:
+
+   ```bash
+   az network vnet-gateway vpn-client generate --resource-group rg-hub-prod-plc-001 --name vgw-vpn-hub-prod-plc-001
+   ```
+
+5. Install the [Azure VPN Client](https://learn.microsoft.com/azure/vpn-gateway/point-to-site-entra-vpn-client-windows), and import `AzureVPN/azurevpnconfig.xml` from the .zip file.
+6. Connect, sign in with your Microsoft Entra ID account, and connect to a VM by its private IP.
+
+Keep these points in mind:
+
+- VPN clients use their own DNS, so they can't resolve the private DNS zones. Connect by IP, or turn on `enable_private_dns_resolver` and add its inbound IP to the profile. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md).
+- Any user in the tenant can sign in to the VPN. Use Conditional Access to limit who can connect.
+- `vpn_client_address_pool` mustn't overlap the hub, the spokes, or the home and office networks your users connect from.
+
+See [ADR 0011](../../docs/adr/0011-point-to-site-vpn-with-entra-id.md).
+
 ## Cost
 
 > [!WARNING]
@@ -65,7 +92,8 @@ Each optional feature adds a monthly charge, whether you send traffic through it
 | Azure Firewall | Basic: USD 0.395 an hour, about USD 288 a month, plus USD 0.065 per GB processed. Standard: USD 1.25 an hour, about USD 913 a month, plus USD 0.016 per GB. Premium: USD 1.75 an hour, about USD 1,278 a month, plus USD 0.016 per GB. Plus about USD 3.65 a month for each public IP: Basic needs two. Firewall logs also add Log Analytics ingestion, because the `Deploy-Diag-LogsCat` policy sends them to the central workspace. Prices for Poland Central from the Azure retail prices API, November 2026. | [Azure Firewall pricing](https://azure.microsoft.com/pricing/details/azure-firewall/) |
 | Azure DNS Private Resolver, one inbound endpoint | USD 180 a month, plus USD 0.40 per million queries. No outbound endpoint (another USD 180) or forwarding ruleset (USD 2.50), because there's no on-premises DNS to forward to. Prices from the Azure retail prices API, November 2026. | [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
 | Azure Bastion | Basic: USD 0.19 an hour, about USD 139 a month. Standard: USD 0.29 an hour, about USD 212 a month. Premium: USD 0.45 an hour, about USD 329 a month. Plus about USD 3.65 a month for the public IP, and outbound data. Prices from the Azure retail prices API, November 2026. The API lists only Premium for Poland Central, so the Basic and Standard rates come from West Europe, where they match. | [Azure Bastion pricing](https://azure.microsoft.com/pricing/details/azure-bastion/) |
-| VPN and ExpressRoute gateways | Each costs from about one hundred to a few hundred USD a month | [VPN Gateway](https://azure.microsoft.com/pricing/details/vpn-gateway/), [ExpressRoute](https://azure.microsoft.com/pricing/details/expressroute/) |
+| VPN gateway, `VpnGw1AZ` | USD 0.21 an hour, about USD 153 a month, plus about USD 3.65 a month for its public IP: about USD 157 a month in total. Point-to-site adds USD 0.01 an hour for each connection, and the SKU includes some connections at no charge. Check the pricing page for how many. Prices for Poland Central from the Azure retail prices API, November 2026. | [VPN Gateway pricing](https://azure.microsoft.com/pricing/details/vpn-gateway/) |
+| ExpressRoute gateway | From about one hundred to a few hundred USD a month, plus the ExpressRoute circuit | [ExpressRoute pricing](https://azure.microsoft.com/pricing/details/expressroute/) |
 
 These figures are rough list prices at the time of writing. Check the pricing calculator for your region before you turn a feature on.
 
@@ -93,7 +121,7 @@ ALZ keeps one copy of each zone in the connectivity subscription, linked to the 
 
 The module has its own default names, such as `vnet-hub-polandcentral-001`. This layer overrides them with the [ADR 0001](../../docs/adr/0001-naming-convention.md) pattern and the [CAF abbreviations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations). CAF has no abbreviation for a DDoS protection plan, so `ddos` is this project's choice.
 
-The module fills the instance number itself, through a `${sequence}` placeholder. It starts at `instance` and counts up when it creates several resources of one type, as [ADR 0001](../../docs/adr/0001-naming-convention.md#instance) describes. An active-active VPN gateway has two public IPs, so they get `-001` and `-002`.
+The module fills the instance number itself, through a `${sequence}` placeholder. It starts at `instance` and counts up when it creates several resources of one type, as [ADR 0001](../../docs/adr/0001-naming-convention.md#instance) describes. For example, if a VPN gateway had two public IPs, they'd get `-001` and `-002`.
 
 One name doesn't follow the pattern: the module names the ExpressRoute gateway's IP configuration `vnetGatewayConfig001`. It's a setting inside the gateway, not a resource of its own, so this layer leaves it.
 
@@ -193,11 +221,13 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones. | `bool` | `true` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | enable\_vpn\_gateway | Create a VPN gateway in the hub for site-to-site or point-to-site VPN. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
+| enable\_vpn\_point\_to\_site | Let users connect to the hub from their own devices through the VPN gateway, with the Azure VPN Client and Microsoft Entra ID sign-in. Needs enable\_vpn\_gateway. No extra gateway cost beyond small per-connection charges. See README.md and docs/adr/0011. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | firewall\_sku\_tier | Azure Firewall SKU tier: Basic, Standard, or Premium. Used only when enable\_firewall is true. Basic costs about a third of Standard and handles up to 250 Mbps, which covers a small company. Choose Standard for DNS proxy, FQDNs in network rules, or threat intelligence that blocks traffic. Changing the tier can re-create the firewall and its public IPs, so check the plan. | `string` | `"Basic"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | location | Azure region for the hub network, for example, polandcentral. | `string` | `"polandcentral"` | no |
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
+| vpn\_client\_address\_pool | IP range that the VPN gateway gives to point-to-site clients. Don't overlap address\_space or the home and office networks your users connect from. Used only when enable\_vpn\_point\_to\_site is true. | `string` | `"172.16.200.0/24"` | no |
 
 ## Outputs
 
@@ -210,4 +240,5 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | hub\_virtual\_network\_name | Name of the hub virtual network. |
 | private\_dns\_zone\_resource\_ids | Resource IDs of the Private Link private DNS zones, keyed by the module's zone key. Empty when enable\_private\_dns\_zones is false. |
 | resource\_group\_name | Name of the hub resource group. |
+| vpn\_client\_address\_pool | IP range of point-to-site VPN clients. Spokes that route through the hub firewall need a route for it. Null when enable\_vpn\_point\_to\_site is false. |
 <!-- END_TF_DOCS -->

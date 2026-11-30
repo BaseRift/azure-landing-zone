@@ -86,6 +86,29 @@ module "hub" {
       }
 
       virtual_network_gateways = {
+        vpn = {
+          sku = "VpnGw1AZ"
+          # The module defaults to active-active with two public IPs. With P2S,
+          # active-active needs a third IP and gives VPN users nothing back, so
+          # use active-standby with one IP. The AZ SKU keeps zone redundancy.
+          # See docs/adr/0011.
+          vpn_active_active_enabled = false
+          ip_configurations = {
+            default = {}
+          }
+          # Microsoft Entra ID sign-in needs OpenVPN. The audience is the
+          # Microsoft-registered Azure VPN Client, so there's no app to register.
+          # See https://learn.microsoft.com/azure/vpn-gateway/point-to-site-entra-gateway
+          vpn_point_to_site = var.enable_vpn_point_to_site ? {
+            address_space        = [var.vpn_client_address_pool]
+            vpn_client_protocols = ["OpenVPN"]
+            vpn_auth_types       = ["AAD"]
+            aad_tenant           = "https://login.microsoftonline.com/${var.tenant_id}"
+            aad_issuer           = "https://sts.windows.net/${var.tenant_id}/"
+            aad_audience         = "c632b3df-fb67-4d84-bdcf-b95ad541b5c8"
+          } : null
+        }
+
         express_route = {
           # The module has no default SKU for ExpressRoute.
           sku = "ErGw1AZ"

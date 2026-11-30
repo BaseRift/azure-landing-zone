@@ -10,7 +10,7 @@ locals {
 
   # The hub module fills $${sequence} with the CAF instance count, starting at
   # var.instance. It counts up when it creates several resources of one type,
-  # such as the two public IPs of an active-active VPN gateway. See docs/adr/0001.
+  # such as the IP configurations of a VPN gateway. See docs/adr/0001.
   # Names of child resources start with the parent's type, for example,
   # pip-afw-hub for the firewall's public IP.
   hub_name_prefix = module.naming.name_suffix_without_instance

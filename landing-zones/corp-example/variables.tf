@@ -96,6 +96,22 @@ variable "route_internet_through_hub_firewall" {
   default     = false
 }
 
+variable "vpn_client_address_pool" {
+  description = "IP range of the hub's point-to-site VPN clients, from the vpn_client_address_pool output of 20-connectivity. Set it when route_internet_through_hub_firewall is true, so replies to VPN users go straight to the VPN gateway instead of the firewall. Needs use_hub_gateway = true. See docs/adr/0011."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.vpn_client_address_pool == null || can(cidrhost(var.vpn_client_address_pool, 0))
+    error_message = "vpn_client_address_pool must be null or a CIDR range, for example, 172.16.200.0/24."
+  }
+
+  validation {
+    condition     = var.vpn_client_address_pool == null || var.use_hub_gateway
+    error_message = "vpn_client_address_pool needs use_hub_gateway = true, because the route's next hop is the hub's VPN gateway."
+  }
+}
+
 variable "hub_firewall_name" {
   description = "Name of Azure Firewall in the hub. Used only when route_internet_through_hub_firewall is true. 20-connectivity creates it when enable_firewall is true."
   type        = string

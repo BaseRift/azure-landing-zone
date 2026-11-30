@@ -57,14 +57,25 @@ locals {
       tags               = local.tags
       # Off, so a future gateway's learned routes can't bypass the firewall.
       bgp_route_propagation_enabled = false
-      routes = {
-        internet = {
-          name                   = "${local.abbr.route}-internet-to-hub-firewall"
-          address_prefix         = "0.0.0.0/0"
-          next_hop_type          = "VirtualAppliance"
-          next_hop_in_ip_address = data.azapi_resource.hub_firewall[0].output.private_ip_address
-        }
-      }
+      routes = merge(
+        {
+          internet = {
+            name                   = "${local.abbr.route}-internet-to-hub-firewall"
+            address_prefix         = "0.0.0.0/0"
+            next_hop_type          = "VirtualAppliance"
+            next_hop_in_ip_address = data.azapi_resource.hub_firewall[0].output.private_ip_address
+          }
+        },
+        # Without this route, replies to VPN clients follow 0.0.0.0/0 to the
+        # firewall, which drops them because it never saw the request.
+        var.vpn_client_address_pool == null ? {} : {
+          vpn_clients = {
+            name           = "${local.abbr.route}-vpn-clients-to-hub-gateway"
+            address_prefix = var.vpn_client_address_pool
+            next_hop_type  = "VirtualNetworkGateway"
+          }
+        },
+      )
     }
   } : {}
 

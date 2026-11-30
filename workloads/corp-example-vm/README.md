@@ -98,6 +98,7 @@ The record disappears while the VM is deallocated, and comes back when it starts
 
 The corp policies block public IPs and RDP from the internet. Use one of these options:
 
+- **Point-to-site VPN:** RDP from your own computer with `mstsc`, through the hub's VPN gateway. See [Connect from your own computer](#connect-from-your-own-computer).
 - **Azure Bastion:** RDP in the browser, through the hub's Bastion and the peering. Bastion is off by default, because it adds significant monthly cost. To turn it on, set `enable_bastion = true` in `20-connectivity`. See [Sign in with Microsoft Entra ID](#sign-in-with-microsoft-entra-id) and [Connect through Azure Bastion with the local password](#connect-through-azure-bastion-with-the-local-password).
 - **Run Command:** Runs a PowerShell script in the VM through the Azure control plane. It's free and needs no network path. See [Run Command](https://learn.microsoft.com/azure/virtual-machines/windows/run-command).
 - **Serial console:** A text console through boot diagnostics, which this layer turns on. See [Serial console for Windows](https://learn.microsoft.com/troubleshoot/azure/virtual-machines/windows/serial-console-windows).
@@ -141,9 +142,54 @@ The local administrator stays as a break-glass account, for when Microsoft Entra
 
 The default Bastion SKU, Basic, supports connections from the portal only. The native RDP client needs Standard or Premium, so set `bastion_sku` in `20-connectivity`. Changing the SKU re-creates Bastion. See [Bastion SKUs](https://learn.microsoft.com/azure/bastion/configuration-settings#skus).
 
+### Connect from your own computer
+
+The VPN gives your computer a route to the spoke, so you can use `mstsc` with the VM's private IP, `10.0.4.4`. Before you start, set these up:
+
+- In `20-connectivity`, set `enable_vpn_gateway` and `enable_vpn_point_to_site` to `true`. See [Point-to-site access](../../platform/20-connectivity/README.md#point-to-site-access).
+- In `landing-zones/corp-example`, set `use_hub_gateway = true` and `vpn_client_address_pool`.
+- Connect with the Azure VPN Client. Check that `Get-NetRoute -DestinationPrefix 10.0.4.0/24` shows the VPN adapter.
+
+When you connect, `mstsc` asks for your credentials in a pop-up on your own computer. That's Network Level Authentication: the VM requires it, so the pop-up appears before the remote session opens. If you see it, the network path works.
+
+**With the local administrator:**
+
+1. Copy the password with `terraform output -raw admin_password | Set-Clipboard`.
+2. Open `mstsc`, and connect to `10.0.4.4`. On the **Advanced** tab, make sure that **Use a web account to sign in to the remote computer** is cleared.
+3. In the pop-up, select **More choices** > **Use a different account**.
+4. Enter `corpex-vm-001\localadmin`, and paste the password. The prefix is the VM's Windows computer name. Without it, Windows can look for `localadmin` on your own computer.
+
+**With Microsoft Entra ID:**
+
+1. Your computer must resolve the VM's full name, `corpex-vm-001.polandcentral.azure.local`. The web account option rejects IP addresses, and the name must match the device in Microsoft Entra ID. VPN clients can't resolve the private DNS zones without the DNS Private Resolver, so add a line to `C:\Windows\System32\drivers\etc\hosts` as administrator:
+
+   ```
+   10.0.4.4    corpex-vm-001.polandcentral.azure.local
+   ```
+
+2. Open `mstsc`. On the **Advanced** tab, select **Use a web account to sign in to the remote computer**.
+3. Connect to `corpex-vm-001.polandcentral.azure.local`, and sign in with your Microsoft Entra account, in the `user@domain.com` format.
+
+Without the web account option, `mstsc` sends a Microsoft Entra account through NTLM, and the VM rejects it as an unknown user.
+
+**If sign-in fails**, the VM's Security log shows why, as event ID 4625. Read it with Run Command, which needs no network path:
+
+```bash
+az vm run-command invoke -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 --command-id RunPowerShellScript --scripts "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 5 | Format-List TimeCreated, Message"
+```
+
+| Sub-status | Meaning |
+|---|---|
+| `0xc0000064` | The user doesn't exist on the VM. Check the prefix, or use the web account option for Microsoft Entra accounts. |
+| `0xc000006a` | Wrong password. Check whether someone changed it. See [The admin password](#the-admin-password). |
+
 ### The admin password
 
-The module generates the password and keeps it in the Terraform state, in plain text. `sensitive = true` only hides it in `plan` and `apply` output. `terraform output -raw admin_password` still shows it. While state is local, protect `terraform.tfstate` like a password file. To reset the password without reading it, run:
+The module generates the password and keeps it in the Terraform state, in plain text. `sensitive = true` only hides it in `plan` and `apply` output. `terraform output -raw admin_password` still shows it. While state is local, protect `terraform.tfstate` like a password file.
+
+Terraform doesn't notice when someone changes the password inside the VM, so `terraform output` keeps showing the old one. To check, compare the account's `PasswordLastSet` with the date the VM was created. Run `Get-LocalUser localadmin | Select-Object PasswordLastSet` through Run Command.
+
+To reset the password without reading it, run:
 
 ```bash
 az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 -u localadmin -p "<new-password>"

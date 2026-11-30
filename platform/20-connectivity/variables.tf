@@ -109,6 +109,28 @@ variable "enable_vpn_gateway" {
   default     = false
 }
 
+variable "enable_vpn_point_to_site" {
+  description = "Let users connect to the hub from their own devices through the VPN gateway, with the Azure VPN Client and Microsoft Entra ID sign-in. Needs enable_vpn_gateway. No extra gateway cost beyond small per-connection charges. See README.md and docs/adr/0011."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.enable_vpn_point_to_site || var.enable_vpn_gateway
+    error_message = "enable_vpn_point_to_site needs enable_vpn_gateway = true."
+  }
+}
+
+variable "vpn_client_address_pool" {
+  description = "IP range that the VPN gateway gives to point-to-site clients. Don't overlap address_space or the home and office networks your users connect from. Used only when enable_vpn_point_to_site is true."
+  type        = string
+  default     = "172.16.200.0/24"
+
+  validation {
+    condition     = can(cidrhost(var.vpn_client_address_pool, 0))
+    error_message = "vpn_client_address_pool must be a CIDR range, for example, 172.16.200.0/24."
+  }
+}
+
 variable "enable_expressroute_gateway" {
   description = "Create an ExpressRoute gateway in the hub. Adds significant monthly cost, and you need an ExpressRoute circuit to use it. See README.md."
   type        = bool
