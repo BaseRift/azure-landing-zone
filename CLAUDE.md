@@ -118,11 +118,12 @@ When a layer needs a value from an earlier layer, look it up with a data source 
 ```
 bootstrap/          CI/CD identities + optional state storage (plain azurerm, local state)
 modules/            naming: shared CAF name parts, no AVM
-                    planned wrappers over AVM: hub-network,
-                    subscription-vending
+                    subscription-vending: spoke + hub integration on
+                    avm-ptn-alz-sub-vending, with offline tests (ADR 0012)
+                    planned wrapper over AVM: hub-network
 platform/           root modules, one state each (10-, 20-, 30-)
-landing-zones/      one root module per landing zone on avm-ptn-alz-sub-vending,
-                    until subscription vending replaces them (ADR 0008)
+landing-zones/      one root module per landing zone, each one call to
+                    modules/subscription-vending (ADR 0008, ADR 0012)
 workloads/          workload root modules that deploy into a landing zone
 docs/adr/           Architecture Decision Records (NNNN-title.md)
 ```
@@ -183,22 +184,6 @@ Connectivity starts as hub-and-spoke in a single region.
 
 - Record each significant design decision as an ADR in `docs/adr/`, with context, decision, and consequences, in about one page.
 - Keep the layer table in the root `README.md` up to date.
+- Keep `docs/roadmap.md` up to date. Check off an item when you finish it, and add an item when the user defers work to later. Read it at the start of a task, to see what's planned.
 - Keep `docs/blog-ideas.md` up to date while you work. Add an idea when a change produces a new ADR, a surprising default, a cost comparison with real prices, or a mistake worth sharing. Give it a working title, the angle, the source in this repository, and the status `Idea`. Tell the user when you add one.
 - In each module's `README.md`, describe its purpose, the AVM modules it wraps, a summary of inputs and outputs, and an example. You can use the terraform-docs format.
-
-## Roadmap
-
-Check off each item when you finish it.
-
-- [x] Bootstrap: CI/CD identities, and state storage behind `create_state_storage`. The `local_operator_object_ids` variable gives local operators `Storage Blob Data Contributor` on the state account.
-- [ ] Migrate state: Turn on `create_state_storage`, add `backend.hcl`, and migrate each layer's state.
-- [x] 10-management: Log Analytics workspace. Data collection rules come later, with VM monitoring.
-- [x] 20-connectivity: Hub virtual network, private DNS zones, and an optional firewall. Diagnostic settings come from policy (ADR 0007).
-- [x] 30-governance: Management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`. `Deploy-Private-DNS-Zones` points at the hub's zones.
-- [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
-- [ ] Role model: assign Azure roles to Microsoft Entra groups at management group scope, not to individual users. For example, platform owners on `alz-platform`, network operators on `alz-connectivity`, and readers on `alz`. Decide whether Terraform creates the groups or only references them, and cover break-glass accounts and Privileged Identity Management. Record the design in an ADR.
-- [x] First example landing zone (corp) on `avm-ptn-alz-sub-vending`, with an example Windows VM workload. `30-governance` places landing zone subscriptions (ADR 0008).
-- [ ] `modules/subscription-vending`.
-- [ ] Multi-region: a second hub in another region, peered to the first, sharing the private DNS zones. The hub module already supports several hubs through `hub_virtual_networks`, but `20-connectivity` creates one `primary` hub today. Decide the address plan and region codes per region, and record the design in an ADR.
-- [ ] Later: GitHub Actions pipeline (plan on PR, apply with approval, OIDC).
-  - Open question: the repository is private on GitHub Pro. Pro supports environments in private repositories, but GitHub's docs don't confirm required reviewers there. Create the `prod` environment and check for the **Required reviewers** option. If it's missing, limit `prod` to the `main` branch, or start apply jobs only with `workflow_dispatch`.

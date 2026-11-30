@@ -10,7 +10,8 @@ locals {
 
   nic_ip_configuration_name = "${local.abbr.ip_configuration}-${local.nic_name}"
 
-  # landing-zones/corp-example creates these. Keep them in step with its locals.tf.
+  # landing-zones/corp-example creates these through modules/subscription-vending.
+  # Keep them in step with that module's locals.tf.
   spoke_resource_group_name  = "${local.abbr.resource_group}-${var.landing_zone}-network-${local.name_suffix}"
   spoke_virtual_network_name = "${local.abbr.virtual_network}-${var.landing_zone}-${local.name_suffix}"
   spoke_app_subnet_name      = "${local.abbr.subnet}-${var.landing_zone}-app-${local.name_suffix}"

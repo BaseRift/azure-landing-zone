@@ -2,6 +2,9 @@
 **/.terraform/*
 # alz provider cache of the ALZ library, downloaded on each plan
 **/.alzlib/
+# Commit lock files for root modules only. Child modules get theirs from
+# `terraform init` when you run their tests.
+modules/**/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 *.tfplan

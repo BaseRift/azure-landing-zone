@@ -11,7 +11,7 @@ tfstate
 azurerm
 azapi
 vWAN
-subnets?
+[Ss]ubnets?
 backend
 Cloud Adoption Framework
 polandcentral
@@ -24,3 +24,5 @@ hhmm
 (?i)tls
 (?i)deallocate[ds]?
 Mbps
+netnum
+[Pp]eerings?('s)?

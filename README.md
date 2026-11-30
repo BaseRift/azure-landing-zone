@@ -27,7 +27,7 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 | [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. | Ready |
 | [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. | Ready |
 | [`platform/30-governance`](platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. | Ready |
-| [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub. Needs `30-governance` to place its subscription first. | Ready |
+| [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub, built with [`modules/subscription-vending`](modules/subscription-vending/). Needs `30-governance` to place its subscription first. | Ready |
 | [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke. Needs `landing-zones/corp-example`. | Ready |
 
 ## Repository layout
@@ -36,7 +36,7 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 bootstrap/          pipeline identities + optional state storage (plain azurerm, local state)
 modules/            wrapper modules over AVM
 platform/           root modules, one state each (10-, 20-, 30-)
-landing-zones/      one root module per landing zone, until subscription vending (ADR 0008)
+landing-zones/      one root module per landing zone, each a call to modules/subscription-vending (ADR 0012)
 workloads/          workload root modules that deploy into a landing zone
 docs/               reference pages for management groups, subscriptions, and policies
 docs/adr/           architecture decision records
@@ -140,4 +140,5 @@ The [architecture decision records](docs/adr/README.md) explain each significant
 - [Subscriptions](docs/subscriptions.md): the subscription model for customers, and the subscriptions this project runs in today.
 - [Policies](docs/policies.md): the policy assignments on each management group, and how policies work.
 - [Terraform commands](docs/terraform-commands.md): a quick reference for running Terraform from your machine.
+- [Roadmap](docs/roadmap.md): what's done, and what comes next.
 - [Blog post ideas](docs/blog-ideas.md): ideas for posts that come out of building this landing zone.

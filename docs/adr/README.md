@@ -27,3 +27,4 @@ Don't edit an accepted ADR to change the decision. Write a new ADR that supersed
 | [0009](0009-spoke-dns-links-first.md) | Spoke name resolution with links first | Proposed |
 | [0010](0010-egress-through-hub-firewall.md) | Internet egress through Azure Firewall Basic in the hub | Proposed |
 | [0011](0011-point-to-site-vpn-with-entra-id.md) | Point-to-site access with Microsoft Entra ID sign-in | Proposed |
+| [0012](0012-spoke-module.md) | One module for every spoke's hub integration | Proposed |
