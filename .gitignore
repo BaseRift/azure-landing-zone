@@ -27,3 +27,6 @@ terraform.rc
 
 # Documentation site: build output (scripts/build-site.ps1)
 site/dist/
+
+# Playwright MCP screenshots and page snapshots
+.playwright-mcp/
