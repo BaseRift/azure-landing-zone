@@ -28,7 +28,7 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 | [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. | Ready |
 | [`platform/30-governance`](platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. | Ready |
 | [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub, built with [`modules/subscription-vending`](modules/subscription-vending/). Needs `30-governance` to place its subscription first. | Ready |
-| [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke. Needs `landing-zones/corp-example`. | Ready |
+| [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke, and the optional public documentation site on Azure Static Web Apps. Needs `landing-zones/corp-example`. | Ready |
 
 ## Repository layout
 
@@ -38,6 +38,7 @@ modules/            wrapper modules over AVM
 platform/           root modules, one state each (10-, 20-, 30-)
 landing-zones/      one root module per landing zone, each a call to modules/subscription-vending (ADR 0012)
 workloads/          workload root modules that deploy into a landing zone
+site/               the public documentation site, built from the Markdown docs (ADR 0013)
 docs/               reference pages for management groups, subscriptions, and policies
 docs/adr/           architecture decision records
 ```
@@ -53,6 +54,8 @@ Folders in `bootstrap/` and `platform/` are *layers*: root modules that you depl
 | TFLint | Finds Terraform mistakes that `validate` misses. | `winget install TerraformLinters.tflint` |
 | terraform-docs | Generates the inputs and outputs tables in each README. | `winget install Terraform-docs.Terraform-docs` |
 | Vale | Checks the writing style of docs and comments. | `winget install errata-ai.Vale` |
+| Pandoc | Builds the documentation site. Needed only for the site. | `winget install JohnMacFarlane.Pandoc` |
+| Node.js | Previews and deploys the documentation site. Needed only for the site. | `winget install OpenJS.NodeJS.LTS` |
 
 ## Get started
 
@@ -91,7 +94,7 @@ From a feature branch, run:
 ./scripts/ship.ps1 -Message "feat(bootstrap): add identities"
 ```
 
-The script shows what will ship, and runs `terraform fmt -check`, TFLint, and Vale on the changed files. It then asks you to type `yes`, and commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
+The script shows what will ship, and runs `terraform fmt -check`, TFLint, and Vale on the changed files. When the change touches the docs, `site/`, a landing zone, or a workload, it also builds the [documentation site](site/README.md#keep-the-site-in-sync), which fails on broken links and on landing zones missing from the diagrams. It then asks you to type `yes`, and commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
 
 In Claude Code, type `/ship-pr` instead. Claude writes the commit message and the pull request description, and then runs the same script without the prompt.
 
@@ -141,4 +144,5 @@ The [architecture decision records](docs/adr/README.md) explain each significant
 - [Policies](docs/policies.md): the policy assignments on each management group, and how policies work.
 - [Terraform commands](docs/terraform-commands.md): a quick reference for running Terraform from your machine.
 - [Roadmap](docs/roadmap.md): what's done, and what comes next.
+- [Documentation site](site/README.md): how the public site is built from these docs, and how to keep its design consistent.
 - [Blog post ideas](docs/blog-ideas.md): ideas for posts that come out of building this landing zone.

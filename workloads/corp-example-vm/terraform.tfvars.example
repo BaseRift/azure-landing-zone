@@ -22,6 +22,10 @@ owner                    = "app-team"
 # tags                   = {}
 # enable_telemetry       = false
 
+# Documentation site on Azure Static Web Apps, Free plan. Public. See README.md.
+# enable_static_web_app  = false
+# site_location          = "westeurope"
+
 # Microsoft Entra users or groups that sign in as VM administrators.
 # Use member accounts or groups, not guest (#EXT#) accounts.
 # vm_admin_login_principals = {

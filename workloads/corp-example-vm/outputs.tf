@@ -28,3 +28,8 @@ output "admin_password" {
   value       = module.virtual_machine.admin_password
   sensitive   = true
 }
+
+output "static_web_app_url" {
+  description = "Address of the documentation site, or null when enable_static_web_app is false."
+  value       = var.enable_static_web_app ? "https://${module.static_web_app[0].resource_uri}" : null
+}

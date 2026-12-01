@@ -1,6 +1,6 @@
 # 0008: Landing zones before subscription vending
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-26
 
 ## Context

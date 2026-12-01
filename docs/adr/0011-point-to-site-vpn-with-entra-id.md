@@ -1,6 +1,6 @@
 # 0011: Point-to-site access with Microsoft Entra ID sign-in
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-28
 
 ## Context

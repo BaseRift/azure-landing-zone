@@ -24,3 +24,6 @@ terraform.rc
 # Vale: downloaded style packages (restore with `vale sync`); keep project vocabulary
 .vale/styles/*
 !.vale/styles/config/
+
+# Documentation site: build output (scripts/build-site.ps1)
+site/dist/

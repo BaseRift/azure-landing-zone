@@ -1,6 +1,6 @@
 # 0009: Spoke name resolution with links first
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-26
 
 ## Context

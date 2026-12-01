@@ -185,5 +185,6 @@ Connectivity starts as hub-and-spoke in a single region.
 - Record each significant design decision as an ADR in `docs/adr/`, with context, decision, and consequences, in about one page.
 - Keep the layer table in the root `README.md` up to date.
 - Keep `docs/roadmap.md` up to date. Check off an item when you finish it, and add an item when the user defers work to later. Read it at the start of a task, to see what's planned.
+- When you add a landing zone, workload, or significant resource, add it to the site's diagrams and `site/assets/data/components.json`. `scripts/build-site.ps1` fails until each landing zone and workload has a shape. See `site/README.md`.
 - Keep `docs/blog-ideas.md` up to date while you work. Add an idea when a change produces a new ADR, a surprising default, a cost comparison with real prices, or a mistake worth sharing. Give it a working title, the angle, the source in this repository, and the status `Idea`. Tell the user when you add one.
 - In each module's `README.md`, describe its purpose, the AVM modules it wraps, a summary of inputs and outputs, and an example. You can use the terraform-docs format.

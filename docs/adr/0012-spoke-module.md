@@ -1,6 +1,6 @@
 # 0012: One module for every spoke's hub integration
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 
 ## Context

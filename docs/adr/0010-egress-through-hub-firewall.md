@@ -1,6 +1,6 @@
 # 0010: Internet egress through Azure Firewall Basic in the hub
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-27
 
 ## Context

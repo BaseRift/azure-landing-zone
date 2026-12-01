@@ -18,7 +18,19 @@ If the user passed text after `/ship-pr`, use it as the commit message, or as th
 1. Run `git status --short --branch`.
 2. If you're on `main` and there are changes, create a branch. Name it `<type>/<short-kebab-description>`, using the conventional commit type, for example, `refactor/naming-abbreviations`.
 
-## 2. Write the messages
+## 2. Accept the ADRs that this ship merges
+
+`docs/adr/README.md` says an ADR changes from `Proposed` to `Accepted` when its change merges. This skill merges, so make that change now, in the same commit.
+
+1. List the ADRs that still say `Proposed`: `git grep --untracked -l "Status:\*\* Proposed" -- docs/adr`. `--untracked` also finds new ADRs that Git doesn't track yet.
+2. For each one, change `- **Status:** Proposed` to `- **Status:** Accepted`.
+3. In the index table in `docs/adr/README.md`, change the same ADRs' status cells from `Proposed` to `Accepted`.
+
+This covers new ADRs on the branch and older ones that merged without the change. Leave `Superseded by NNNN` as it is. If the user says an ADR should stay `Proposed`, leave it, and say so in the report.
+
+Mention the accepted ADRs in the pull request summary.
+
+## 3. Write the messages
 
 Read what will ship: `git diff HEAD`, the content of untracked files, and `git log --oneline origin/main..HEAD`. Follow the writing style in `CLAUDE.md`. Then write:
 
@@ -26,7 +38,7 @@ Read what will ship: `git diff HEAD`, the content of untracked files, and `git l
 - **Body:** one short paragraph on why the change exists. End it with the commit attribution lines from the current system reminder, if there are any.
 - **PrBody:** Markdown with a `## Summary` list of what changed and why, and a `## Checks` list that says the script runs `terraform fmt -check`, TFLint, and Vale. End it with the pull request attribution line from the current system reminder, if there is one.
 
-## 3. Run the script
+## 4. Run the script
 
 Run it in PowerShell from the repository root. Pass the multi-line text as single-quoted here-strings, so PowerShell doesn't expand `$` or backticks. The closing `'@` must start at column 0.
 
@@ -42,10 +54,11 @@ $prBody = @'
 
 The script stops, and commits nothing, when there's nothing to ship, a blocked file is staged, or a check fails. It also stops before cleanup when GitHub doesn't merge the pull request. Show the user the script's output in each case.
 
-## 4. Report
+## 5. Report
 
 Give a short summary:
 
 - The commit message and the files in the commit
+- The ADRs that changed to `Accepted`, if any
 - The pull request link
 - Confirmation that you're on an up-to-date `main` and that the branch is gone locally and on GitHub

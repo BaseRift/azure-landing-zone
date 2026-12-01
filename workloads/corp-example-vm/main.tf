@@ -133,3 +133,71 @@ module "virtual_machine" {
     }
   } : {}
 }
+
+# ---------------------------------------------------------------------------
+# Documentation site. See docs/adr/0013.
+
+module "site_naming" {
+  source = "../../modules/naming"
+
+  location    = var.site_location
+  environment = var.environment
+  instance    = var.instance
+}
+
+# Its own group, in the site's region: the Audit-ResourceRGLocation policy
+# flags resources in a different region from their group.
+module "site_resource_group" {
+  source  = "Azure/avm-res-resources-resourcegroup/azurerm"
+  version = "0.5.0"
+  count   = var.enable_static_web_app ? 1 : 0
+
+  name             = local.site_resource_group_name
+  location         = var.site_location
+  tags             = local.tags
+  enable_telemetry = var.enable_telemetry
+}
+
+module "static_web_app" {
+  source  = "Azure/avm-res-web-staticsite/azurerm"
+  version = "0.7.0"
+  count   = var.enable_static_web_app ? 1 : 0
+
+  name                = local.static_web_app_name
+  location            = var.site_location
+  resource_group_name = module.site_resource_group[0].name
+  tags                = local.tags
+  enable_telemetry    = var.enable_telemetry
+
+  # Free plan: no cost. Standard (USD 9 a month) adds custom auth, private
+  # endpoints, and an SLA, which a public docs site doesn't need.
+  sku_tier = "Free"
+  sku_size = "Free"
+
+  # Deploys come from Terraform below, not from a linked repository.
+  preview_environments_enabled = false
+  basic_auth_enabled           = false
+}
+
+# No Terraform resource uploads Static Web Apps content, so a provisioner
+# builds and deploys the site. HashiCorp calls provisioners a last resort;
+# a GitHub Actions deploy can replace this later. See docs/adr/0013.
+resource "terraform_data" "site_deploy" {
+  count = var.enable_static_web_app ? 1 : 0
+
+  triggers_replace = [
+    module.static_web_app[0].resource_id,
+    local.site_content_hash,
+  ]
+
+  provisioner "local-exec" {
+    working_dir = local.repo_root
+    interpreter = ["pwsh", "-NoProfile", "-Command"]
+    command     = "./scripts/build-site.ps1; npx --yes @azure/static-web-apps-cli@2.1.0 deploy site/dist --env production; exit $LASTEXITCODE"
+
+    # Sensitive, so Terraform doesn't print it, and it never touches a file.
+    environment = {
+      SWA_CLI_DEPLOYMENT_TOKEN = module.static_web_app[0].api_key
+    }
+  }
+}

@@ -53,6 +53,9 @@ We define our own three-letter codes, because CAF doesn't provide them. The shar
 | Sweden Central | `sdc` |
 | Germany West Central | `gwc` |
 | UK South | `uks` |
+| East US 2 | `eus2` |
+
+East US 2 is the one four-letter code: `eus` would clash with East US, and the documentation site needs East US 2. See [ADR 0013](0013-documentation-site.md).
 
 ### Exceptions
 

@@ -12,6 +12,7 @@ locals {
     swedencentral      = "sdc"
     germanywestcentral = "gwc"
     uksouth            = "uks"
+    eastus2            = "eus2"
   }
 
   # Resource type part of a name. Layers read it from here, so a mistyped key
@@ -35,6 +36,7 @@ locals {
       resource_group          = "rg"
       route                   = "udr"
       route_table             = "rt"
+      static_web_app          = "stapp"
       storage_account         = "st"
       subnet                  = "snet"
       virtual_machine         = "vm"

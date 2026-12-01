@@ -17,6 +17,8 @@ Cloud Adoption Framework
 polandcentral
 (?i)nonproduction
 alzlib
+Pandoc
+Lucide
 autoregistration
 modtm
 vCPUs?
