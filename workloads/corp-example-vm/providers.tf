@@ -2,7 +2,6 @@ terraform {
   required_version = ">= 1.10"
 
   required_providers {
-    # avm-res-web-staticsite uses azurerm for the Static Web App.
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 4.36"

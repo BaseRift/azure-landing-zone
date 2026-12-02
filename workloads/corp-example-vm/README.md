@@ -15,8 +15,6 @@ It wraps two AVM modules:
 | Virtual machine | `vm-corp-example-vm-prod-plc-001` | `Standard_D2als_v6`, Windows Server 2025 Datacenter: Azure Edition, in zone 1, with an NVMe disk controller. The computer name is `corpex-vm-001`, because Windows allows 15 characters. |
 | Network interface | `nic-corp-example-vm-prod-plc-001` | In the app subnet, with a private IP only. |
 | OS disk | `osdisk-corp-example-vm-prod-plc-001` | 32 GiB Standard SSD, from the small-disk image. |
-| Resource group (off) | `rg-corp-example-vm-site-prod-eus2-001` | Holds the documentation site, in its own region. Only when `enable_static_web_app = true`. |
-| Static Web App (off) | `stapp-corp-example-vm-site-prod-eus2-001` | Hosts the documentation site, on the Free plan. See [Documentation site](#documentation-site). |
 
 The VM uses these secure defaults:
 
@@ -37,8 +35,6 @@ Prices are pay-as-you-go list prices for Poland Central in USD, from the [Azure 
 | **Total, running all month** | **140.37** |
 
 The VM is billed per hour until you deallocate it. The disk is billed all month. A VM that runs only 10 hours each working day costs about USD 42 for compute. Poland Central has no automatic shutdown, so you deallocate it yourself. See [Stop the machine when you don't need it](#stop-the-machine-when-you-dont-need-it).
-
-The documentation site's Static Web App uses the Free plan, which costs nothing. See [Documentation site](#documentation-site).
 
 ### Cheaper sizes need quota
 
@@ -199,26 +195,6 @@ To reset the password without reading it, run:
 az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 -u localadmin -p "<new-password>"
 ```
 
-## Documentation site
-
-This layer can also host the public BaseRift documentation site, which [`site/`](../../site/README.md) builds from the repository's Markdown. It's here because this is the example workload. Static Web Apps doesn't need the spoke network. See [ADR 0013](../../docs/adr/0013-documentation-site.md).
-
-With `enable_static_web_app = true`, `terraform apply`:
-
-1. Creates a resource group and an Azure Static Web App on the Free plan, with the AVM module [`Azure/avm-res-web-staticsite`](https://registry.terraform.io/modules/Azure/avm-res-web-staticsite/azurerm/0.7.0).
-2. Runs `scripts/build-site.ps1`, and uploads `site/dist` with the Static Web Apps CLI. The deployment token goes to the CLI as an environment variable, so it never reaches a file or the console.
-
-Later applies upload the site again only when something it publishes changes. A failed upload marks `terraform_data.site_deploy` as tainted, so the next apply retries it.
-
-Keep these points in mind:
-
-- **The site is public.** The build fails when it finds a GUID that isn't a known public Microsoft ID. Don't publish anything you wouldn't show a customer.
-- **Static Web Apps isn't offered in Poland Central.** The app's control plane uses `site_location`, `westeurope` by default. Azure can refuse a region for a subscription with "The selected region is currently not accepting new customers," and it did for West Europe, so this deployment sets `site_location = "eastus2"`. The names above use that region's code. Add that region to `allowed_locations` in `30-governance`, and apply it first, or the `Allowed-Locations` policy denies the app. The content is served from global edge locations either way.
-- **A public site in a corp landing zone.** `alz-corp` is meant for private workloads. No corp policy blocks Static Web Apps, so this works, but the site belongs in an online landing zone. See the [roadmap](../../docs/roadmap.md).
-- **Extra tools on the machine that runs apply:** Pandoc (`winget install JohnMacFarlane.Pandoc`) and Node.js, for `npx`.
-
-The `static_web_app_url` output shows the site's address.
-
 ## Prerequisites
 
 - Terraform 1.10 or later.
@@ -281,7 +257,6 @@ The `static_web_app_url` output shows the site's address.
 | Name | Version |
 | ---- | ------- |
 | azapi | 2.14.0 |
-| terraform | n/a |
 
 ## Modules
 
@@ -289,16 +264,12 @@ The `static_web_app_url` output shows the site's address.
 | ---- | ------ | ------- |
 | naming | ../../modules/naming | n/a |
 | resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
-| site\_naming | ../../modules/naming | n/a |
-| site\_resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
-| static\_web\_app | Azure/avm-res-web-staticsite/azurerm | 0.7.0 |
 | virtual\_machine | Azure/avm-res-compute-virtualmachine/azurerm | 0.22.1 |
 
 ## Resources
 
 | Name | Type |
 | ---- | ---- |
-| [terraform_data.site_deploy](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 | [azapi_resource.app_subnet](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 
 ## Inputs
@@ -314,13 +285,11 @@ The `static_web_app_url` output shows the site's address.
 | computer\_name | Windows computer name. Windows allows at most 15 characters. | `string` | `"corpex-vm-001"` | no |
 | disk\_controller\_type | Disk controller for the VM: NVMe or SCSI. It must match vm\_size. v6 sizes such as Standard\_D2als\_v6 support only NVMe, and B-series v2 sizes support only SCSI. | `string` | `"NVMe"` | no |
 | enable\_auto\_shutdown | Shut down the VM every day at auto\_shutdown\_time, to cut compute cost. Azure doesn't offer the Microsoft.DevTestLab/schedules resource in every region, including Poland Central, so it's off by default. See README.md. | `bool` | `false` | no |
-| enable\_static\_web\_app | Create an Azure Static Web App on the Free plan, and deploy the documentation site in site/ to it. The plan is free, but the site is public. Off by default. Needs Pandoc and Node.js on the machine that runs apply. See README.md. | `bool` | `false` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | landing\_zone | The workload value of the landing zone that holds the spoke network. This layer builds the spoke's names from it. | `string` | `"corp-example"` | no |
 | location | Azure region for the VM. Use the spoke network's region. | `string` | `"polandcentral"` | no |
-| site\_location | Azure region for the Static Web App's control plane. Static Web Apps isn't offered in Poland Central, and Azure can refuse a region for a subscription that it lists, as it did for West Europe; then pick another, such as eastus2. The content is served from global edge locations either way. The region must also be in allowed\_locations of 30-governance. | `string` | `"westeurope"` | no |
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
 | vm\_admin\_login\_principals | Microsoft Entra users or groups that sign in to the VM as administrators, keyed by a short name. Each gets the Virtual Machine Administrator Login role on the resource group. Use member accounts or groups of the VM's tenant: guest (B2B) accounts can't sign in. Prefer groups over individual users. To change a principal, add a new key. | ```map(object({ principal_id = string principal_type = optional(string, "Group") }))``` | `{}` | no |
 | vm\_size | VM size. Standard\_D2als\_v6 has 2 vCPUs and 4 GiB, with no CPU credits. Standard\_B2s\_v2 costs less, but a new subscription can have no quota for it. See README.md. | `string` | `"Standard_D2als_v6"` | no |
@@ -335,7 +304,6 @@ The `static_web_app_url` output shows the site's address.
 | admin\_username | Name of the local administrator account. |
 | private\_ip\_address | Private IP address of the VM in the spoke's app subnet. |
 | resource\_group\_name | Name of the resource group that holds the VM. |
-| static\_web\_app\_url | Address of the documentation site, or null when enable\_static\_web\_app is false. |
 | vm\_id | Resource ID of the VM. |
 | vm\_name | Name of the VM resource in Azure. |
 <!-- END_TF_DOCS -->

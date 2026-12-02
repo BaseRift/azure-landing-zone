@@ -161,21 +161,3 @@ variable "vm_admin_login_principals" {
     error_message = "principal_type must be User or Group."
   }
 }
-
-variable "enable_static_web_app" {
-  description = "Create an Azure Static Web App on the Free plan, and deploy the documentation site in site/ to it. The plan is free, but the site is public. Off by default. Needs Pandoc and Node.js on the machine that runs apply. See README.md."
-  type        = bool
-  default     = false
-}
-
-variable "site_location" {
-  description = "Azure region for the Static Web App's control plane. Static Web Apps isn't offered in Poland Central, and Azure can refuse a region for a subscription that it lists, as it did for West Europe; then pick another, such as eastus2. The content is served from global edge locations either way. The region must also be in allowed_locations of 30-governance."
-  type        = string
-  default     = "westeurope"
-
-  validation {
-    # The regions that the Microsoft.Web resource provider lists for Static Web Apps.
-    condition     = contains(["westeurope", "centralus", "eastus2", "westus2", "eastasia"], var.site_location)
-    error_message = "site_location must be a region that offers Static Web Apps: westeurope, centralus, eastus2, westus2, or eastasia."
-  }
-}
