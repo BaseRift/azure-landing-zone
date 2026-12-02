@@ -28,3 +28,4 @@ hhmm
 Mbps
 netnum
 [Pp]eerings?('s)?
+wordmark

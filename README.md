@@ -114,6 +114,8 @@ After a governance apply, run `./platform/30-governance/scripts/policy-remediati
 
 The script deploys every layer that has a `terraform.tfvars` file, in dependency order: `10-management`, `20-connectivity`, `30-governance`, landing zones, and then workloads. It asks you to type `yes` one time, and then plans and applies each layer in turn. Terraform can't plan a layer until the layers it looks up exist, so the plans can't all run up front.
 
+State is local for now, so run the script on the machine that has each layer's state files and `terraform.tfvars`. A fresh clone has no state, so Terraform plans to create everything again, and the apply fails on resources that already exist. See [ADR 0002](docs/adr/0002-local-state-first.md).
+
 The deploy adds monthly cost. See each layer's `README.md`. The script stops at the first failure, and at any plan that would destroy or replace a resource, unless you add `-AllowDestroy`. A rerun is safe, because the layers that are already deployed show no changes. On a deployed environment, `-PlanOnly` works as a drift check.
 
 After it applies `30-governance`, the script reminds you to run [remediation](#remediate-existing-resources) about 30 minutes later.
