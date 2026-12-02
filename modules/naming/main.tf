@@ -71,5 +71,29 @@ locals {
     # passes them to the VM monitoring policies, and workloads attach the identity.
     vm_data_collection_rule = "${local.abbreviations.data_collection_rule}-vm-${local.name_suffix}"
     ama_managed_identity    = "${local.abbreviations.managed_identity}-ama-${local.name_suffix}"
+
+    # The hub module builds these from 20-connectivity's naming convention,
+    # which derives its templates from these values. Spokes look them up.
+    hub_virtual_network = "${local.abbreviations.virtual_network}-hub-${local.name_suffix}"
+    hub_firewall        = "${local.abbreviations.firewall}-hub-${local.name_suffix}"
+    hub_dns_resolver    = "${local.abbreviations.dns_private_resolver}-hub-${local.name_suffix}"
+  }
+
+  # Names of a landing zone's spoke network. modules/subscription-vending
+  # creates the resources, and workloads look them up. Each subnet gets its own NSG and
+  # route table, so those names are keyed by subnet.
+  spoke_names = var.landing_zone == null ? null : {
+    network_resource_group = "${local.abbreviations.resource_group}-${var.landing_zone}-network-${local.name_suffix}"
+    virtual_network        = "${local.abbreviations.virtual_network}-${var.landing_zone}-${local.name_suffix}"
+    peering_to_hub         = "${local.abbreviations.virtual_network_peering}-${var.landing_zone}-to-hub-${local.name_suffix}"
+    peering_from_hub       = "${local.abbreviations.virtual_network_peering}-hub-to-${var.landing_zone}-${local.name_suffix}"
+    dns_link               = "${local.abbreviations.private_dns_zone_virtual_link}-${var.landing_zone}-${local.name_suffix}"
+    subnets = {
+      for key in var.subnet_keys : key => {
+        subnet                 = "${local.abbreviations.subnet}-${var.landing_zone}-${key}-${local.name_suffix}"
+        network_security_group = "${local.abbreviations.network_security_group}-${var.landing_zone}-${key}-${local.name_suffix}"
+        route_table            = "${local.abbreviations.route_table}-${var.landing_zone}-${key}-${local.name_suffix}"
+      }
+    }
   }
 }

@@ -205,7 +205,7 @@ From a feature branch, run:
 ./scripts/ship.ps1 -Message "feat(bootstrap): add identities"
 ```
 
-The script shows what will ship, and runs `terraform fmt -check`, TFLint, and Vale on the changed files. When the change touches the docs, `site/`, a landing zone, or a workload, it also builds the [documentation site](site/README.md#keep-the-site-in-sync), which fails on broken links and on landing zones missing from the diagrams. It then asks you to type `yes`, and commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
+The script shows what will ship, and runs `terraform fmt -check`, TFLint, and Vale on the changed files. It runs `terraform test` in each changed module that has tests, and `scripts/check-policy-docs.py` when the governance archetypes or [Policies](docs/policies.md) change. When the change touches the docs, `site/`, a landing zone, or a workload, it also builds the [documentation site](site/README.md#keep-the-site-in-sync), which fails on broken links and on landing zones missing from the diagrams. It then asks you to type `yes`, and commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
 
 In Claude Code, type `/ship-pr` instead. Claude writes the commit message and the pull request description, and then runs the same script without the prompt.
 

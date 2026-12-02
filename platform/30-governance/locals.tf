@@ -1,4 +1,16 @@
 locals {
+  # azapi finds a resource by the full ID of its parent. Build each scope that
+  # an earlier layer created once, so the lookups read by name.
+  management_resource_group_id          = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
+  connectivity_subscription_resource_id = provider::azapi::tenant_resource_id("Microsoft.Resources/subscriptions", [var.connectivity_subscription_id])
+
+  # Built-in role IDs are the same in every tenant. Name them here, so the code
+  # that uses them reads as the role. See
+  # https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+  role_definition_ids = {
+    managed_identity_operator = "f1a07417-d97a-45cb-824c-7a7467783830"
+  }
+
   # <type>-<workload>-<env>-<region>-<instance>. modules/naming builds the
   # shared part, so every layer uses the same region codes. See docs/adr/0001.
   name_suffix = module.naming.name_suffix

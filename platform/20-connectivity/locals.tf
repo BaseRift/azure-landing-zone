@@ -14,9 +14,13 @@ locals {
   # Names of child resources start with the parent's type, for example,
   # pip-afw-hub for the firewall's public IP.
   hub_name_prefix = module.naming.name_suffix_without_instance
+
+  # Spokes look these three up by name, so their templates come from the names
+  # in modules/naming, with the instance swapped for $${sequence}.
+  hub_names = module.naming.platform_names
   hub_naming_convention = {
-    virtual_network_name                                        = "${local.abbr.virtual_network}-hub-${local.hub_name_prefix}-$${sequence}"
-    firewall_name                                               = "${local.abbr.firewall}-hub-${local.hub_name_prefix}-$${sequence}"
+    virtual_network_name                                        = "${trimsuffix(local.hub_names.hub_virtual_network, var.instance)}$${sequence}"
+    firewall_name                                               = "${trimsuffix(local.hub_names.hub_firewall, var.instance)}$${sequence}"
     firewall_policy_name                                        = "${local.abbr.firewall_policy}-hub-${local.hub_name_prefix}-$${sequence}"
     firewall_public_ip_name                                     = "${local.abbr.public_ip}-${local.abbr.firewall}-hub-${local.hub_name_prefix}-$${sequence}"
     firewall_management_public_ip_name                          = "${local.abbr.public_ip}-${local.abbr.firewall}-mgmt-hub-${local.hub_name_prefix}-$${sequence}"
@@ -29,7 +33,7 @@ locals {
     virtual_network_gateway_vpn_ip_configuration_name           = "${local.abbr.ip_configuration}-${local.abbr.virtual_network_gateway}-vpn-hub-${local.hub_name_prefix}-$${sequence}"
     virtual_network_gateway_vpn_public_ip_name                  = "${local.abbr.public_ip}-${local.abbr.virtual_network_gateway}-vpn-hub-${local.hub_name_prefix}-$${sequence}"
     virtual_network_gateway_route_table_name                    = "${local.abbr.route_table}-${local.abbr.virtual_network_gateway}-hub-${local.hub_name_prefix}-$${sequence}"
-    private_dns_resolver_name                                   = "${local.abbr.dns_private_resolver}-hub-${local.hub_name_prefix}-$${sequence}"
+    private_dns_resolver_name                                   = "${trimsuffix(local.hub_names.hub_dns_resolver, var.instance)}$${sequence}"
     dns_resolver_policy_name                                    = "${local.abbr.dns_security_policy}-hub-${local.hub_name_prefix}-$${sequence}"
     dns_resolver_domain_list_name                               = "${local.abbr.dns_domain_list}-hub-${local.hub_name_prefix}-$${sequence}"
     bastion_host_name                                           = "${local.abbr.bastion}-hub-${local.hub_name_prefix}-$${sequence}"

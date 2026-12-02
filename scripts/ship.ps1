@@ -5,8 +5,11 @@
 .DESCRIPTION
     1. Stages all changes and shows what will ship.
     2. Runs terraform fmt -check, tflint, and Vale on the changed files. When
-       the branch changes the docs, site/, a landing zone, or a workload, it
-       also builds the documentation site, which checks links and diagrams.
+       the branch changes a module that has tests, it runs terraform test there.
+       When it changes the governance archetypes or docs/policies.md, it checks
+       that the two agree. When it changes the docs, site/, a landing zone, or
+       a workload, it also builds the documentation site, which checks links
+       and diagrams.
     3. Asks for confirmation (skip with -Yes).
     4. Commits (if there's anything to commit) and pushes the branch.
     5. Opens a pull request, or reuses the open one for this branch.
@@ -114,6 +117,27 @@ try {
         vale @lintFiles
     }
 
+    $changed = @(git diff --cached --name-only "origin/$default")
+
+    # Offline tests with mocked providers. They need no Azure sign-in. A change
+    # to modules/naming can break any module that uses it, so it runs them all.
+    $testedModules = @(Get-ChildItem (Join-Path $PSScriptRoot '../modules') -Directory |
+        Where-Object { Test-Path (Join-Path $_.FullName 'tests') })
+    foreach ($module in $testedModules) {
+        $relative = "modules/$($module.Name)/"
+        if ($changed | Where-Object { $_.StartsWith($relative) -or $_.StartsWith('modules/naming/') }) {
+            Write-Host "terraform test in $relative"
+            terraform "-chdir=$($module.FullName)" init -backend=false -input=false | Out-Null
+            terraform "-chdir=$($module.FullName)" test
+        }
+    }
+
+    # docs/policies.md is written by hand. This fails when it lists different
+    # assignments from the archetypes that 30-governance deploys.
+    if ($changed | Where-Object { $_ -match '^platform/30-governance/lib/|^docs/policies\.md$' }) {
+        python (Join-Path $PSScriptRoot 'check-policy-docs.py')
+    }
+
     # The site build fails on broken links, unpublished READMEs, and landing
     # zones or workloads missing from the diagrams. Run it when the branch
     # changes something the site describes. Deleted files count too.
@@ -133,7 +157,7 @@ try {
 catch {
     throw "A check failed, so nothing was committed. Fix the problem, and run the script again. $_"
 }
-Write-Host 'terraform fmt, TFLint, Vale, and the site checks passed.'
+Write-Host 'terraform fmt, TFLint, Vale, the tests, and the site checks passed.'
 
 if (-not $Yes) {
     $answer = Read-Host "`nCommit, push, open a PR, and squash-merge into '$default'? Type yes to continue"

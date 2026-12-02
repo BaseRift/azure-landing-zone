@@ -2,10 +2,11 @@
 
 The connectivity layer creates the hub network that workload networks (spokes) connect to, and the private Domain Name System (DNS) zones that every private endpoint registers in. Deploy it second, before `30-governance`, because governance's `Deploy-Private-DNS-Zones` policy needs these zones. Governance then places the connectivity subscription in the `alz-connectivity` management group, and its `Deploy-Diag-LogsCat` policy sends the hub's resource logs to the workspace that `10-management` creates. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
-It wraps two AVM modules:
+It wraps three AVM modules:
 
 - [`Azure/avm-res-resources-resourcegroup`](https://registry.terraform.io/modules/Azure/avm-res-resources-resourcegroup/azurerm/0.5.0) for the resource groups.
 - [`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet`](https://registry.terraform.io/modules/Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm/0.18.4) for the hub network and everything in it. The [ALZ accelerator](https://azure.github.io/Azure-Landing-Zones/accelerator/) uses the same module.
+- The `rule_collection_groups` submodule of [`Azure/avm-res-network-firewallpolicy`](https://registry.terraform.io/modules/Azure/avm-res-network-firewallpolicy/azurerm/0.4.0) for the firewall's egress rules.
 
 ## What it creates
 

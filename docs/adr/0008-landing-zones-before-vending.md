@@ -27,3 +27,6 @@ The Architecture Center supports one state for each landing zone: "For Terraform
 - Adding a landing zone takes three applies in three folders, and a change to `30-governance`. Subscription vending will replace the hand-written `landing-zones/<name>/` folders with config files, and keep the same module.
 - The workload layer depends on names that the landing zone builds. A comment in each `locals.tf` says to keep them in step.
 - The vending module defaults `enable_telemetry` to `true`, and the gateway settings of the hub peering to `true`. Each landing zone sets them explicitly. Azure rejects the gateway settings while the hub has no gateway.
+
+> [!NOTE]
+> The workload and the landing zone now read the spoke's names from `modules/naming`, which has tests. No comment has to keep them in step.

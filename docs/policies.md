@@ -68,7 +68,7 @@ The selection is this project's own recommendation, not official guidance. Micro
 | `Audit-ResourceRGLocation` | Flags resources in a different region from their resource group. |
 | `Deploy-Diag-AppService` (custom) | Assigns the built-in policy that turns on resource logs for App Service apps, and sends them to Log Analytics. `Deploy-Diag-LogsCat` doesn't cover `microsoft.web/sites`. See [ADR 0016](adr/0016-app-service-diagnostics-through-policy.md). |
 | `Deploy-Diag-FunctionApp` (custom) | The same for Function Apps. |
-| Allowed locations (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central. The built-in policy already exempts the `global` location, which some services need. The ALZ library doesn't include a region restriction. |
+| `Allowed-Locations` (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central. The built-in policy already exempts the `global` location, which some services need. The ALZ library doesn't include a region restriction. |
 
 ### `alz-platform`
 

@@ -19,6 +19,11 @@ output "abbreviations" {
 }
 
 output "platform_names" {
-  description = "Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `hub_resource_group`, `hub_dns_resource_group`, `vm_data_collection_rule`, and `ama_managed_identity`."
+  description = "Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `vm_data_collection_rule`, `ama_managed_identity`, `hub_resource_group`, `hub_dns_resource_group`, `hub_virtual_network`, `hub_firewall`, and `hub_dns_resolver`."
   value       = local.platform_names
+}
+
+output "spoke_names" {
+  description = "Names of the spoke network of the landing zone you set, or `null` when you set none. `subnets` holds the subnet, NSG, and route table names for each subnet key."
+  value       = local.spoke_names
 }

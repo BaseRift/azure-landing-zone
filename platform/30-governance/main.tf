@@ -14,34 +14,16 @@ data "azapi_client_config" "current" {}
 data "azapi_resource" "log_analytics_workspace" {
   type      = "Microsoft.OperationalInsights/workspaces@2023-09-01"
   name      = local.log_analytics_workspace_name
-  parent_id = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
+  parent_id = local.management_resource_group_id
 }
 
 # The private DNS zones come from 20-connectivity. Looking up their resource
 # group makes the plan fail early if that layer isn't deployed yet. The
 # Deploy-Private-DNS-Zones policy gets role assignments on each zone.
 data "azapi_resource" "private_dns_resource_group" {
-  type      = "Microsoft.Resources/resourceGroups@2024-03-01"
+  type      = "Microsoft.Resources/resourceGroups@2025-04-01"
   name      = local.private_dns_resource_group_name
-  parent_id = provider::azapi::tenant_resource_id("Microsoft.Resources/subscriptions", [var.connectivity_subscription_id])
-}
-
-# The data collection rule and identity come from 10-management. Policy role
-# assignments are created on both, so plain IDs aren't enough.
-data "azapi_resource" "vm_data_collection_rule" {
-  count = var.enable_vm_monitoring ? 1 : 0
-
-  type      = "Microsoft.Insights/dataCollectionRules@2023-03-11"
-  name      = local.vm_data_collection_rule_name
-  parent_id = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
-}
-
-data "azapi_resource" "ama_identity" {
-  count = var.enable_vm_monitoring ? 1 : 0
-
-  type      = "Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31"
-  name      = local.ama_managed_identity_name
-  parent_id = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
+  parent_id = local.connectivity_subscription_resource_id
 }
 
 module "alz" {
@@ -122,26 +104,4 @@ module "alz" {
   # state owns all placements and the policies apply before anything is built.
   # See docs/adr/0005 and docs/adr/0008.
   subscription_placement = local.subscription_placement
-}
-
-# The policies attach the 10-management identity to each VM. Azure checks the
-# assign permission on the identity itself, which sits in the management
-# subscription, outside the scope where avm-ptn-alz grants the policy roles.
-resource "azapi_resource" "ama_identity_operator" {
-  for_each = local.vm_monitoring_assignment_keys
-
-  type      = "Microsoft.Authorization/roleAssignments@2022-04-01"
-  name      = uuidv5("url", "${data.azapi_resource.ama_identity[0].id}/${each.key}")
-  parent_id = data.azapi_resource.ama_identity[0].id
-
-  body = {
-    properties = {
-      # Managed Identity Operator
-      roleDefinitionId = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Authorization/roleDefinitions", ["f1a07417-d97a-45cb-824c-7a7467783830"])
-      principalId      = module.alz.policy_assignment_identity_ids[each.key]
-      # Skips the lookup that fails while a new identity replicates in
-      # Microsoft Entra ID.
-      principalType = "ServicePrincipal"
-    }
-  }
 }

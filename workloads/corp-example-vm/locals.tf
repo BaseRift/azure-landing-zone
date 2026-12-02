@@ -18,15 +18,20 @@ locals {
   web_private_endpoint_name = "${local.abbr.private_endpoint}-${local.web_app_name}"
   web_private_endpoint_nic  = "${local.abbr.network_interface}-${local.web_private_endpoint_name}"
 
-  # landing-zones/corp-example creates these through modules/subscription-vending.
-  # Keep them in step with that module's locals.tf.
-  spoke_resource_group_name  = "${local.abbr.resource_group}-${var.landing_zone}-network-${local.name_suffix}"
-  spoke_virtual_network_name = "${local.abbr.virtual_network}-${var.landing_zone}-${local.name_suffix}"
-  spoke_app_subnet_name      = "${local.abbr.subnet}-${var.landing_zone}-app-${local.name_suffix}"
+  # landing-zones/corp-example creates these through modules/subscription-vending,
+  # with the same names from modules/naming.
+  spoke_resource_group_name  = module.naming.spoke_names.network_resource_group
+  spoke_virtual_network_name = module.naming.spoke_names.virtual_network
+  spoke_app_subnet_name      = module.naming.spoke_names.subnets["app"].subnet
 
   # 10-management creates it. See docs/adr/0014.
   ama_managed_identity_name      = module.naming.platform_names.ama_managed_identity
   management_resource_group_name = module.naming.platform_names.management_resource_group
+
+  # azapi finds a resource by the full ID of its parent. Build each scope that
+  # another layer created once, so the lookups read by name.
+  spoke_virtual_network_id     = provider::azapi::resource_group_resource_id(var.workload_subscription_id, local.spoke_resource_group_name, "Microsoft.Network/virtualNetworks", [local.spoke_virtual_network_name])
+  management_resource_group_id = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
 
   tags = merge(var.tags, {
     managed_by = "terraform"

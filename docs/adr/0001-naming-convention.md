@@ -74,6 +74,9 @@ CAF defines the pattern, but not where code builds it. This split is the project
 - `modules/naming` holds the parts that must match everywhere: the resource type abbreviations (`abbreviations`), the region code, the `<env>-<region>-<instance>` suffix, and the names of platform resources that another layer looks up by name (`platform_names`).
 - Each layer puts the type, its workload, and the suffix together for its own resources in its `locals`. Only that layer knows its resources, so a central list of every name would couple all layers to one module.
 
+> [!NOTE]
+> The names of a landing zone's spoke network are also looked up by another layer: workloads find their spoke by name. So `modules/naming` returns them as `spoke_names`, and its tests pin them.
+
 ### Type abbreviations
 
 Layers read the type from `module.naming.abbreviations` instead of typing it, for example, `"${local.abbr.virtual_network}-hub-..."`. A mistyped key fails at `terraform validate`, but a mistyped string creates a wrongly named resource, and you can't rename most resources. The cost is longer, harder-to-read name expressions.

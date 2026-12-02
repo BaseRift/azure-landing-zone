@@ -1,9 +1,11 @@
 module "naming" {
   source = "../naming"
 
-  location    = var.location
-  environment = var.environment
-  instance    = var.instance
+  location     = var.location
+  environment  = var.environment
+  instance     = var.instance
+  landing_zone = var.workload
+  subnet_keys  = keys(var.subnets)
 }
 
 module "hub_naming" {
@@ -19,7 +21,7 @@ module "hub_naming" {
 data "azapi_resource" "hub_virtual_network" {
   type      = "Microsoft.Network/virtualNetworks@2024-05-01"
   name      = local.hub.virtual_network_name
-  parent_id = provider::azapi::subscription_resource_id(var.connectivity_subscription_id, "Microsoft.Resources/resourceGroups", [local.hub.resource_group_name])
+  parent_id = local.hub_resource_group_id
 }
 
 # The firewall's private IP is the spoke's next hop to the internet. Looking it
@@ -29,7 +31,7 @@ data "azapi_resource" "hub_firewall" {
 
   type      = "Microsoft.Network/azureFirewalls@2024-05-01"
   name      = local.hub.firewall_name
-  parent_id = provider::azapi::subscription_resource_id(var.connectivity_subscription_id, "Microsoft.Resources/resourceGroups", [local.hub.resource_group_name])
+  parent_id = local.hub_resource_group_id
   response_export_values = {
     private_ip_address = "properties.ipConfigurations[0].properties.privateIPAddress"
   }
@@ -46,12 +48,8 @@ data "azapi_resource" "hub_firewall" {
 data "azapi_resource_list" "hub_dns_zones" {
   count = var.spoke_dns_mode == "links" ? 1 : 0
 
-  type = "Microsoft.Network/privateDnsZones@2024-06-01"
-  parent_id = provider::azapi::subscription_resource_id(
-    var.connectivity_subscription_id,
-    "Microsoft.Resources/resourceGroups",
-    [local.hub.dns_resource_group_name],
-  )
+  type      = "Microsoft.Network/privateDnsZones@2024-06-01"
+  parent_id = local.hub_dns_resource_group_id
   response_export_values = {
     names = "value[].name"
   }
@@ -81,14 +79,9 @@ resource "azapi_resource" "hub_dns_zone_links" {
 data "azapi_resource" "hub_dns_resolver_inbound" {
   count = var.spoke_dns_mode == "resolver" ? 1 : 0
 
-  type = "Microsoft.Network/dnsResolvers/inboundEndpoints@2022-07-01"
-  name = "dns"
-  parent_id = provider::azapi::resource_group_resource_id(
-    var.connectivity_subscription_id,
-    local.hub.resource_group_name,
-    "Microsoft.Network/dnsResolvers",
-    [local.hub.dns_resolver_name],
-  )
+  type      = "Microsoft.Network/dnsResolvers/inboundEndpoints@2022-07-01"
+  name      = "dns"
+  parent_id = local.hub_dns_resolver_id
   response_export_values = {
     ip_configurations = "properties.ipConfigurations"
   }
@@ -101,13 +94,9 @@ data "azapi_resource" "hub_dns_resolver_inbound" {
 data "azapi_resource" "vm_dns_zone" {
   count = local.vm_dns_link_enabled ? 1 : 0
 
-  type = "Microsoft.Network/privateDnsZones@2024-06-01"
-  name = local.hub.vm_dns_zone_name
-  parent_id = provider::azapi::subscription_resource_id(
-    var.connectivity_subscription_id,
-    "Microsoft.Resources/resourceGroups",
-    [local.hub.dns_resource_group_name],
-  )
+  type      = "Microsoft.Network/privateDnsZones@2024-06-01"
+  name      = local.hub.vm_dns_zone_name
+  parent_id = local.hub_dns_resource_group_id
 }
 
 # Created in the hub's DNS resource group, in the connectivity subscription,
