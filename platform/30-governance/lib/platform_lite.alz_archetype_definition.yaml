@@ -4,6 +4,9 @@ name: platform_lite
 policy_assignments:
   - Enforce-GR-KeyVault
   - Enforce-Subnet-Private
+  # VM monitoring, behind enable_vm_monitoring. See docs/adr/0014.
+  - Deploy-VM-Monitoring
+  - Deploy-VMSS-Monitoring
 policy_definitions: []
 policy_set_definitions: []
 role_definitions: []

@@ -19,6 +19,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0011 | [Point-to-site access with Microsoft Entra ID sign-in](0011-point-to-site-vpn-with-entra-id.md): OpenVPN with Entra ID sign-in, behind its own flag, with no certificates to manage. | Accepted |
 | 0012 | [One module for every spoke's hub integration](0012-spoke-module.md): `modules/subscription-vending` owns peering, DNS, egress routes, and cost flags, so a landing zone is one module call. | Accepted |
 | 0013 | [A static documentation site, built from the repository's Markdown](0013-documentation-site.md): plain HTML, CSS, and SVG, rendered by Pandoc and hosted on Azure Static Web Apps Free. | Accepted |
+| 0014 | [Virtual machine monitoring through policy](0014-vm-monitoring-through-policy.md): `Deploy-VM-Monitoring` installs the Azure Monitor Agent and links one data collection rule from `10-management` to every VM. | Accepted |
 
 ## How to write an ADR
 

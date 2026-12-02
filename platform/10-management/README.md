@@ -1,11 +1,13 @@
 # 10-management
 
-The management layer creates the central Log Analytics workspace that every platform and workload resource sends its logs to. Deploy it first, before `30-governance`, because governance policies and their role assignments need the workspace. See [ADR 0004](../../docs/adr/0004-governance-last.md).
+The management layer creates the central Log Analytics workspace that every platform and workload resource sends its logs to. It also creates the identity and the data collection rule that the Azure Monitor Agent uses on every VM. Deploy it first, before `30-governance`, because governance policies and their role assignments need the workspace. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
-It wraps two AVM resource modules:
+It wraps four AVM resource modules:
 
 - [`Azure/avm-res-resources-resourcegroup`](https://registry.terraform.io/modules/Azure/avm-res-resources-resourcegroup/azurerm/0.5.0) for the resource group.
 - [`Azure/avm-res-operationalinsights-workspace`](https://registry.terraform.io/modules/Azure/avm-res-operationalinsights-workspace/azurerm/0.5.1) for the workspace.
+- [`Azure/avm-res-managedidentity-userassignedidentity`](https://registry.terraform.io/modules/Azure/avm-res-managedidentity-userassignedidentity/azurerm/0.6.0) for the Azure Monitor Agent identity.
+- [`Azure/avm-res-insights-datacollectionrule`](https://registry.terraform.io/modules/Azure/avm-res-insights-datacollectionrule/azurerm/0.2.0) for the VM data collection rule.
 
 ## What it creates
 
@@ -14,22 +16,61 @@ It wraps two AVM resource modules:
 | Resource group | `rg-management-prod-plc-001` | Holds the management resources. |
 | Log Analytics workspace | `log-management-prod-plc-001` | The central store for activity logs, resource logs, and Defender for Cloud exports. |
 | Diagnostic setting | `diag-log-management-prod-plc-001` | Sends the workspace's own audit logs, such as who ran which query, to the workspace. |
+| User-assigned managed identity | `id-ama-prod-plc-001` | The identity that the Azure Monitor Agent signs in with on every VM. The VM monitoring policy attaches it. |
+| Data collection rule | `dcr-vm-prod-plc-001` | Says what every VM sends to the workspace. The VM monitoring policy links it to each VM. |
 
-`30-governance` looks the workspace up by these names, so keep them in step with `platform/30-governance/locals.tf`.
+`30-governance` and workloads look these up by name. `modules/naming` holds the names, so every layer uses the same ones.
 
 ## Cost
 
 The resource group is free. The workspace uses the `PerGB2018` pricing tier: you pay for each GB of data it ingests, and 30 days of retention are included. See [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/).
 
-A small platform with few resources ingests little data. The biggest sources are usually resource logs from busy services and VM logs, which this project doesn't collect yet.
+The identity and the data collection rule are free. The Azure Monitor Agent is free too, but each VM that it runs on adds ingestion.
+
+| Item | Price in Poland Central | Source |
+|---|---|---|
+| Analytics logs ingestion | USD 2.99 per GB, after 5 GB free each month per billing account | [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices), December 2026 |
+| Retention up to 30 days | Included | [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/) |
+
+A small platform with few resources ingests little data. The biggest sources are usually resource logs from busy services and VM logs. Each VM's volume depends on its events, so measure it after a day instead of guessing:
+
+```kusto
+Usage
+| where TimeGenerated > ago(1d)
+| where DataType in ("InsightsMetrics", "Event", "Syslog")
+| summarize GB = sum(Quantity) / 1024 by DataType
+```
+
+If a table grows faster than you expect, narrow the filters in `locals.tf`.
 
 ## Key concepts
 
 ### Why not the ALZ management pattern module
 
-AVM also has `Azure/avm-ptn-alz-management`, which builds the full ALZ management layer. It always creates an Automation account, and by default it adds a managed identity for the Azure Monitor Agent, three data collection rules, and Log Analytics solutions. BaseRift doesn't use any of them yet, because the VM monitoring policies are off. See [Policies](../../docs/policies.md).
+AVM also has `Azure/avm-ptn-alz-management`, which builds the full ALZ management layer. It always creates an Automation account, and by default it adds a managed identity for the Azure Monitor Agent, three data collection rules, and Log Analytics solutions.
 
-The resource modules create only what's needed. You add data collection rules when you turn on VM monitoring.
+The resource modules create only what's needed: one identity and one rule. The rule's VM insights counters copy the pattern module's, so the VM insights charts in the Azure portal work the same way.
+
+### What the data collection rule collects
+
+The `Deploy-VM-Monitoring` policy in `30-governance` links one rule to each VM, so this rule has to serve every VM, on Windows and on Linux. It has no `kind`, and each agent skips the sources for the other operating system. See [ADR 0014](../../docs/adr/0014-vm-monitoring-through-policy.md).
+
+| Source | Filter | Table |
+|---|---|---|
+| VM insights performance counters | Every 60 seconds | `InsightsMetrics` |
+| Windows Application and System logs | Critical, Error, and Warning | `Event` |
+| Windows Security log | Audit failures only, such as failed sign-ins (event 4625) | `Event` |
+| Linux syslog | Warning and more severe, every facility | `Syslog` |
+
+The filters keep ingestion low for a small company. They aren't a security monitoring baseline: successful sign-ins and most Security events stay on the VM. A customer that adds Microsoft Sentinel needs a separate rule with the `Microsoft-SecurityEvent` stream.
+
+Check that a VM sends data:
+
+```kusto
+Heartbeat
+| where Computer has "corpex"
+| summarize LastSeen = max(TimeGenerated) by Computer, Category
+```
 
 ### Secure defaults
 
@@ -96,9 +137,11 @@ The plan shows a `Deprecated value used` warning from inside the resource group 
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| ama\_identity | Azure/avm-res-managedidentity-userassignedidentity/azurerm | 0.6.0 |
 | log\_analytics\_workspace | Azure/avm-res-operationalinsights-workspace/azurerm | 0.5.1 |
 | naming | ../../modules/naming | n/a |
 | resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
+| vm\_data\_collection\_rule | Azure/avm-res-insights-datacollectionrule/azurerm | 0.2.0 |
 
 ## Inputs
 
@@ -120,7 +163,9 @@ The plan shows a `Deprecated value used` warning from inside the resource group 
 
 | Name | Description |
 | ---- | ----------- |
+| ama\_identity\_id | Resource ID of the user-assigned identity for the Azure Monitor Agent. 30-governance and workloads look it up by name. |
 | log\_analytics\_workspace\_id | Resource ID of the central Log Analytics workspace. 30-governance looks it up by name. |
 | log\_analytics\_workspace\_name | Name of the central Log Analytics workspace. |
 | resource\_group\_name | Name of the management resource group. |
+| vm\_data\_collection\_rule\_id | Resource ID of the data collection rule for VMs. 30-governance looks it up by name. |
 <!-- END_TF_DOCS -->

@@ -109,3 +109,9 @@ variable "enable_telemetry" {
   type        = bool
   default     = false
 }
+
+variable "enable_vm_monitoring" {
+  description = "Assign Deploy-VM-Monitoring and Deploy-VMSS-Monitoring to alz-landingzones and alz-platform, so every VM sends performance data, Windows events, and Linux syslog to the central workspace. On by default, because a landing zone without VM logs can't support operations or security investigations. The agent, rule, and identity are free, but each VM adds Log Analytics ingestion cost. Needs the data collection rule and identity from 10-management. See docs/adr/0014."
+  type        = bool
+  default     = true
+}

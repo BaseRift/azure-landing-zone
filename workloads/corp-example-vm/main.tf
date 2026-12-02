@@ -19,6 +19,15 @@ data "azapi_resource" "app_subnet" {
   )
 }
 
+# The VM monitoring policy attaches this identity to every VM, for the Azure
+# Monitor Agent. Declaring it here too stops Terraform from removing it on the
+# next apply. The lookup fails early if 10-management isn't deployed.
+data "azapi_resource" "ama_identity" {
+  type      = "Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31"
+  name      = local.ama_managed_identity_name
+  parent_id = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])
+}
+
 # The workload team's own group, apart from the platform team's network group.
 module "resource_group" {
   source  = "Azure/avm-res-resources-resourcegroup/azurerm"
@@ -40,8 +49,9 @@ module "resource_group" {
   }
 }
 
-# No diagnostic settings here: the Deploy-Diag-LogsCat policy adds them.
-# See docs/adr/0007.
+# No monitoring settings here. A VM has no resource logs for a diagnostic
+# setting, and the Deploy-VM-Monitoring policy installs the Azure Monitor Agent
+# and links the 10-management data collection rule. See docs/adr/0014.
 module "virtual_machine" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "0.22.1"
@@ -94,8 +104,10 @@ module "virtual_machine" {
 
   # Microsoft Entra ID sign-in. The extension joins the VM to Microsoft Entra ID,
   # and it needs the system-assigned identity to do that. See README.md.
+  # The user-assigned identity is the one the monitoring policy attaches.
   managed_identities = {
-    system_assigned = true
+    system_assigned            = true
+    user_assigned_resource_ids = [data.azapi_resource.ama_identity.id]
   }
 
   extensions = {

@@ -18,6 +18,16 @@ variable "workload_subscription_id" {
   }
 }
 
+variable "management_subscription_id" {
+  description = "ID of the management subscription. 10-management must have created the Azure Monitor Agent identity in it. The VM attaches that identity, so Terraform agrees with the VM monitoring policy."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.management_subscription_id))
+    error_message = "management_subscription_id must be a GUID."
+  }
+}
+
 variable "landing_zone" {
   description = "The workload value of the landing zone that holds the spoke network. This layer builds the spoke's names from it."
   type        = string

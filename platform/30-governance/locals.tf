@@ -8,6 +8,8 @@ locals {
   management_resource_group_name  = module.naming.platform_names.management_resource_group
   log_analytics_workspace_name    = module.naming.platform_names.log_analytics_workspace
   private_dns_resource_group_name = module.naming.platform_names.hub_dns_resource_group
+  vm_data_collection_rule_name    = module.naming.platform_names.vm_data_collection_rule
+  ama_managed_identity_name       = module.naming.platform_names.ama_managed_identity
 
   # Defender for Cloud creates this resource group in each subscription to
   # hold its continuous export settings.
@@ -17,6 +19,17 @@ locals {
   root_management_group_id         = "alz"
   management_management_group_id   = "alz-management"
   connectivity_management_group_id = "alz-connectivity"
+
+  # Full ALZ assigns the VM monitoring policies at these two groups, so VMs in
+  # any landing zone or platform subscription get the agent. alz-sandbox doesn't.
+  vm_monitoring_management_group_ids = ["alz-landingzones", "alz-platform"]
+  vm_monitoring_policy_assignments   = ["Deploy-VM-Monitoring", "Deploy-VMSS-Monitoring"]
+
+  # avm-ptn-alz keys each policy assignment by management group and name,
+  # for example, alz-platform/Deploy-VM-Monitoring.
+  vm_monitoring_assignment_keys = var.enable_vm_monitoring ? toset([
+    for pair in setproduct(local.vm_monitoring_management_group_ids, local.vm_monitoring_policy_assignments) : "${pair[0]}/${pair[1]}"
+  ]) : toset([])
 
   # Groups a landing zone subscription can go in, keyed by the short name that
   # var.landing_zone_subscriptions uses.

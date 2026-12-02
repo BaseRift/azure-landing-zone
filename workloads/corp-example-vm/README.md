@@ -22,6 +22,7 @@ The VM uses these secure defaults:
 - **Encryption at host:** Encrypts the disk caches on the host too. `landing-zones/corp-example` registers the feature on the subscription.
 - **No public IP:** The `Deny-Public-IP-On-NIC` corp policy blocks one anyway.
 - **Generated password:** Terraform keeps it in state, and the output is sensitive.
+- **Central logs:** The `Deploy-VM-Monitoring` policy installs the Azure Monitor Agent and sends Windows warnings, errors, and Security audit failures to the central workspace. See [Logs](#logs).
 
 ## Cost
 
@@ -172,7 +173,16 @@ When you connect, `mstsc` asks for your credentials in a pop-up on your own comp
 
 Without the web account option, `mstsc` sends a Microsoft Entra account through NTLM, and the VM rejects it as an unknown user.
 
-**If sign-in fails**, the VM's Security log shows why, as event ID 4625. Read it with Run Command, which needs no network path:
+**If sign-in fails**, the VM's Security log shows why, as event ID 4625. The agent sends audit failures to the central workspace, so you can query them there:
+
+```kusto
+Event
+| where Computer startswith "corpex-vm-001" and EventLog == "Security" and EventID == 4625
+| project TimeGenerated, RenderedDescription
+| take 5
+```
+
+The events reach the workspace a few minutes after they happen. To read them right away, use Run Command, which needs no network path:
 
 ```bash
 az vm run-command invoke -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 --command-id RunPowerShellScript --scripts "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 5 | Format-List TimeCreated, Message"
@@ -182,6 +192,22 @@ az vm run-command invoke -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-v
 |---|---|
 | `0xc0000064` | The user doesn't exist on the VM. Check the prefix, or use the web account option for Microsoft Entra accounts. |
 | `0xc000006a` | Wrong password. Check whether someone changed it. See [The admin password](#the-admin-password). |
+
+### Logs
+
+This layer has no monitoring code. The `Deploy-VM-Monitoring` policy in `30-governance` attaches the `id-ama-prod-plc-001` identity, installs the Azure Monitor Agent, and links the `dcr-vm-prod-plc-001` data collection rule from `10-management`. See [ADR 0014](../../docs/adr/0014-vm-monitoring-through-policy.md).
+
+`main.tf` still lists the identity in `managed_identities`. The policy adds it to the VM, and if Terraform didn't know about it, the next apply would remove it. Then the policy would add it back, on every remediation.
+
+The policy acts a few minutes after Azure creates the VM. Check that the agent reports in:
+
+```kusto
+Heartbeat
+| where Computer startswith "corpex-vm-001"
+| summarize LastSeen = max(TimeGenerated) by Computer
+```
+
+If nothing arrives after 15 minutes, check for the `AzureMonitorWindowsAgent` extension on the VM, and the policy's compliance state in the Azure portal under **Policy** > **Compliance**.
 
 ### The admin password
 
@@ -199,6 +225,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 
 - Terraform 1.10 or later.
 - `landing-zones/corp-example` deployed. This layer looks up the app subnet by name, so `terraform plan` fails until the subnet exists.
+- `10-management` deployed. This layer looks up the Azure Monitor Agent identity by name, in the subscription that `management_subscription_id` names.
 - Contributor on the workload subscription.
 - vCPU quota for the VM's family in the region. A new subscription can start with 0 for some families. Check it:
 
@@ -270,12 +297,14 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 
 | Name | Type |
 | ---- | ---- |
+| [azapi_resource.ama_identity](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 | [azapi_resource.app_subnet](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| management\_subscription\_id | ID of the management subscription. 10-management must have created the Azure Monitor Agent identity in it. The VM attaches that identity, so Terraform agrees with the VM monitoring policy. | `string` | n/a | yes |
 | owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | workload\_subscription\_id | ID of the workload subscription. landing-zones/corp-example must have created the spoke network in it. | `string` | n/a | yes |

@@ -21,6 +21,7 @@ locals {
     # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations
     {
       bastion                 = "bas"
+      data_collection_rule    = "dcr"
       dns_private_resolver    = "dnspr"
       express_route_gateway   = "ergw"
       firewall                = "afw"
@@ -62,5 +63,10 @@ locals {
     log_analytics_workspace   = "${local.abbreviations.log_analytics_workspace}-management-${local.name_suffix}"
     hub_resource_group        = "${local.abbreviations.resource_group}-hub-${local.name_suffix}"
     hub_dns_resource_group    = "${local.abbreviations.resource_group}-hub-dns-${local.name_suffix}"
+
+    # 10-management creates these for the Azure Monitor Agent. 30-governance
+    # passes them to the VM monitoring policies, and workloads attach the identity.
+    vm_data_collection_rule = "${local.abbreviations.data_collection_rule}-vm-${local.name_suffix}"
+    ama_managed_identity    = "${local.abbreviations.managed_identity}-ama-${local.name_suffix}"
   }
 }

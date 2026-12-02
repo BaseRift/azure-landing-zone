@@ -9,13 +9,15 @@ It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/a
 | Resource | Count | Why |
 |---|---|---|
 | Management groups | 11 | The hierarchy in [Management groups](../../docs/management-groups.md). |
-| Policy assignments | 28 | The guardrails in [Policies](../../docs/policies.md). |
+| Policy assignments | 32 | The guardrails in [Policies](../../docs/policies.md). |
 | Policy definitions and initiatives | About 190 | The ALZ custom definitions, deployed at `alz`. A definition does nothing until something assigns it. |
 | Custom role definitions | 5 | The ALZ custom roles, deployed at `alz`. |
-| Role assignments | About 35 | Give the policy assignments' managed identities the permissions to deploy and modify resources. |
+| Role assignments | About 45 | Give the policy assignments' managed identities the permissions to deploy and modify resources. Four of them, `ama_identity_operator`, are this layer's own: they let the VM monitoring policies attach the Azure Monitor Agent identity. See [ADR 0014](../../docs/adr/0014-vm-monitoring-through-policy.md). |
 | Subscription placement | 2, plus one for each landing zone | Moves the management subscription into `alz-management`, the connectivity subscription into `alz-connectivity`, and each entry in `landing_zone_subscriptions` into its group. See [ADR 0008](../../docs/adr/0008-landing-zones-before-vending.md). |
 
-Everything in this layer is free. Management groups, policy definitions, and policy assignments have no cost. The policies that would turn on paid services are removed or disabled.
+Management groups, policy definitions, and policy assignments have no cost. The policies that would turn on paid services are removed or disabled.
+
+The one cost this layer causes is indirect. With `enable_vm_monitoring` on, the default, every VM in a landing zone or platform subscription sends logs to the workspace, and you pay for that ingestion. See the cost section in the [`10-management` README](../10-management/README.md#cost).
 
 Management groups and policy assignments don't support tags, so the tagging rule for other layers doesn't apply here.
 
@@ -48,8 +50,9 @@ Some policies point at resources that earlier layers create, and `avm-ptn-alz` c
 |---|---|---|
 | `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224` | The Log Analytics workspace | `10-management` |
 | `Deploy-Private-DNS-Zones` | The private DNS zones | `20-connectivity` |
+| `Deploy-VM-Monitoring` and `Deploy-VMSS-Monitoring` | The VM data collection rule and the Azure Monitor Agent identity | `10-management` |
 
-So `main.tf` looks up the workspace and the DNS zones' resource group with data sources. If either layer isn't deployed, `terraform plan` fails early with `Resource not found`, before anything changes. See [ADR 0004](../../docs/adr/0004-governance-last.md).
+So `main.tf` looks up these resources with data sources. If either layer isn't deployed, `terraform plan` fails early with `Resource not found`, before anything changes. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
 The `alz` provider also needs every value to be known at plan time. A data source fits, because Terraform reads it during the plan.
 
@@ -181,9 +184,12 @@ The script is safe to run again. See [Resources that already exist](../../docs/p
 
 | Name | Type |
 | ---- | ---- |
+| [azapi_resource.ama_identity_operator](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) | resource |
 | [azapi_client_config.current](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/client_config) | data source |
+| [azapi_resource.ama_identity](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 | [azapi_resource.log_analytics_workspace](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 | [azapi_resource.private_dns_resource_group](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
+| [azapi_resource.vm_data_collection_rule](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 
 ## Inputs
 
@@ -195,6 +201,7 @@ The script is safe to run again. See [Resources that already exist](../../docs/p
 | tenant\_id | ID of the Microsoft Entra tenant to build the management group hierarchy in. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | allowed\_locations | Azure regions where resources can be created. The built-in Allowed locations policy already exempts the global location. | `list(string)` | ```[ "polandcentral" ]``` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
+| enable\_vm\_monitoring | Assign Deploy-VM-Monitoring and Deploy-VMSS-Monitoring to alz-landingzones and alz-platform, so every VM sends performance data, Windows events, and Linux syslog to the central workspace. On by default, because a landing zone without VM logs can't support operations or security investigations. The agent, rule, and identity are free, but each VM adds Log Analytics ingestion cost. Needs the data collection rule and identity from 10-management. See docs/adr/0014. | `bool` | `true` | no |
 | environment | Environment component of the platform resource names that policies refer to. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of the platform resource names that policies refer to. | `string` | `"001"` | no |
 | landing\_zone\_subscriptions | Landing zone subscriptions to place, keyed by a short, stable name such as corp-example. management\_group is corp, online, or sandbox. Place a subscription here before you deploy anything into it, so its policies apply from the start. | ```map(object({ subscription_id = string management_group = string }))``` | `{}` | no |

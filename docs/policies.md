@@ -11,19 +11,19 @@ For the groups themselves, see [Management groups](management-groups.md).
 | Group | Assignments | Full ALZ |
 |---|---|---|
 | `alz` | 9 (8 + 1 custom) | 17 |
-| `alz-platform` | 2 | 40 |
+| `alz-platform` | 4 | 40 |
 | `alz-management` | 0 | 0 |
 | `alz-connectivity` | 0 | 1 |
 | `alz-identity` | 3 | 4 |
 | `alz-security` | 0 | 0 |
-| `alz-landingzones` | 7 | 53 |
+| `alz-landingzones` | 9 | 53 |
 | `alz-corp` | 5 | 5 |
 | `alz-online` | 0 | 0 |
 | `alz-sandbox` | 1 | 1 |
 | `alz-decommissioned` | 1 | 1 |
-| **Total** | **28** | **122** |
+| **Total** | **32** | **122** |
 
-A subscription inherits the assignments of its group and every group above it. The management and connectivity subscriptions sit in child groups of `alz-platform`, so each gets the `alz` and `alz-platform` assignments: 11 in total.
+A subscription inherits the assignments of its group and every group above it. The management and connectivity subscriptions sit in child groups of `alz-platform`, so each gets the `alz` and `alz-platform` assignments: 13 in total.
 
 ## Selection rules
 
@@ -56,6 +56,8 @@ The selection is this project's own recommendation, not official guidance. Micro
 |---|---|
 | `Enforce-GR-KeyVault` | Applies Key Vault guardrails, such as soft delete and purge protection. |
 | `Enforce-Subnet-Private` | Audits subnets that allow default outbound internet access. |
+| `Deploy-VM-Monitoring` | Installs the Azure Monitor Agent on VMs and links the `10-management` data collection rule. Behind `enable_vm_monitoring`. See [VM monitoring](#virtual-machine-monitoring). |
+| `Deploy-VMSS-Monitoring` | The same for virtual machine scale sets. |
 
 ### `alz-management`
 
@@ -90,6 +92,8 @@ No assignments, like full ALZ. The group is empty until a customer adds a securi
 | `Enforce-TLS-SSL-Q225` | Enforces TLS 1.2 or later across services. |
 | `Enforce-GR-KeyVault` | Applies the same Key Vault guardrails as `alz-platform`. |
 | `Deploy-SQL-TDE` | Turns on Transparent Data Encryption for SQL databases. It's free. |
+| `Deploy-VM-Monitoring` | Installs the Azure Monitor Agent on VMs and links the `10-management` data collection rule. Behind `enable_vm_monitoring`. See [VM monitoring](#virtual-machine-monitoring). |
+| `Deploy-VMSS-Monitoring` | The same for virtual machine scale sets. |
 
 ### `alz-corp`
 
@@ -126,6 +130,17 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 > [!CAUTION]
 > After each library upgrade, check the initiative for new `enableAscFor*` parameters whose default is `DeployIfNotExists`, and set each one to `Disabled` in `main.tf`. Otherwise, the next remediation run turns that plan on.
 
+### Virtual machine monitoring
+
+`Deploy-VM-Monitoring` and `Deploy-VMSS-Monitoring` attach the `id-ama-prod-plc-001` identity to each VM, install the Azure Monitor Agent, and link the `dcr-vm-prod-plc-001` data collection rule. The rule sends performance counters, Windows warnings and errors, Security audit failures, and Linux syslog to the central workspace. See [ADR 0014](adr/0014-vm-monitoring-through-policy.md).
+
+`platform/30-governance/main.tf` changes two library defaults:
+
+- `enableProcessesAndDependencies` is `false`. The library sets `true`, which adds the Dependency Agent and its map data to every VM's ingestion.
+- Each assignment's identity gets **Managed Identity Operator** on the agent identity. The policy needs it to attach the identity, and `avm-ptn-alz` can't grant it, because the identity sits outside the assignment's scope.
+
+A workload that creates VMs in Terraform must attach the identity itself. Otherwise, the next apply removes it. See `workloads/corp-example-vm/main.tf`.
+
 ## Dropped assignments, and when to add them back
 
 | Dropped | Why | Add it back when |
@@ -133,7 +148,8 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 | `Enable-DDoS-VNET` | Attaches an Azure DDoS Network Protection plan to every virtual network, at about USD 3,000 a month. See [DDoS Protection pricing](https://azure.microsoft.com/pricing/details/ddos-protection/). | A customer needs DDoS Network Protection. Put it behind a feature flag. |
 | `Deploy-MDEndpoints`, `Deploy-MDEndpointsAMA`, `Deploy-MDFC-OssDb`, `Deploy-MDFC-SqlAtp` | Turn on paid Defender plans. | A customer buys Defender for Cloud plans. |
 | `Deploy-VM-Backup` | Creates Recovery Services vaults that you pay for. | A customer wants automatic VM backup. |
-| VM monitoring and change tracking policies | Need the Azure Monitor Agent, data collection rules, and a managed identity. | After `10-management` adds data collection rules. |
+| `Deploy-VM-ChangeTrack`, `Deploy-VMSS-ChangeTrack`, `Deploy-vmArc-ChangeTrack` | Need their own data collection rule, and change tracking data adds ingestion cost. | A customer wants a record of software and configuration changes on VMs. |
+| `Deploy-vmHybr-Monitoring` | Covers Azure Arc machines, which this project doesn't have. | A customer connects on-premises servers through Azure Arc. |
 | `Deploy-SvcHealth-BuiltIn` | Needs an action group. | After `10-management` adds an action group. |
 | `Deploy-ASC-Monitoring` | The v1 benchmark. This project keeps only v2 to avoid duplicate findings. | Not planned. |
 | `Audit-ZoneResiliency`, `Audit-TrustedLaunch` | Add noise for a small, single-region setup. | A customer needs zone resilience or Trusted Launch. |
@@ -147,6 +163,8 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 Three `alz` assignments need the Log Analytics workspace that `10-management` creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`.
 
 The workspace must exist before `30-governance` runs. The workspace ID is a policy parameter, and some of the policy identities' role assignments are created on the workspace itself. Azure can't create a role assignment on a resource that doesn't exist. `30-governance` looks the workspace up by name, so its plan fails early with `Resource not found` if `10-management` isn't deployed. See [ADR 0004](adr/0004-governance-last.md).
+
+`Deploy-VM-Monitoring` and `Deploy-VMSS-Monitoring` need the data collection rule and the managed identity that `10-management` creates, for the same reason. `30-governance` looks both up by name.
 
 `Deploy-Private-DNS-Zones` in `alz-corp` needs the private DNS zones from `20-connectivity`, and `avm-ptn-alz` creates role assignments on them. So `20-connectivity` deploys before `30-governance`. See [ADR 0004](adr/0004-governance-last.md).
 

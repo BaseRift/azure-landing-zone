@@ -69,6 +69,6 @@ locals {
 | abbreviations | Resource type part of a CAF name, keyed by resource type, for example, `abbreviations.virtual_network` is `vnet`. Most values come from CAF. The rest are this project's choice, for types CAF doesn't list. |
 | name\_suffix | The `<env>-<region>-<instance>` part of a CAF name, for example, `prod-plc-001`. Put the type and workload in front of it. |
 | name\_suffix\_without\_instance | The `<env>-<region>` part of a CAF name, for example, `prod-plc`. Use it in name templates where a module adds the instance itself, such as `${sequence}`. |
-| platform\_names | Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `hub_resource_group`, and `hub_dns_resource_group`. |
+| platform\_names | Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `hub_resource_group`, `hub_dns_resource_group`, `vm_data_collection_rule`, and `ama_managed_identity`. |
 | region\_code | Three-letter code for the region, for example, `plc`. |
 <!-- END_TF_DOCS -->

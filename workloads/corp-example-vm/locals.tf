@@ -16,6 +16,10 @@ locals {
   spoke_virtual_network_name = "${local.abbr.virtual_network}-${var.landing_zone}-${local.name_suffix}"
   spoke_app_subnet_name      = "${local.abbr.subnet}-${var.landing_zone}-app-${local.name_suffix}"
 
+  # 10-management creates it. See docs/adr/0014.
+  ama_managed_identity_name      = module.naming.platform_names.ama_managed_identity
+  management_resource_group_name = module.naming.platform_names.management_resource_group
+
   tags = merge(var.tags, {
     managed_by = "terraform"
     layer      = "workloads/${var.workload}"

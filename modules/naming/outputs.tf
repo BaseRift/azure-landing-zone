@@ -19,6 +19,6 @@ output "abbreviations" {
 }
 
 output "platform_names" {
-  description = "Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `hub_resource_group`, and `hub_dns_resource_group`."
+  description = "Names of platform resources that other layers look up by name: `management_resource_group`, `log_analytics_workspace`, `hub_resource_group`, `hub_dns_resource_group`, `vm_data_collection_rule`, and `ama_managed_identity`."
   value       = local.platform_names
 }
