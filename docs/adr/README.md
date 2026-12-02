@@ -18,10 +18,11 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0010 | [Internet egress through Azure Firewall Basic in the hub](0010-egress-through-hub-firewall.md): Basic by default, and each spoke opts in to route its internet traffic through it. | Accepted |
 | 0011 | [Point-to-site access with Microsoft Entra ID sign-in](0011-point-to-site-vpn-with-entra-id.md): OpenVPN with Entra ID sign-in, behind its own flag, with no certificates to manage. | Accepted |
 | 0012 | [One module for every spoke's hub integration](0012-spoke-module.md): `modules/subscription-vending` owns peering, DNS, egress routes, and cost flags, so a landing zone is one module call. | Accepted |
-| 0013 | [A static documentation site, built from the repository's Markdown](0013-documentation-site.md): plain HTML, CSS, and SVG, rendered by Pandoc and hosted on Azure Static Web Apps Free. | Accepted |
+| 0013 | [A static documentation site, built from the repository's Markdown](0013-documentation-site.md): plain HTML, CSS, and SVG, rendered by Pandoc and hosted on Azure Static Web Apps Free. | Superseded by 0017 |
 | 0014 | [Virtual machine monitoring through policy](0014-vm-monitoring-through-policy.md): `Deploy-VM-Monitoring` installs the Azure Monitor Agent and links one data collection rule from `10-management` to every VM. | Accepted |
 | 0015 | [Use azapi for hand-written code](0015-azapi-primary-provider.md): one `azapi` provider reaches every subscription, so layers and modules need no aliased providers. `azurerm` appears only where an AVM module needs it, and in `bootstrap`. | Accepted |
 | 0016 | [Diagnostics for App Service through two built-in policies](0016-app-service-diagnostics-through-policy.md): `Deploy-Diag-AppService` and `Deploy-Diag-FunctionApp` at `alz` cover `microsoft.web/sites`, which `Deploy-Diag-LogsCat` misses. | Accepted |
+| 0017 | [Build the documentation site here, and host it outside the landing zone](0017-documentation-site-outside-the-landing-zone.md): the build from ADR 0013 stays, and no layer deploys the site. | Accepted |
 
 ## How to write an ADR
 

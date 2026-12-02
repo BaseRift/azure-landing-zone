@@ -57,6 +57,9 @@ We define our own three-letter codes, because CAF doesn't provide them. The shar
 
 East US 2 is the one four-letter code: `eus` would clash with East US, and the documentation site needs East US 2. See [ADR 0013](0013-documentation-site.md).
 
+> [!NOTE]
+> `modules/naming` no longer has `eus2`, because no layer deploys outside Europe. See [ADR 0017](0017-documentation-site-outside-the-landing-zone.md).
+
 ### Exceptions
 
 - **Storage account** names can have only 3 to 24 lowercase letters and numbers, and must be globally unique. Drop the hyphens and the instance, and add a random four-character suffix: `sttfstateprodplc` plus, for example, `x7k2`.

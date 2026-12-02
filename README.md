@@ -4,6 +4,63 @@ BaseRift is a right-sized Azure landing zone built with Terraform. It follows Mi
 
 It's built for small businesses and designed to grow with them into medium-sized ones. The defaults fit a small company, and feature flags let you turn on more as you grow, such as Azure Firewall, VPN gateways, or more policies.
 
+> [!NOTE]
+> **Status:** work in progress. Every layer passes `terraform validate`, TFLint, and its tests. There's no pipeline yet, state is local, and the whole platform hasn't been deployed end to end yet. See the [roadmap](docs/roadmap.md) and the [known gaps](docs/security-baseline.md#known-gaps).
+
+## At a glance
+
+- **Cost:** about USD 19 a month for the platform with its defaults, plus log ingestion and DNS queries. Azure Firewall, VPN, Bastion, and DNS Private Resolver are each behind a flag that's off by default. See [What it costs](#what-it-costs).
+- **Governance:** 11 management groups and 34 ALZ policy assignments, trimmed from 122 in full ALZ. See [Policies](docs/policies.md).
+- **Decisions:** every significant choice has an [architecture decision record](docs/adr/README.md).
+
+```mermaid
+flowchart LR
+  subgraph gov["30-governance: management groups and policy"]
+    direction TB
+    alz["alz"] --> plat["alz-platform"] & lzs["alz-landingzones"]
+    lzs --> corp["alz-corp"]
+  end
+  subgraph mgmt["10-management"]
+    law["Log Analytics workspace"]
+  end
+  subgraph conn["20-connectivity"]
+    hub["Hub virtual network"] --- dns["Private DNS zones"]
+    hub -. optional .- fw["Azure Firewall"]
+  end
+  subgraph lz["landing-zones/corp-example"]
+    spoke["Spoke virtual network"] --- wl["workloads/corp-example-vm"]
+  end
+  spoke <-->|peering| hub
+  gov -. "policy sends logs" .-> law
+  gov -. "policy registers private endpoints" .-> dns
+```
+
+### What it costs
+
+Rough monthly list prices in USD, in Poland Central. Each layer's `README.md` has the details.
+
+| Component | Flag | Default | Monthly cost |
+|---|---|---|---|
+| Private DNS zones, about 90 | `enable_private_dns_zones` | On | USD 19, plus queries |
+| Log Analytics workspace | None | On | Pay per GB ingested |
+| VM monitoring | `enable_vm_monitoring` | On | USD 0, plus ingestion for each VM |
+| Azure Firewall Basic | `enable_firewall` | Off | USD 288, plus data and two public IPs |
+| VPN gateway, VpnGw1AZ | `enable_vpn_gateway` | Off | USD 157, with its public IP |
+| Azure Bastion Basic | `enable_bastion` | Off | USD 139, plus a public IP |
+| DNS Private Resolver | `enable_private_dns_resolver` | Off | USD 180 |
+| DDoS Network Protection | `enable_ddos_protection` | Off | About USD 3,000 |
+
+### What you need
+
+- A Microsoft Entra ID tenant, and permission to create management groups, policy assignments, and role assignments under the tenant root group. Owner on the tenant root group covers all three. See [`30-governance`](platform/30-governance/README.md).
+- At least three subscriptions: management, connectivity, and one for each landing zone. See [Subscriptions](docs/subscriptions.md).
+- Owner on each subscription, for the person or pipeline that deploys.
+- Terraform 1.9 or later and the Azure CLI. See [Get started](#get-started).
+
+### How this was built
+
+The rules in [`CLAUDE.md`](CLAUDE.md) shape every change: exact version pins, a price check before each resource, and an ADR for each significant choice. Every change ships through a pull request, with its checks in `scripts/ship.ps1`.
+
 ## About landing zones
 
 A landing zone is the prepared environment that workloads "land" in. It sets up the things every workload needs, once, in a consistent way:
@@ -24,7 +81,7 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 | Layer | Purpose |
 |---|---|
 | [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. |
-| [`platform/10-management`](platform/10-management/) | Log Analytics workspace. Data collection rules come later. |
+| [`platform/10-management`](platform/10-management/) | Log Analytics workspace, and the data collection rule and identity that VM monitoring uses. |
 | [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. |
 | [`platform/30-governance`](platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. |
 | [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub, built with [`modules/subscription-vending`](modules/subscription-vending/). Needs `30-governance` to place its subscription first. |
@@ -104,6 +161,7 @@ Both scripts leave `bootstrap/` alone unless you add `-IncludeBootstrap`. Resour
 - [Platform areas](docs/platform-areas.md), [Management groups](docs/management-groups.md), [Subscriptions](docs/subscriptions.md), and [Policies](docs/policies.md): how the landing zone is organized.
 - [Terraform commands](docs/terraform-commands.md): a quick reference for running one layer from your machine.
 - [Roadmap](docs/roadmap.md): what's done, and what comes next.
+- [Security baseline and known gaps](docs/security-baseline.md): what BaseRift secures, and what it leaves out.
 
 ## Contribute
 
@@ -119,7 +177,7 @@ Besides Terraform and the Azure CLI, you need these tools. On Windows, install e
 | terraform-docs | Generates the inputs and outputs tables in each README. | `Terraform-docs.Terraform-docs` |
 | Vale | Checks the writing style of docs and comments. | `errata-ai.Vale` |
 | Pandoc | Builds the [documentation site](site/README.md). | `JohnMacFarlane.Pandoc` |
-| Node.js | Previews and deploys the documentation site. | `OpenJS.NodeJS.LTS` |
+| Node.js | Previews the documentation site. | `OpenJS.NodeJS.LTS` |
 
 Then download the linter plugins and styles, once per clone:
 

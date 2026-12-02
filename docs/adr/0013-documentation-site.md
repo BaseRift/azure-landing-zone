@@ -1,6 +1,6 @@
 # 0013: A static documentation site, built from the repository's Markdown
 
-- **Status:** Accepted
+- **Status:** Superseded by [0017](0017-documentation-site-outside-the-landing-zone.md)
 - **Date:** 2026-12-01
 
 ## Context

@@ -10,7 +10,7 @@ It's built for small businesses and designed to grow with them into medium-sized
 
 It's a template that small and medium-sized companies can clone and tailor. Code quality, documentation, and clear design decisions matter as much as working infrastructure.
 
-## How to work with the user
+## How to work in this repository
 
 Leave the reasoning behind every change, in the conversation and in the docs:
 
@@ -103,7 +103,7 @@ Don't run plain `vale .`. Vale doesn't read `.gitignore`, so it also lints the m
 
 Each directory in `platform/` is a root module that you deploy as a layer with its own state file. Deploy layers in numeric order:
 
-1. `10-management`: Log Analytics workspace. Data collection rules come later, with VM monitoring.
+1. `10-management`: Log Analytics workspace, and the data collection rule and Azure Monitor Agent identity for VM monitoring.
 2. `20-connectivity`: Hub virtual network, private DNS zones, and an optional firewall.
 3. `30-governance`: Management groups and policy. It needs the workspace from `10-management` and the private DNS zones from `20-connectivity`, because some policy role assignments are created on them. See `docs/adr/0004-governance-last.md`.
 
@@ -171,6 +171,7 @@ Connectivity starts as hub-and-spoke in a single region.
 
 - Build names with the CAF pattern `<type>-<workload>-<env>-<region>-<instance>`, for example, `rg-bootstrap-prod-plc-001` and `vnet-hub-prod-plc-001`. Use CAF abbreviations for the type, `prod`, `dev`, or `test` for the environment, and the region codes in `docs/adr/0001-naming-convention.md` (Poland Central is `plc`). Storage accounts and management groups are exceptions, also described in ADR 0001.
 - Build names in `locals`, never inline.
+- When code relies on a policy to finish a resource, such as a diagnostic setting or a private DNS record, add a comment that names the assignment. `docs/policies.md` lists what each one adds.
 - Tag every resource with `managed_by = "terraform"`, `layer`, `owner`, and the user's tags.
 - Give every variable a `description` and a `type`. Add a `validation` block when only some values are valid.
 - Don't hardcode subscription IDs, tenant IDs, or resource IDs. Use variables or data sources instead.

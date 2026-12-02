@@ -25,6 +25,24 @@ For the groups themselves, see [Management groups](management-groups.md).
 
 A subscription inherits the assignments of its group and every group above it. The management and connectivity subscriptions sit in child groups of `alz-platform`, so each gets the `alz` and `alz-platform` assignments: 15 in total.
 
+## What policy adds to your resources
+
+Some assignments change a resource after Terraform creates it, so the workload's code doesn't show the result. When you read a layer and wonder where a diagnostic setting or a DNS record comes from, look here first.
+
+| When you create | Assignment | What it adds | Scope |
+|---|---|---|---|
+| A subscription | `Deploy-AzActivity-Log` | A diagnostic setting that sends the Activity log to the central workspace | `alz` |
+| A subscription | `Deploy-MDFC-Config-H224` | The Defender for Cloud security contact and the export to the workspace, with every paid plan off | `alz` |
+| A resource with logs, such as a key vault or a firewall | `Deploy-Diag-LogsCat` | A diagnostic setting named `setByPolicy-LogAnalytics` | `alz` |
+| An App Service app or a Function App | `Deploy-Diag-AppService`, `Deploy-Diag-FunctionApp` | The same diagnostic setting. See [ADR 0016](adr/0016-app-service-diagnostics-through-policy.md). | `alz` |
+| A VM or a scale set | `Deploy-VM-Monitoring`, `Deploy-VMSS-Monitoring` | The Azure Monitor Agent, the `10-management` identity, and a link to the data collection rule. Behind `enable_vm_monitoring`. | `alz-platform`, `alz-landingzones` |
+| An Azure SQL database | `Deploy-SQL-TDE` | Transparent Data Encryption | `alz-landingzones` |
+| A private endpoint | `Deploy-Private-DNS-Zones` | A DNS zone group that registers the endpoint in the hub's private DNS zone | `alz-corp` |
+
+Each of these uses the `DeployIfNotExists` effect. It acts about 10 minutes after Azure creates the resource, and `terraform plan` doesn't show what it adds. Resources that existed before the assignment need [remediation](../platform/30-governance/README.md#run-remediation-after-apply).
+
+When Terraform code relies on one of these, add a comment that names the assignment, so the reader knows where the missing piece comes from.
+
 ## Selection rules
 
 - **Keep** guardrails that stop common, costly mistakes, such as public IP addresses on VMs, open RDP or SSH ports, or HTTP access to storage accounts.

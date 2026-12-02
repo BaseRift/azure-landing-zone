@@ -22,7 +22,7 @@ Deploy the layers in numeric order. A layer can depend on earlier layers, never 
 
 | Layer | Builds | Depends on |
 |---|---|---|
-| [`10-management`](10-management/) | Log Analytics workspace. Data collection rules come later, with VM monitoring. | Nothing |
+| [`10-management`](10-management/) | Log Analytics workspace, and the data collection rule and identity that VM monitoring uses | Nothing |
 | [`20-connectivity`](20-connectivity/) | Hub virtual network, private DNS zones, and optional firewall, Bastion, and gateways | Nothing |
 | [`30-governance`](30-governance/) | Management groups, policy assignments, and the platform subscription placements | `10-management` and `20-connectivity`: some policy role assignments are created on the workspace and on the private DNS zones |
 
