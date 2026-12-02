@@ -11,6 +11,10 @@ name: root_lite
 base_archetype: root
 policy_assignments_to_add:
   - Allowed-Locations
+  # Deploy-Diag-LogsCat's initiative has no member for microsoft.web/sites.
+  # These built-in policies fill the gap. See docs/adr/0016.
+  - Deploy-Diag-AppService
+  - Deploy-Diag-FunctionApp
 policy_assignments_to_remove:
   - Audit-TrustedLaunch
   - Audit-ZoneResiliency

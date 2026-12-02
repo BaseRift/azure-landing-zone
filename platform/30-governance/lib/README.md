@@ -40,15 +40,18 @@ An archetype is a named bundle of policy assignments. Each management group gets
 | Style | File pattern | Used for | How it works |
 |---|---|---|---|
 | Definition | `*_lite.alz_archetype_definition.yaml` | The ten child groups | An allow-list: it names every assignment to keep. A library upgrade can't add assignments without a code change. |
-| Override | `root_lite.alz_archetype_override.yaml` | The `alz` root group | A change list: it starts from Microsoft's `root` archetype, removes nine assignments, and adds one. Microsoft's `root` archetype also deploys the policy definitions that the other groups need. |
+| Override | `root_lite.alz_archetype_override.yaml` | The `alz` root group | A change list: it starts from Microsoft's `root` archetype, removes nine assignments, and adds three. Microsoft's `root` archetype also deploys the policy definitions that the other groups need. |
 
 [ADR 0003](../../../docs/adr/0003-trimmed-alz-library.md) explains why.
 
 ### Policy assignments
 
-Each name in an archetype points to a policy assignment file. Most of them come from Microsoft's library. This folder has one custom assignment, `Allowed-Locations.alz_policy_assignment.json`, because Microsoft's library doesn't restrict regions.
+Each name in an archetype points to a policy assignment file. Most of them come from Microsoft's library. This folder has three custom assignments of built-in policies:
 
-The list of regions in that file is a placeholder. `main.tf` sets the real list from the `allowed_locations` variable.
+- `Allowed-Locations.alz_policy_assignment.json`, because Microsoft's library doesn't restrict regions.
+- `Deploy-Diag-AppService.alz_policy_assignment.json` and `Deploy-Diag-FunctionApp.alz_policy_assignment.json`, because `Deploy-Diag-LogsCat` doesn't cover App Service apps or Function Apps. See [ADR 0016](../../../docs/adr/0016-app-service-diagnostics-through-policy.md).
+
+The values in these files are placeholders. `main.tf` sets the real list of regions from the `allowed_locations` variable, and the real workspace ID from its workspace lookup.
 
 ## Common changes
 

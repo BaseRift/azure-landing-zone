@@ -118,7 +118,7 @@ Moving a subscription between groups is quick, and its inherited policies change
 | Full ALZ | This project | Why |
 |---|---|---|
 | A `local` group under `landingzones`, for Azure Local disconnected operations | No `local` group | Few small companies run Azure Local disconnected operations. |
-| 122 policy assignments in the groups this project uses | 32 hand-picked assignments | Fewer assignments are easier to understand, test, and explain to a customer. |
+| 122 policy assignments in the groups this project uses | 34 hand-picked assignments | Fewer assignments are easier to understand, test, and explain to a customer. |
 
 The platform groups match full ALZ. Leaving out `local` is this project's own choice, not official guidance. You can add it later if a customer needs it.
 

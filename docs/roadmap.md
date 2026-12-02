@@ -9,7 +9,11 @@ This page lists what comes next and what's done. Each item gets checked off when
 - [ ] Role model: assign Azure roles to Microsoft Entra groups at management group scope, not to individual users. For example, platform owners on `alz-platform`, network operators on `alz-connectivity`, and readers on `alz`. Decide whether Terraform creates the groups or only references them, and cover break-glass accounts and Privileged Identity Management. Record the design in an ADR.
 - [ ] Budgets for each landing zone: turn on the `budget_enabled` feature of `avm-ptn-alz-sub-vending` in `modules/subscription-vending`, behind an `enable_budget` flag that defaults to `false`, with an amount and alert recipients as inputs. Check the cost of budgets and their alerts before you add them.
 
+- [ ] Application Gateway in front of the test web app in `workloads/corp-example-vm` (`enable_web_app`). Decide whether ingress is shared in the hub or deployed in each landing zone, check the price of Standard_v2 and WAF_v2 first, and put the gateway behind a flag. Record the design in an ADR. Then remove the test web app, or replace it with a real back end.
+
 ## Later
+
+- [ ] A Function App workload in its own `workloads/` folder, with a private endpoint, as the PaaS example for corp landing zones. It replaces the test web app in `workloads/corp-example-vm`. Check the plan's price first. `Deploy-Diag-FunctionApp` in `30-governance` already covers its logs.
 
 - [ ] VM change tracking: `Deploy-VM-ChangeTrack` and `Deploy-VMSS-ChangeTrack`, with their own data collection rule in `10-management`. Check the ingestion cost first.
 - [ ] GitHub Actions pipeline: plan on each pull request, apply with approval, and sign in with OIDC through the `bootstrap` identities. First, check that the repository's GitHub plan supports required reviewers on the `prod` environment. If it doesn't, limit `prod` to the `main` branch, or start apply jobs only by hand.

@@ -28,3 +28,6 @@ After each apply that adds a resource with logs, check that the policy added its
 - A Terraform plan doesn't show the settings, and Terraform state doesn't track them. A missing setting shows up as noncompliance, not as a plan change.
 - Logging depends on the assignment staying enforced. If someone sets `Deploy-Diag-LogsCat` to `DoNotEnforce`, new resources stop sending logs, and Terraform doesn't notice. Treat changes to that assignment in `30-governance` as high risk in review.
 - The policy only covers types in the initiative, with the `allLogs` category group. If a resource needs specific categories, such as Azure Firewall structured logs in resource-specific tables, add that setting in Terraform and record why in the layer's README.
+
+> [!NOTE]
+> The initiative doesn't cover App Service apps or Function Apps. [ADR 0016](0016-app-service-diagnostics-through-policy.md) adds two assignments for them.

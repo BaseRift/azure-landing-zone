@@ -11,7 +11,7 @@ Governance builds the management group hierarchy that every subscription sits in
 
 | Policy | Needs | Created by |
 |---|---|---|
-| `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224` | The Log Analytics workspace | Management |
+| `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, `Deploy-Diag-AppService`, `Deploy-Diag-FunctionApp`, and `Deploy-MDFC-Config-H224` | The Log Analytics workspace | Management |
 | `Deploy-Private-DNS-Zones` | The private DNS zones | Connectivity |
 
 Azure can't create a role assignment on a resource that doesn't exist. Building the IDs from names isn't enough: a governance apply before those resources exist fails partway through.

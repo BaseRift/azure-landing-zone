@@ -23,6 +23,10 @@ owner                      = "app-team"
 # tags                   = {}
 # enable_telemetry       = false
 
+# Test web app with a private endpoint, about USD 20 a month. See README.md.
+# enable_web_app   = false
+# web_app_sku_name = "B1"
+
 # Microsoft Entra users or groups that sign in as VM administrators.
 # Use member accounts or groups, not guest (#EXT#) accounts.
 # vm_admin_login_principals = {

@@ -2,7 +2,7 @@
 
 This page lists the Azure Policy assignments on each management group, and explains how policies work. Use it as a quick reference when someone asks why a request was denied, or why a resource shows as noncompliant.
 
-`platform/30-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except one custom assignment of a built-in policy.
+`platform/30-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except three custom assignments of built-in policies.
 
 For the groups themselves, see [Management groups](management-groups.md).
 
@@ -10,7 +10,7 @@ For the groups themselves, see [Management groups](management-groups.md).
 
 | Group | Assignments | Full ALZ |
 |---|---|---|
-| `alz` | 9 (8 + 1 custom) | 17 |
+| `alz` | 11 (8 + 3 custom) | 17 |
 | `alz-platform` | 4 | 40 |
 | `alz-management` | 0 | 0 |
 | `alz-connectivity` | 0 | 1 |
@@ -21,9 +21,9 @@ For the groups themselves, see [Management groups](management-groups.md).
 | `alz-online` | 0 | 0 |
 | `alz-sandbox` | 1 | 1 |
 | `alz-decommissioned` | 1 | 1 |
-| **Total** | **32** | **122** |
+| **Total** | **34** | **122** |
 
-A subscription inherits the assignments of its group and every group above it. The management and connectivity subscriptions sit in child groups of `alz-platform`, so each gets the `alz` and `alz-platform` assignments: 13 in total.
+A subscription inherits the assignments of its group and every group above it. The management and connectivity subscriptions sit in child groups of `alz-platform`, so each gets the `alz` and `alz-platform` assignments: 15 in total.
 
 ## Selection rules
 
@@ -48,6 +48,8 @@ The selection is this project's own recommendation, not official guidance. Micro
 | `Deploy-MDFC-Config-H224` | Configures Microsoft Defender for Cloud: the security contact and the export to Log Analytics. Every paid Defender plan is set to `Disabled`. See [Paid Defender plans](#paid-defender-plans). |
 | `Audit-UnusedResources` | Flags unattached disks, unused public IP addresses, and empty App Service plans. |
 | `Audit-ResourceRGLocation` | Flags resources in a different region from their resource group. |
+| `Deploy-Diag-AppService` (custom) | Assigns the built-in policy that turns on resource logs for App Service apps, and sends them to Log Analytics. `Deploy-Diag-LogsCat` doesn't cover `microsoft.web/sites`. See [ADR 0016](adr/0016-app-service-diagnostics-through-policy.md). |
+| `Deploy-Diag-FunctionApp` (custom) | The same for Function Apps. |
 | Allowed locations (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central. The built-in policy already exempts the `global` location, which some services need. The ALZ library doesn't include a region restriction. |
 
 ### `alz-platform`
@@ -160,7 +162,7 @@ A workload that creates VMs in Terraform must attach the identity itself. Otherw
 
 ## Dependencies on later layers
 
-Three `alz` assignments need the Log Analytics workspace that `10-management` creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224`.
+Five `alz` assignments need the Log Analytics workspace that `10-management` creates: `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, `Deploy-Diag-AppService`, `Deploy-Diag-FunctionApp`, and `Deploy-MDFC-Config-H224`.
 
 The workspace must exist before `30-governance` runs. The workspace ID is a policy parameter, and some of the policy identities' role assignments are created on the workspace itself. Azure can't create a role assignment on a resource that doesn't exist. `30-governance` looks the workspace up by name, so its plan fails early with `Resource not found` if `10-management` isn't deployed. See [ADR 0004](adr/0004-governance-last.md).
 

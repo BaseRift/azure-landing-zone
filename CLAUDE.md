@@ -164,6 +164,7 @@ Connectivity starts as hub-and-spoke in a single region.
 - Prefer AVM resource modules (`Azure/avm-res-*`) and pattern modules (`Azure/avm-ptn-*`).
 - Create a wrapper in `modules/` only when it adds opinions: naming, tags, diagnostics, fixed subnet layouts, or secure defaults. Don't create pass-through wrappers that re-expose every AVM variable.
 - `bootstrap/` intentionally uses plain `azurerm` resources to keep dependencies minimal.
+- Write every other hand-written resource and data source with `azapi`, and build IDs with its provider functions. Add `azurerm` to a layer only when an AVM module needs it. See `docs/adr/0015-azapi-primary-provider.md`.
 - Set `enable_telemetry` explicitly from a variable that defaults to `false`, so no usage data goes to Microsoft without an opt-in.
 
 ### Conventions

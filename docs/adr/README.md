@@ -20,6 +20,8 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0012 | [One module for every spoke's hub integration](0012-spoke-module.md): `modules/subscription-vending` owns peering, DNS, egress routes, and cost flags, so a landing zone is one module call. | Accepted |
 | 0013 | [A static documentation site, built from the repository's Markdown](0013-documentation-site.md): plain HTML, CSS, and SVG, rendered by Pandoc and hosted on Azure Static Web Apps Free. | Accepted |
 | 0014 | [Virtual machine monitoring through policy](0014-vm-monitoring-through-policy.md): `Deploy-VM-Monitoring` installs the Azure Monitor Agent and links one data collection rule from `10-management` to every VM. | Accepted |
+| 0015 | [Use azapi for hand-written code](0015-azapi-primary-provider.md): one `azapi` provider reaches every subscription, so layers and modules need no aliased providers. `azurerm` appears only where an AVM module needs it, and in `bootstrap`. | Accepted |
+| 0016 | [Diagnostics for App Service through two built-in policies](0016-app-service-diagnostics-through-policy.md): `Deploy-Diag-AppService` and `Deploy-Diag-FunctionApp` at `alz` cover `microsoft.web/sites`, which `Deploy-Diag-LogsCat` misses. | Accepted |
 
 ## How to write an ADR
 

@@ -28,7 +28,7 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 | [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. |
 | [`platform/30-governance`](platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. |
 | [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub, built with [`modules/subscription-vending`](modules/subscription-vending/). Needs `30-governance` to place its subscription first. |
-| [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke, and the optional public documentation site on Azure Static Web Apps. Needs `landing-zones/corp-example`. |
+| [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke, and an optional test web app on App Service with a private endpoint. Needs `landing-zones/corp-example`. |
 
 ## Repository layout
 

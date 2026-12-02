@@ -2,10 +2,14 @@
 
 This workload deploys one small Windows Server VM into the app subnet of the [`corp-example`](../../landing-zones/corp-example/) landing zone. It has no public IP and no internet access. It's an example of what a workload team deploys into a corp landing zone.
 
-It wraps two AVM modules:
+It can also deploy a test web app on Azure App Service, reachable only through a private endpoint in the same subnet. The web app is temporary: it's the back end for an Application Gateway, which comes next. See [Test web app](#test-web-app).
+
+It wraps these AVM modules:
 
 - [`Azure/avm-res-resources-resourcegroup`](https://registry.terraform.io/modules/Azure/avm-res-resources-resourcegroup/azurerm/0.5.0) for the resource group.
 - [`Azure/avm-res-compute-virtualmachine`](https://registry.terraform.io/modules/Azure/avm-res-compute-virtualmachine/azurerm/0.22.1) for the VM, its network interface, and its disk. It can also create an automatic shutdown schedule, in regions that offer one.
+- [`Azure/avm-res-web-serverfarm`](https://registry.terraform.io/modules/Azure/avm-res-web-serverfarm/azurerm/2.1.0) for the App Service plan, behind `enable_web_app`.
+- [`Azure/avm-res-web-site`](https://registry.terraform.io/modules/Azure/avm-res-web-site/azurerm/0.25.1) for the web app and its private endpoint, behind `enable_web_app`.
 
 ## What it creates
 
@@ -15,6 +19,9 @@ It wraps two AVM modules:
 | Virtual machine | `vm-corp-example-vm-prod-plc-001` | `Standard_D2als_v6`, Windows Server 2025 Datacenter: Azure Edition, in zone 1, with an NVMe disk controller. The computer name is `corpex-vm-001`, because Windows allows 15 characters. |
 | Network interface | `nic-corp-example-vm-prod-plc-001` | In the app subnet, with a private IP only. |
 | OS disk | `osdisk-corp-example-vm-prod-plc-001` | 32 GiB Standard SSD, from the small-disk image. |
+| App Service plan | `asp-corp-example-web-prod-plc-001` | Linux, B1, one worker. Only with `enable_web_app = true`. |
+| Web app | `app-corp-example-web-prod-plc-001` | Node.js 24 LTS, with no code, so it serves App Service's default page. Public network access is off. Only with `enable_web_app = true`. |
+| Private endpoint | `pep-app-corp-example-web-prod-plc-001` | In the app subnet, with the network interface `nic-pep-app-corp-example-web-prod-plc-001`. Only with `enable_web_app = true`. |
 
 The VM uses these secure defaults:
 
@@ -34,6 +41,9 @@ Prices are pay-as-you-go list prices for Poland Central in USD, from the [Azure 
 | E4 Standard SSD OS disk, 32 GiB | 2.40 |
 | Managed boot diagnostics | 0. The data is "not currently billed." See [Boot diagnostics](https://learn.microsoft.com/azure/virtual-machines/boot-diagnostics). |
 | **Total, running all month** | **140.37** |
+| *With `enable_web_app = true`:* B1 Linux App Service plan, at USD 0.01802 an hour | 13.15 |
+| *With `enable_web_app = true`:* Private endpoint, at USD 0.01 an hour, plus USD 0.01 for each GB in or out | 7.30 |
+| **Total with the web app** | **160.82** |
 
 The VM is billed per hour until you deallocate it. The disk is billed all month. A VM that runs only 10 hours each working day costs about USD 42 for compute. Poland Central has no automatic shutdown, so you deallocate it yourself. See [Stop the machine when you don't need it](#stop-the-machine-when-you-dont-need-it).
 
@@ -69,7 +79,49 @@ az vm get-instance-view -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm
 
 `VM deallocated` means compute billing has stopped.
 
+The App Service plan is billed all month, even when the app is idle. Stopping the web app doesn't stop the bill. To stop paying for it, set `enable_web_app = false` and apply. See [App Service pricing](https://azure.microsoft.com/pricing/details/app-service/linux/) and [Azure Private Link pricing](https://azure.microsoft.com/pricing/details/private-link/).
+
 ## Key concepts
+
+### Test web app
+
+The web app is a stand-in back end for the Application Gateway that comes next. It's off by default, because it adds about USD 20 a month. To deploy it, set `enable_web_app = true`.
+
+- **Private only:** Public network access is off, so the app answers only through its private endpoint. `Deny-Public-Endpoints` on `alz-corp` would reject a public app anyway.
+- **B1 is the cheapest tier with private endpoints:** Free and Shared plans don't support them. See [Using private endpoints for App Service apps](https://learn.microsoft.com/azure/app-service/overview-private-endpoint).
+- **One worker, no zone balancing:** The AVM plan module defaults to three workers with zone balancing, which triples the cost, and B1 doesn't support zone balancing. `main.tf` sets both explicitly.
+- **No shared credentials:** FTP is off, and basic authentication is off for FTP and the SCM (Kudu) site. HTTPS is required, with TLS 1.2 or later.
+- **Name:** The app's name is also its host name, `app-corp-example-web-prod-plc-001.azurewebsites.net`, so its workload part is `corp-example-web`, not the layer's `corp-example-vm`. Host names are global, so if another Azure customer has the name, the apply fails. Change `instance` if that happens.
+
+#### Logs come from policy
+
+This layer has no diagnostic settings. `Deploy-Diag-LogsCat` doesn't cover App Service apps, so `30-governance` assigns `Deploy-Diag-AppService` at `alz`. It adds the setting `setByPolicy-LogAnalytics` about 10 minutes after Azure creates the app, and sends the `allLogs` category group, such as HTTP, console, and audit logs, to the central workspace. The workspace bills ingestion per GB, so a busy app costs more there too. See [ADR 0016](../../docs/adr/0016-app-service-diagnostics-through-policy.md).
+
+To check that the policy added the setting, run:
+
+```bash
+az monitor diagnostic-settings list --resource $(az webapp show -g rg-corp-example-vm-prod-plc-001 -n app-corp-example-web-prod-plc-001 --query id -o tsv) --query "[].name" -o tsv
+```
+
+The command returns `setByPolicy-LogAnalytics`.
+
+#### Name resolution comes from policy
+
+Terraform doesn't create a DNS record for the private endpoint. `Deploy-Private-DNS-Zones` on `alz-corp` adds the endpoint to the hub's `privatelink.azurewebsites.net` zone a few minutes after Azure creates it. So `30-governance` must be deployed, or the name doesn't resolve to the private IP. See [Policies](../../docs/policies.md).
+
+`main.tf` sets `private_endpoints_manage_dns_zone_group = false`, so Terraform doesn't fight the policy over the zone group.
+
+#### Check that it works
+
+From the VM, the name resolves to the endpoint's private IP in the app subnet, and the app returns HTTP 200. Run Command needs no network path to the VM:
+
+```bash
+az vm run-command invoke -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 --command-id RunPowerShellScript --scripts "Resolve-DnsName app-corp-example-web-prod-plc-001.azurewebsites.net | Select-Object Name, IPAddress; (Invoke-WebRequest https://app-corp-example-web-prod-plc-001.azurewebsites.net -UseBasicParsing).StatusCode"
+```
+
+From the internet, the app returns HTTP 403, because public access is off.
+
+To open the page from your own computer, connect the point-to-site VPN. VPN clients can't resolve the private DNS zones without the DNS Private Resolver, so add the endpoint's private IP to your `hosts` file, the same way as for the VM. See [Connect from your own computer](#connect-from-your-own-computer).
 
 ### Internet access, and what it means for Windows
 
@@ -227,6 +279,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 - `landing-zones/corp-example` deployed. This layer looks up the app subnet by name, so `terraform plan` fails until the subnet exists.
 - `10-management` deployed. This layer looks up the Azure Monitor Agent identity by name, in the subscription that `management_subscription_id` names.
 - Contributor on the workload subscription.
+- For the test web app: `30-governance` deployed, so that the policies create the private endpoint's DNS record and the app's diagnostic setting. See [DNS comes from policy](#name-resolution-comes-from-policy).
 - vCPU quota for the VM's family in the region. A new subscription can start with 0 for some families. Check it:
 
   ```bash
@@ -289,9 +342,11 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| app\_service\_plan | Azure/avm-res-web-serverfarm/azurerm | 2.1.0 |
 | naming | ../../modules/naming | n/a |
 | resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
 | virtual\_machine | Azure/avm-res-compute-virtualmachine/azurerm | 0.22.1 |
+| web\_app | Azure/avm-res-web-site/azurerm | 0.25.1 |
 
 ## Resources
 
@@ -315,6 +370,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 | disk\_controller\_type | Disk controller for the VM: NVMe or SCSI. It must match vm\_size. v6 sizes such as Standard\_D2als\_v6 support only NVMe, and B-series v2 sizes support only SCSI. | `string` | `"NVMe"` | no |
 | enable\_auto\_shutdown | Shut down the VM every day at auto\_shutdown\_time, to cut compute cost. Azure doesn't offer the Microsoft.DevTestLab/schedules resource in every region, including Poland Central, so it's off by default. See README.md. | `bool` | `false` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
+| enable\_web\_app | Deploy a test web app: a Linux App Service plan, a web app with public access off, and a private endpoint in the spoke's app subnet. It's the back end for a later Application Gateway. Costs about USD 20 a month at B1. See README.md. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | landing\_zone | The workload value of the landing zone that holds the spoke network. This layer builds the spoke's names from it. | `string` | `"corp-example"` | no |
@@ -322,6 +378,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 | tags | Extra tags to add to every resource. | `map(string)` | `{}` | no |
 | vm\_admin\_login\_principals | Microsoft Entra users or groups that sign in to the VM as administrators, keyed by a short name. Each gets the Virtual Machine Administrator Login role on the resource group. Use member accounts or groups of the VM's tenant: guest (B2B) accounts can't sign in. Prefer groups over individual users. To change a principal, add a new key. | ```map(object({ principal_id = string principal_type = optional(string, "Group") }))``` | `{}` | no |
 | vm\_size | VM size. Standard\_D2als\_v6 has 2 vCPUs and 4 GiB, with no CPU credits. Standard\_B2s\_v2 costs less, but a new subscription can have no quota for it. See README.md. | `string` | `"Standard_D2als_v6"` | no |
+| web\_app\_sku\_name | SKU of the web app's App Service plan. B1 is the cheapest tier that supports private endpoints. Free and Shared don't. | `string` | `"B1"` | no |
 | workload | Workload component of this layer's resource names. | `string` | `"corp-example-vm"` | no |
 | zone | Availability zone for the VM: 1, 2, or 3. The VM and its disk stay in this zone. | `string` | `"1"` | no |
 
@@ -335,4 +392,6 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 | resource\_group\_name | Name of the resource group that holds the VM. |
 | vm\_id | Resource ID of the VM. |
 | vm\_name | Name of the VM resource in Azure. |
+| web\_app\_host\_name | Default host name of the test web app. It resolves to the private endpoint's IP address from the hub and the spokes. Null when enable\_web\_app is false. |
+| web\_app\_name | Name of the test web app, or null when enable\_web\_app is false. |
 <!-- END_TF_DOCS -->

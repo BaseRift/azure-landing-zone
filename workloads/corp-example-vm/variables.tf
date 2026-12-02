@@ -147,6 +147,23 @@ variable "auto_shutdown_timezone" {
   default     = "Central European Standard Time"
 }
 
+variable "enable_web_app" {
+  description = "Deploy a test web app: a Linux App Service plan, a web app with public access off, and a private endpoint in the spoke's app subnet. It's the back end for a later Application Gateway. Costs about USD 20 a month at B1. See README.md."
+  type        = bool
+  default     = false
+}
+
+variable "web_app_sku_name" {
+  description = "SKU of the web app's App Service plan. B1 is the cheapest tier that supports private endpoints. Free and Shared don't."
+  type        = string
+  default     = "B1"
+
+  validation {
+    condition     = contains(["B1", "B2", "B3", "S1", "S2", "S3", "P0v3", "P1v3"], var.web_app_sku_name)
+    error_message = "web_app_sku_name must be a tier that supports private endpoints: B1, B2, B3, S1, S2, S3, P0v3, or P1v3."
+  }
+}
+
 variable "enable_telemetry" {
   description = "Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo."
   type        = bool

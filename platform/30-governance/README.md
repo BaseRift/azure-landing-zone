@@ -9,7 +9,7 @@ It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/a
 | Resource | Count | Why |
 |---|---|---|
 | Management groups | 11 | The hierarchy in [Management groups](../../docs/management-groups.md). |
-| Policy assignments | 32 | The guardrails in [Policies](../../docs/policies.md). |
+| Policy assignments | 34 | The guardrails in [Policies](../../docs/policies.md). |
 | Policy definitions and initiatives | About 190 | The ALZ custom definitions, deployed at `alz`. A definition does nothing until something assigns it. |
 | Custom role definitions | 5 | The ALZ custom roles, deployed at `alz`. |
 | Role assignments | About 45 | Give the policy assignments' managed identities the permissions to deploy and modify resources. Four of them, `ama_identity_operator`, are this layer's own: they let the VM monitoring policies attach the Azure Monitor Agent identity. See [ADR 0014](../../docs/adr/0014-vm-monitoring-through-policy.md). |
@@ -30,9 +30,9 @@ The `alz` provider builds the hierarchy from two libraries, which `providers.tf`
 1. **The official ALZ library**, pinned to release `2026.11.0`. It holds the policy definitions, the assignments, and the standard archetypes.
 2. **The project library in `lib/`**, which holds:
    - `alz-lite.alz_architecture_definition.yaml`: the eleven management groups and the archetype for each.
-   - `root_lite.alz_archetype_override.yaml`: the library's `root` archetype, minus nine assignments, plus `Allowed-Locations`.
+   - `root_lite.alz_archetype_override.yaml`: the library's `root` archetype, minus nine assignments, plus three custom assignments.
    - Ten `*_lite.alz_archetype_definition.yaml` files: allow-lists for the child groups.
-   - `Allowed-Locations.alz_policy_assignment.json`: the only custom assignment.
+   - Three custom assignments of built-in policies: `Allowed-Locations`, and `Deploy-Diag-AppService` and `Deploy-Diag-FunctionApp`, which fill a gap in `Deploy-Diag-LogsCat`.
 
 An **archetype** is a named bundle of policy assignments, definitions, and roles. Each management group gets one or more archetypes.
 
@@ -48,7 +48,7 @@ Some policies point at resources that earlier layers create, and `avm-ptn-alz` c
 
 | Policy | Needs | From |
 |---|---|---|
-| `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, and `Deploy-MDFC-Config-H224` | The Log Analytics workspace | `10-management` |
+| `Deploy-AzActivity-Log`, `Deploy-Diag-LogsCat`, `Deploy-Diag-AppService`, `Deploy-Diag-FunctionApp`, and `Deploy-MDFC-Config-H224` | The Log Analytics workspace | `10-management` |
 | `Deploy-Private-DNS-Zones` | The private DNS zones | `20-connectivity` |
 | `Deploy-VM-Monitoring` and `Deploy-VMSS-Monitoring` | The VM data collection rule and the Azure Monitor Agent identity | `10-management` |
 

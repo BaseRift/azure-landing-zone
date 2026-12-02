@@ -20,6 +20,7 @@ locals {
     # From CAF's abbreviation recommendations:
     # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations
     {
+      app_service_plan        = "asp"
       bastion                 = "bas"
       data_collection_rule    = "dcr"
       dns_private_resolver    = "dnspr"
@@ -32,6 +33,7 @@ locals {
       network_interface       = "nic"
       network_security_group  = "nsg"
       os_disk                 = "osdisk"
+      private_endpoint        = "pep"
       public_ip               = "pip"
       resource_group          = "rg"
       route                   = "udr"
@@ -42,6 +44,7 @@ locals {
       virtual_network         = "vnet"
       virtual_network_gateway = "vgw"
       virtual_network_peering = "peer"
+      web_app                 = "app"
     },
     # CAF has no abbreviation for these, so they're this project's choice.
     {

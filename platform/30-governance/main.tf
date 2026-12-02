@@ -80,6 +80,18 @@ module "alz" {
             listOfAllowedLocations = jsonencode({ value = var.allowed_locations })
           }
         }
+        # Custom assignments aren't in the library's default values file, so
+        # the shared workspace value above doesn't reach them.
+        Deploy-Diag-AppService = {
+          parameters = {
+            logAnalytics = jsonencode({ value = data.azapi_resource.log_analytics_workspace.id })
+          }
+        }
+        Deploy-Diag-FunctionApp = {
+          parameters = {
+            logAnalytics = jsonencode({ value = data.azapi_resource.log_analytics_workspace.id })
+          }
+        }
         # The library sets every paid Defender plan to Disabled except Defender
         # for AI Services, which defaults to DeployIfNotExists. A remediation task
         # would turn that paid plan on. See docs/policies.md.
