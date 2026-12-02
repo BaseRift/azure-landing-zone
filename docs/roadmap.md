@@ -5,8 +5,11 @@ This page lists what comes next and what's done. Each item gets checked off when
 ## Next
 
 - [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
-- [ ] Migrate state: turn on `create_state_storage`, add `backend.hcl`, and migrate each layer's state.
+- [ ] Migrate state: turn on `create_state_storage`, add a git-ignored `backend.hcl` that every layer shares, and migrate each layer's state. Each layer sets only its own key in `providers.tf`, for example, `backend "azurerm" { key = "10-management.tfstate" }`. `bootstrap/` keeps local state.
 - [ ] Role model: assign Azure roles to Microsoft Entra groups at management group scope, not to individual users. For example, platform owners on `alz-platform`, network operators on `alz-connectivity`, and readers on `alz`. Decide whether Terraform creates the groups or only references them, and cover break-glass accounts and Privileged Identity Management. Record the design in an ADR.
+- [ ] CI checks: a GitHub Actions workflow that runs `terraform fmt -check`, `terraform validate`, TFLint, `terraform test`, Vale, and `scripts/check-policy-docs.py` on each pull request, with no Azure sign-in. Then make `scripts/ship.ps1` wait for it before it merges.
+- [ ] Alerts: an action group in `10-management`, and add back `Deploy-SvcHealth-BuiltIn` for service health alerts. Decide who gets the alerts. See [Known gaps](security-baseline.md#known-gaps).
+- [ ] Export Microsoft Entra ID sign-in and audit logs to the central workspace, behind a flag. It needs Microsoft Entra ID P1 or P2, so check the tenant's license first.
 - [ ] Budgets for each landing zone: turn on the `budget_enabled` feature of `avm-ptn-alz-sub-vending` in `modules/subscription-vending`, behind an `enable_budget` flag that defaults to `false`, with an amount and alert recipients as inputs. Check the cost of budgets and their alerts before you add them.
 
 - [ ] Application Gateway in front of the test web app in `workloads/corp-example-vm` (`enable_web_app`). Decide whether ingress is shared in the hub or deployed in each landing zone, check the price of Standard_v2 and WAF_v2 first, and put the gateway behind a flag. Record the design in an ADR. Then remove the test web app, or replace it with a real back end.

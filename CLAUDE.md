@@ -56,10 +56,10 @@ Vale checks this style. See [Commands](#commands).
 
 ## Current phase: Local execution only
 
-- There's no CI/CD pipeline yet. The user runs Terraform from their local machine, signed in with `az login` (Azure CLI authentication).
+- There's no CI/CD pipeline. The user runs Terraform from their local machine, signed in with `az login` (Azure CLI authentication).
 - Don't create GitHub Actions workflows unless the user asks.
-- Terraform state is local for every layer. There's no `backend` block yet. See `docs/adr/0002-local-state-first.md`.
-- `bootstrap/` creates two managed identities for a future GitHub OIDC pipeline. Keep these identities, even though nothing uses them yet. Its state storage account stays behind `create_state_storage = false` until the state migration.
+- Terraform state is local for every layer, with no `backend` block. See `docs/adr/0002-local-state-first.md`.
+- Keep the two managed identities that `bootstrap/` creates, and its state storage account behind `create_state_storage = false`, even though nothing uses them. `docs/roadmap.md` lists the pipeline and the state migration that will.
 - Work on feature branches with small commits and conventional commit messages (`feat:`, `fix:`, `docs:`, `chore:`).
 
 ## Commands
@@ -68,7 +68,7 @@ Run these commands in each Terraform layer:
 
 ```bash
 cd platform/<layer>
-terraform init              # add -backend-config=../../backend.hcl after the state migration
+terraform init
 terraform fmt -recursive
 terraform validate
 terraform plan -out tfplan
@@ -82,8 +82,6 @@ tflint --init               # once per clone
 tflint --recursive
 terraform-docs -c .terraform-docs.yml <module-folder>   # updates the tables in its README.md
 ```
-
-`backend.hcl` is git-ignored. Create it after the state migration.
 
 Run these commands from the repository root to check writing style:
 
@@ -107,7 +105,7 @@ Each directory in `platform/` is a root module that you deploy as a layer with i
 2. `20-connectivity`: Hub virtual network, private DNS zones, and an optional firewall.
 3. `30-governance`: Management groups and policy. It needs the workspace from `10-management` and the private DNS zones from `20-connectivity`, because some policy role assignments are created on them. See `docs/adr/0004-governance-last.md`.
 
-For now, every layer keeps local state. After the migration, all layers share `backend.hcl`, and each layer sets only its own state key in `providers.tf`: `backend "azurerm" { key = "<layer>.tfstate" }`. `bootstrap/` always keeps local state.
+Every layer keeps local state. See `docs/adr/0002-local-state-first.md`.
 
 Every layer contains `providers.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `terraform.tfvars.example`, and a short `README.md`.
 
@@ -120,7 +118,6 @@ bootstrap/          CI/CD identities + optional state storage (plain azurerm, lo
 modules/            naming: shared CAF name parts, no AVM
                     subscription-vending: spoke + hub integration on
                     avm-ptn-alz-sub-vending, with offline tests (ADR 0012)
-                    planned wrapper over AVM: hub-network
 platform/           root modules, one state each (10-, 20-, 30-)
 landing-zones/      one root module per landing zone, each one call to
                     modules/subscription-vending (ADR 0008, ADR 0012)
