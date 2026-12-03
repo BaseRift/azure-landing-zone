@@ -67,7 +67,7 @@ The selection is this project's own recommendation, not official guidance. Micro
 | `Audit-UnusedResources` | Flags unattached disks, unused public IP addresses, and empty App Service plans. |
 | `Audit-ResourceRGLocation` | Flags resources in a different region from their resource group. |
 | `Deploy-Diag-AppService` (custom) | Assigns the built-in policy that turns on resource logs for App Service apps, and sends them to Log Analytics. `Deploy-Diag-LogsCat` doesn't cover `microsoft.web/sites`. See [ADR 0016](adr/0016-app-service-diagnostics-through-policy.md). |
-| `Deploy-Diag-FunctionApp` (custom) | The same for Function Apps. |
+| `Deploy-Diag-FunctionApp` (custom) | Assigns the built-in policy that turns on resource logs for Function Apps, and sends them to Log Analytics. Like `Deploy-Diag-AppService`, it fills a gap in `Deploy-Diag-LogsCat`. |
 | `Allowed-Locations` (custom) | Assigns the built-in **Allowed locations** policy. Permits Poland Central. The built-in policy already exempts the `global` location, which some services need. The ALZ library doesn't include a region restriction. |
 
 ### `alz-platform`
@@ -77,7 +77,7 @@ The selection is this project's own recommendation, not official guidance. Micro
 | `Enforce-GR-KeyVault` | Applies Key Vault guardrails, such as soft delete and purge protection. |
 | `Enforce-Subnet-Private` | Audits subnets that allow default outbound internet access. |
 | `Deploy-VM-Monitoring` | Installs the Azure Monitor Agent on VMs and links the `10-management` data collection rule. Behind `enable_vm_monitoring`. See [VM monitoring](#virtual-machine-monitoring). |
-| `Deploy-VMSS-Monitoring` | The same for virtual machine scale sets. |
+| `Deploy-VMSS-Monitoring` | Installs the Azure Monitor Agent on virtual machine scale sets and links the `10-management` data collection rule. Behind `enable_vm_monitoring`. |
 
 ### `alz-management`
 
@@ -110,10 +110,10 @@ No assignments, like full ALZ. The group is empty until a customer adds a securi
 | `Deny-IP-forwarding` | Blocks IP forwarding on network interfaces. |
 | `Deny-Storage-http` | Requires HTTPS for storage accounts. |
 | `Enforce-TLS-SSL-Q225` | Enforces TLS 1.2 or later across services. |
-| `Enforce-GR-KeyVault` | Applies the same Key Vault guardrails as `alz-platform`. |
+| `Enforce-GR-KeyVault` | Applies Key Vault guardrails, such as soft delete and purge protection. |
 | `Deploy-SQL-TDE` | Turns on Transparent Data Encryption for SQL databases. It's free. |
 | `Deploy-VM-Monitoring` | Installs the Azure Monitor Agent on VMs and links the `10-management` data collection rule. Behind `enable_vm_monitoring`. See [VM monitoring](#virtual-machine-monitoring). |
-| `Deploy-VMSS-Monitoring` | The same for virtual machine scale sets. |
+| `Deploy-VMSS-Monitoring` | Installs the Azure Monitor Agent on virtual machine scale sets and links the `10-management` data collection rule. Behind `enable_vm_monitoring`. |
 
 ### `alz-corp`
 

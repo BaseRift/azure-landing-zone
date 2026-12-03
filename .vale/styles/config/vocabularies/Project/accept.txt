@@ -31,3 +31,4 @@ netnum
 wordmark
 GSAP
 winget
+BaseRift
