@@ -1,5 +1,5 @@
-# Test web app, the back end for a later Application Gateway. It's reachable
-# only through its private endpoint, because Deny-Public-Endpoints on alz-corp
+# Test web app, published by Application Gateway in 20-connectivity. It's
+# reachable only through its private endpoint, because Deny-Public-Endpoints on alz-corp
 # rejects public network access. See README.md.
 module "app_service_plan" {
   source  = "Azure/avm-res-web-serverfarm/azurerm"

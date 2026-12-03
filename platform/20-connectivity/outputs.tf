@@ -37,3 +37,8 @@ output "dns_resolver_inbound_ip_addresses" {
   description = "IP addresses of the DNS Private Resolver inbound endpoints. Spokes use them as their DNS servers, and on-premises DNS servers can forward to them. Empty when enable_private_dns_resolver is false."
   value       = try(module.hub.dns_resolver_inbound_endpoint_ip_addresses[local.hub_key], {})
 }
+
+output "application_gateway_public_ip_address" {
+  description = "Public IP address of Application Gateway. Point your domain's DNS A record at it. Null when enable_application_gateway is false."
+  value       = try(module.application_gateway[0].public_ip_addresses["public"].ip_address, null)
+}

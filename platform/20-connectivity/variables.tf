@@ -149,6 +149,64 @@ variable "enable_private_dns_resolver" {
   default     = false
 }
 
+variable "enable_application_gateway" {
+  description = "Create Azure Application Gateway v2 in the hub, with a public IP, to publish the web apps in application_gateway_sites to the internet. Adds significant monthly cost. See README.md and docs/adr/0018."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.enable_application_gateway || length(var.application_gateway_sites) > 0
+    error_message = "enable_application_gateway needs at least one entry in application_gateway_sites, because Azure rejects a gateway without a listener."
+  }
+}
+
+variable "application_gateway_sku" {
+  description = "Application Gateway SKU: Standard_v2 or WAF_v2. Used only when enable_application_gateway is true. WAF_v2 adds a web application firewall policy in Prevention mode, and costs about 2.5 times as much. Basic isn't offered, because it's still in preview. See README.md."
+  type        = string
+  default     = "Standard_v2"
+
+  validation {
+    condition     = contains(["Standard_v2", "WAF_v2"], var.application_gateway_sku)
+    error_message = "application_gateway_sku must be Standard_v2 or WAF_v2."
+  }
+}
+
+variable "application_gateway_max_capacity" {
+  description = "Most instances that Application Gateway scales out to, from 2 to 125. The minimum is 0, so an idle gateway pays only its fixed price. Used only when enable_application_gateway is true."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.application_gateway_max_capacity >= 2 && var.application_gateway_max_capacity <= 125
+    error_message = "application_gateway_max_capacity must be from 2 to 125."
+  }
+}
+
+variable "application_gateway_sites" {
+  description = <<-EOT
+    Web apps that Application Gateway publishes on HTTP port 80, keyed by a short site name. For each site:
+    - backend_fqdn: the app's host name, for example, app-corp-example-web-prod-plc-001.azurewebsites.net. The gateway resolves it through the hub's private DNS zones, so it reaches the app's private endpoint, and connects with HTTPS.
+    - host_names: the public host names this site answers to. Leave it empty for at most one site, which then answers every request that no other site matches.
+    - probe_path: the path the health probe requests, "/" by default.
+  EOT
+  type = map(object({
+    backend_fqdn = string
+    host_names   = optional(list(string), [])
+    probe_path   = optional(string, "/")
+  }))
+  default = {}
+
+  validation {
+    condition     = length([for site in values(var.application_gateway_sites) : site if length(site.host_names) == 0]) <= 1
+    error_message = "At most one site in application_gateway_sites can have empty host_names."
+  }
+
+  validation {
+    condition     = alltrue([for key in keys(var.application_gateway_sites) : can(regex("^[a-z0-9-]{1,40}$", key))])
+    error_message = "Each key in application_gateway_sites must be 1 to 40 lowercase letters, numbers, or hyphens."
+  }
+}
+
 variable "enable_telemetry" {
   description = "Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo."
   type        = bool

@@ -23,6 +23,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0015 | [Use azapi for hand-written code](0015-azapi-primary-provider.md): one `azapi` provider reaches every subscription, so layers and modules need no aliased providers. `azurerm` appears only where an AVM module needs it, and in `bootstrap`. | Accepted |
 | 0016 | [Diagnostics for App Service through two built-in policies](0016-app-service-diagnostics-through-policy.md): `Deploy-Diag-AppService` and `Deploy-Diag-FunctionApp` at `alz` cover `microsoft.web/sites`, which `Deploy-Diag-LogsCat` misses. | Accepted |
 | 0017 | [Build the documentation site here, and host it outside the landing zone](0017-documentation-site-outside-the-landing-zone.md): the build from ADR 0013 stays, and no layer deploys the site. | Accepted |
+| 0018 | [Shared ingress through Application Gateway in the hub](0018-shared-ingress-in-the-hub.md): one Standard_v2 gateway in `20-connectivity` publishes private apps from the spokes, with WAF_v2 one variable away. | Accepted |
 
 ## How to write an ADR
 

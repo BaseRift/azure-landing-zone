@@ -2,7 +2,7 @@
 
 This workload deploys one small Windows Server VM into the app subnet of the [`corp-example`](../../landing-zones/corp-example/) landing zone. It has no public IP and no internet access. It's an example of what a workload team deploys into a corp landing zone.
 
-It can also deploy a test web app on Azure App Service, reachable only through a private endpoint in the same subnet. The web app is temporary: it's the back end for an Application Gateway, which comes next. See [Test web app](#test-web-app).
+It can also deploy a test web app on Azure App Service, reachable only through a private endpoint in the same subnet. The web app is temporary: it's the back end that the hub's Application Gateway publishes to the internet. See [Test web app](#test-web-app).
 
 It wraps these AVM modules:
 
@@ -85,9 +85,9 @@ The App Service plan is billed all month, even when the app is idle. Stopping th
 
 ### Test web app
 
-The web app is a stand-in back end for the Application Gateway that comes next. It's off by default, because it adds about USD 20 a month. To deploy it, set `enable_web_app = true`.
+The web app is a stand-in back end for Application Gateway in [`20-connectivity`](../../platform/20-connectivity/README.md#inbound-web-traffic). It's off by default, because it adds about USD 20 a month. To deploy it, set `enable_web_app = true`. To publish it, add it to `application_gateway_sites` in `20-connectivity`. See [ADR 0018](../../docs/adr/0018-shared-ingress-in-the-hub.md).
 
-- **Private only:** Public network access is off, so the app answers only through its private endpoint. `Deny-Public-Endpoints` on `alz-corp` would reject a public app anyway.
+- **Private only:** Public network access is off, so the app answers only through its private endpoint. `Deny-Public-Endpoints` on `alz-corp` would reject a public app anyway. Internet visitors reach it through the hub's Application Gateway, which connects to the private endpoint.
 - **B1 is the cheapest tier with private endpoints:** Free and Shared plans don't support them. See [Using private endpoints for App Service apps](https://learn.microsoft.com/azure/app-service/overview-private-endpoint).
 - **One worker, no zone balancing:** The AVM plan module defaults to three workers with zone balancing, which triples the cost, and B1 doesn't support zone balancing. `main.tf` sets both explicitly.
 - **No shared credentials:** FTP is off, and basic authentication is off for FTP and the SCM (Kudu) site. HTTPS is required, with TLS 1.2 or later.
@@ -370,7 +370,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 | disk\_controller\_type | Disk controller for the VM: NVMe or SCSI. It must match vm\_size. v6 sizes such as Standard\_D2als\_v6 support only NVMe, and B-series v2 sizes support only SCSI. | `string` | `"NVMe"` | no |
 | enable\_auto\_shutdown | Shut down the VM every day at auto\_shutdown\_time, to cut compute cost. Azure doesn't offer the Microsoft.DevTestLab/schedules resource in every region, including Poland Central, so it's off by default. See README.md. | `bool` | `false` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
-| enable\_web\_app | Deploy a test web app: a Linux App Service plan, a web app with public access off, and a private endpoint in the spoke's app subnet. It's the back end for a later Application Gateway. Costs about USD 20 a month at B1. See README.md. | `bool` | `false` | no |
+| enable\_web\_app | Deploy a test web app: a Linux App Service plan, a web app with public access off, and a private endpoint in the spoke's app subnet. Application Gateway in 20-connectivity can publish it to the internet. Costs about USD 20 a month at B1. See README.md. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | landing\_zone | The workload value of the landing zone that holds the spoke network. This layer builds the spoke's names from it. | `string` | `"corp-example"` | no |

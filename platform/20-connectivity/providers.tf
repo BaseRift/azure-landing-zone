@@ -1,5 +1,6 @@
 terraform {
-  required_version = ">= 1.9"
+  # avm-res-network-networksecuritygroup needs Terraform 1.11 or later.
+  required_version = ">= 1.11"
 
   required_providers {
     azurerm = {

@@ -45,6 +45,32 @@ locals {
   # Map key for the one hub. The hub module keys its outputs by it.
   hub_key = "primary"
 
+  # Application Gateway. The hub module doesn't create one, so this layer
+  # names it with the same pattern as the firewall. See docs/adr/0018.
+  application_gateway_name        = "${local.abbr.application_gateway}-hub-${module.naming.name_suffix}"
+  application_gateway_public_ip   = "${local.abbr.public_ip}-${local.abbr.application_gateway}-hub-${module.naming.name_suffix}"
+  application_gateway_subnet_name = "${local.abbr.subnet}-${local.abbr.application_gateway}-hub-${module.naming.name_suffix}"
+  application_gateway_nsg_name    = "${local.abbr.network_security_group}-${local.abbr.application_gateway}-hub-${module.naming.name_suffix}"
+  application_gateway_waf_name    = "${local.abbr.waf_policy}-hub-${module.naming.name_suffix}"
+  application_gateway_waf_enabled = var.application_gateway_sku == "WAF_v2"
+
+  # The hub module takes the first /22 of the region's range and packs its own
+  # subnets into the first /24 of it. The gateway gets the second /24, the size
+  # the Application Gateway docs ask for on v2, so it can scale to 125 instances.
+  # https://learn.microsoft.com/azure/application-gateway/configuration-infrastructure
+  hub_address_prefix                 = cidrsubnet(var.address_space, 22 - tonumber(split("/", var.address_space)[1]), 0)
+  application_gateway_subnet_prefix  = cidrsubnet(local.hub_address_prefix, 2, 1)
+  application_gateway_hub_subnet_key = "application_gateway"
+
+  # Rules with host names must come before the one catch-all site, so they get
+  # the lower priorities. 20000 is the highest priority Azure allows.
+  application_gateway_named_sites = sort([for key, site in var.application_gateway_sites : key if length(site.host_names) > 0])
+  application_gateway_rule_priorities = {
+    for key, site in var.application_gateway_sites : key => (
+      length(site.host_names) > 0 ? 100 + 10 * index(local.application_gateway_named_sites, key) : 20000
+    )
+  }
+
   # IPs of azkms.core.windows.net in the Azure global cloud. Windows activation
   # needs them in a network rule, because Basic can't resolve FQDNs there.
   azure_kms_ip_addresses = ["20.118.99.224", "40.83.235.53"]

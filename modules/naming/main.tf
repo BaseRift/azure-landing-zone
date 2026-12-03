@@ -20,6 +20,7 @@ locals {
     # From CAF's abbreviation recommendations:
     # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations
     {
+      application_gateway     = "agw"
       app_service_plan        = "asp"
       bastion                 = "bas"
       data_collection_rule    = "dcr"
@@ -45,6 +46,7 @@ locals {
       virtual_network_gateway = "vgw"
       virtual_network_peering = "peer"
       web_app                 = "app"
+      waf_policy              = "waf"
     },
     # CAF has no abbreviation for these, so they're this project's choice.
     {

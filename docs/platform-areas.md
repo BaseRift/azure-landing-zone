@@ -71,7 +71,7 @@ Typical resources:
 Responsibilities:
 
 - Peer landing zone virtual networks to the hub, together with subscription vending.
-- Control traffic that enters and leaves the platform. Workload-specific ingress, such as Application Gateway with a web application firewall, usually stays in the workload's landing zone.
+- Control traffic that enters and leaves the platform. Workload-specific ingress, such as Application Gateway with a web application firewall, usually stays in the workload's landing zone. This project shares one gateway in the hub instead, because a small company pays its fixed price only once. See [ADR 0018](adr/0018-shared-ingress-in-the-hub.md).
 
 Azure Firewall, Azure DDoS Protection, VPN and ExpressRoute gateways, and Azure Bastion are expensive. In this project, each one sits behind a feature flag that defaults to `false`.
 

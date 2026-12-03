@@ -54,6 +54,26 @@ module "hub" {
       default_parent_id         = module.resource_group["hub"].resource_id
       default_hub_address_space = var.address_space
 
+      # The Application Gateway subnet skips the module's route table, which
+      # sends 0.0.0.0/0 to the firewall: v2 doesn't support forced tunneling.
+      # https://learn.microsoft.com/azure/application-gateway/configuration-infrastructure#supported-user-defined-routes
+      hub_virtual_network = {
+        subnets = {
+          for key, subnet in {
+            (local.application_gateway_hub_subnet_key) = {
+              name             = local.application_gateway_subnet_name
+              address_prefixes = [local.application_gateway_subnet_prefix]
+              network_security_group = {
+                id = try(module.application_gateway_nsg[0].resource_id, null)
+              }
+              route_table = {
+                assign_generated_route_table = false
+              }
+            }
+          } : key => subnet if var.enable_application_gateway
+        }
+      }
+
       # Most of these default to true in the module, so set every flag here.
       enabled_resources = {
         firewall                              = var.enable_firewall

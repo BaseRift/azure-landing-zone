@@ -26,11 +26,13 @@ flowchart LR
   subgraph conn["20-connectivity"]
     hub["Hub virtual network"] --- dns["Private DNS zones"]
     hub -. optional .- fw["Azure Firewall"]
+    hub -. optional .- agw["Application Gateway"]
   end
   subgraph lz["landing-zones/corp-example"]
     spoke["Spoke virtual network"] --- wl["workloads/corp-example-vm"]
   end
   spoke <-->|peering| hub
+  agw -. "publishes private apps" .-> wl
   gov -. "policy sends logs" .-> law
   gov -. "policy registers private endpoints" .-> dns
 ```
@@ -46,6 +48,7 @@ Rough monthly list prices in USD, in Poland Central. Each layer's `README.md` ha
 | VM monitoring | `enable_vm_monitoring` | On | USD 0, plus ingestion for each VM |
 | Azure Firewall Basic | `enable_firewall` | Off | USD 288, plus data and two public IPs |
 | VPN gateway, VpnGw1AZ | `enable_vpn_gateway` | Off | USD 157, with its public IP |
+| Application Gateway Standard_v2 | `enable_application_gateway` | Off | USD 150, with its public IP, plus capacity units. WAF_v2: USD 380. |
 | Azure Bastion Basic | `enable_bastion` | Off | USD 139, plus a public IP |
 | DNS Private Resolver | `enable_private_dns_resolver` | Off | USD 180 |
 | DDoS Network Protection | `enable_ddos_protection` | Off | About USD 3,000 |
@@ -55,7 +58,7 @@ Rough monthly list prices in USD, in Poland Central. Each layer's `README.md` ha
 - A Microsoft Entra ID tenant, and permission to create management groups, policy assignments, and role assignments under the tenant root group. Owner on the tenant root group covers all three. See [`30-governance`](platform/30-governance/README.md).
 - At least three subscriptions: management, connectivity, and one for each landing zone. See [Subscriptions](docs/subscriptions.md).
 - Owner on each subscription, for the person or pipeline that deploys.
-- Terraform 1.9 or later and the Azure CLI. See [Get started](#get-started).
+- Terraform 1.11 or later and the Azure CLI. See [Get started](#get-started).
 
 ### How this was built
 
@@ -82,7 +85,7 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 |---|---|
 | [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. |
 | [`platform/10-management`](platform/10-management/) | Log Analytics workspace, and the data collection rule and identity that VM monitoring uses. |
-| [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, and gateways. |
+| [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, gateways, and Application Gateway. |
 | [`platform/30-governance`](platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. |
 | [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub, built with [`modules/subscription-vending`](modules/subscription-vending/). Needs `30-governance` to place its subscription first. |
 | [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke, and an optional test web app on App Service with a private endpoint. Needs `landing-zones/corp-example`. |
@@ -103,7 +106,7 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 
 ## Get started
 
-You need [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 or later and the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). On Windows:
+You need [Terraform](https://developer.hashicorp.com/terraform/install) 1.11 or later and the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). On Windows:
 
 ```powershell
 winget install Hashicorp.Terraform

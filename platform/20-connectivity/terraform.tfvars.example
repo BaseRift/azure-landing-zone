@@ -25,3 +25,14 @@ owner                        = "platform-team"
 # enable_expressroute_gateway = false
 # enable_ddos_protection      = false
 # enable_private_dns_resolver = false  # USD 180 a month; needed for VPN or office clients, see ADR 0009
+
+# Application Gateway: about USD 150 a month for Standard_v2, USD 380 for WAF_v2. See ADR 0018.
+# enable_application_gateway       = false
+# application_gateway_sku          = "Standard_v2"
+# application_gateway_max_capacity = 2
+# application_gateway_sites = {
+#   corp-example-web = {
+#     backend_fqdn = "app-corp-example-web-prod-plc-001.azurewebsites.net"
+#     # host_names = ["www.contoso.com"]  # empty: answers every request no other site matches
+#   }
+# }

@@ -12,7 +12,9 @@ This page lists what comes next and what's done. Each item gets checked off when
 - [ ] Export Microsoft Entra ID sign-in and audit logs to the central workspace, behind a flag. It needs Microsoft Entra ID P1 or P2, so check the tenant's license first.
 - [ ] Budgets for each landing zone: turn on the `budget_enabled` feature of `avm-ptn-alz-sub-vending` in `modules/subscription-vending`, behind an `enable_budget` flag that defaults to `false`, with an amount and alert recipients as inputs. Check the cost of budgets and their alerts before you add them.
 
-- [ ] Application Gateway in front of the test web app in `workloads/corp-example-vm` (`enable_web_app`). Decide whether ingress is shared in the hub or deployed in each landing zone, check the price of Standard_v2 and WAF_v2 first, and put the gateway behind a flag. Record the design in an ADR. Then remove the test web app, or replace it with a real back end.
+- [ ] HTTPS on Application Gateway: a certificate for your domain in Key Vault, a user-assigned managed identity with **Key Vault Secrets User**, a secret ID without a version, so renewals apply on their own, an HTTPS listener with the domain in `host_names`, and a redirect from HTTP. Choose the certificate source first, and check the price of Key Vault and the certificate. See [ADR 0018](adr/0018-shared-ingress-in-the-hub.md).
+- [ ] Decide on a WAF guardrail for the shared gateway. ALZ assigns `Audit-AppGW-WAF` at landing zone scope, where it can't see the gateway in the hub. See [Known gaps](security-baseline.md#known-gaps).
+- [ ] Remove the test web app in `workloads/corp-example-vm`, or replace it with a real back end, and update its site in `application_gateway_sites`.
 
 ## Later
 
@@ -36,4 +38,5 @@ This page lists what comes next and what's done. Each item gets checked off when
 - [x] First example landing zone (corp) on `avm-ptn-alz-sub-vending`, with an example Windows VM workload. `30-governance` places landing zone subscriptions ([ADR 0008](adr/0008-landing-zones-before-vending.md)).
 - [x] `modules/subscription-vending`: one wrapper over `avm-ptn-alz-sub-vending` with the hub integration (peering, DNS, egress routes), so each landing zone is one module call ([ADR 0012](adr/0012-spoke-module.md)).
 - [x] VM monitoring: the Azure Monitor Agent through `Deploy-VM-Monitoring`, with one data collection rule and identity in `10-management`, so VM guest logs reach the central workspace ([ADR 0014](adr/0014-vm-monitoring-through-policy.md)).
+- [x] Application Gateway in the hub, behind `enable_application_gateway`: Standard_v2 by default, WAF_v2 one variable away, and an HTTP listener that publishes the test web app through its private endpoint ([ADR 0018](adr/0018-shared-ingress-in-the-hub.md)).
 - [x] Documentation site: a public site built from the Markdown docs, with interactive architecture diagrams, built by `scripts/build-site.ps1` ([ADR 0013](adr/0013-documentation-site.md), [ADR 0017](adr/0017-documentation-site-outside-the-landing-zone.md)).

@@ -148,7 +148,7 @@ variable "auto_shutdown_timezone" {
 }
 
 variable "enable_web_app" {
-  description = "Deploy a test web app: a Linux App Service plan, a web app with public access off, and a private endpoint in the spoke's app subnet. It's the back end for a later Application Gateway. Costs about USD 20 a month at B1. See README.md."
+  description = "Deploy a test web app: a Linux App Service plan, a web app with public access off, and a private endpoint in the spoke's app subnet. Application Gateway in 20-connectivity can publish it to the internet. Costs about USD 20 a month at B1. See README.md."
   type        = bool
   default     = false
 }

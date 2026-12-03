@@ -2,11 +2,14 @@
 
 The connectivity layer creates the hub network that workload networks (spokes) connect to, and the private Domain Name System (DNS) zones that every private endpoint registers in. Deploy it second, before `30-governance`, because governance's `Deploy-Private-DNS-Zones` policy needs these zones. Governance then places the connectivity subscription in the `alz-connectivity` management group, and its `Deploy-Diag-LogsCat` policy sends the hub's resource logs to the workspace that `10-management` creates. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
-It wraps three AVM modules:
+It wraps these AVM modules:
 
 - [`Azure/avm-res-resources-resourcegroup`](https://registry.terraform.io/modules/Azure/avm-res-resources-resourcegroup/azurerm/0.5.0) for the resource groups.
 - [`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet`](https://registry.terraform.io/modules/Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm/0.18.4) for the hub network and everything in it. The [ALZ accelerator](https://azure.github.io/Azure-Landing-Zones/accelerator/) uses the same module.
 - The `rule_collection_groups` submodule of [`Azure/avm-res-network-firewallpolicy`](https://registry.terraform.io/modules/Azure/avm-res-network-firewallpolicy/azurerm/0.4.0) for the firewall's egress rules.
+- [`Azure/avm-res-network-applicationgateway`](https://registry.terraform.io/modules/Azure/avm-res-network-applicationgateway/azurerm/0.6.0) for Application Gateway and its public IP, behind `enable_application_gateway`.
+- [`Azure/avm-res-network-networksecuritygroup`](https://registry.terraform.io/modules/Azure/avm-res-network-networksecuritygroup/azurerm/0.7.0) for the gateway subnet's NSG.
+- [`Azure/avm-res-network-applicationgatewaywebapplicationfirewallpolicy`](https://registry.terraform.io/modules/Azure/avm-res-network-applicationgatewaywebapplicationfirewallpolicy/azurerm/0.3.0) for the WAF policy, only with `application_gateway_sku = "WAF_v2"`.
 
 ## What it creates
 
@@ -33,9 +36,10 @@ Each feature sits behind a flag. They all default to `false`, except the private
 | `enable_vpn_point_to_site` | Point-to-site VPN on that gateway: users connect from their own devices with the Azure VPN Client and sign in with Microsoft Entra ID. Needs `enable_vpn_gateway`. Clients get IPs from `vpn_client_address_pool`, `172.16.200.0/24` by default. See [Point-to-site access](#point-to-site-access). | None, it uses `GatewaySubnet` |
 | `enable_expressroute_gateway` | A zone-redundant ExpressRoute gateway, `ErGw1AZ`. You also need an ExpressRoute circuit. | `GatewaySubnet`, /27 |
 | `enable_ddos_protection` | An Azure DDoS Network Protection plan, attached to the hub. | None |
+| `enable_application_gateway` | Application Gateway v2, `agw-hub-prod-plc-001`, with a public IP and an NSG on its subnet. It publishes the apps in `application_gateway_sites` on HTTP port 80. `application_gateway_sku` picks `Standard_v2`, the default, or `WAF_v2`. See [Inbound web traffic](#inbound-web-traffic). | `snet-agw-hub-prod-plc-001`, /24, the second /24 of the hub |
 | `enable_private_dns_resolver` | Azure DNS Private Resolver with one inbound endpoint, named `dns`, with a static IP. Turn it on when VPN users, offices, or on-premises networks must resolve private endpoints, and set `spoke_dns_mode = "resolver"` in each landing zone. Until then, spokes link to the zones for free. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md). | `dns-resolver`, /28 |
 
-The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand.
+The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand. Its subnets all fit in the first /24. The gateway subnet is this layer's own, so it takes the second /24.
 
 ### Internet egress
 
@@ -78,6 +82,49 @@ Keep these points in mind:
 
 See [ADR 0011](../../docs/adr/0011-point-to-site-vpn-with-entra-id.md).
 
+### Inbound web traffic
+
+Application Gateway is a reverse proxy in the hub. It accepts web requests on its public IP, and opens its own connection to an app that stays private in a landing zone. One gateway serves every app you list in `application_gateway_sites`. See [ADR 0018](../../docs/adr/0018-shared-ingress-in-the-hub.md).
+
+A request takes this path:
+
+1. A browser connects to the gateway's public IP, `pip-agw-hub-prod-plc-001`, on HTTP port 80. The NSG on the gateway subnet allows it.
+2. The gateway matches the request to a site by host name. A site with no `host_names` answers every request that no other site matches.
+3. The gateway looks up the site's `backend_fqdn` from the hub. The hub is linked to the private DNS zones, so an App Service name resolves to the app's private endpoint, not its public IP.
+4. The gateway connects to the private endpoint with HTTPS, over the hub-spoke peering. It replaces the host header with `backend_fqdn`, because App Service picks the app by it.
+5. The reply takes the same path back. Spokes send only `0.0.0.0/0` to the firewall, so the reply follows the more specific peering route, and Azure Firewall doesn't see this traffic.
+
+To publish an app:
+
+1. Deploy the app with a private endpoint in a landing zone, for example, `enable_web_app = true` in `workloads/corp-example-vm`.
+2. In `terraform.tfvars`, set `enable_application_gateway = true`, and add a site:
+
+   ```hcl
+   application_gateway_sites = {
+     corp-example-web = {
+       backend_fqdn = "app-corp-example-web-prod-plc-001.azurewebsites.net"
+     }
+   }
+   ```
+
+3. Plan and apply.
+4. Check that the back end is healthy:
+
+   ```bash
+   az network application-gateway show-backend-health -g rg-hub-prod-plc-001 -n agw-hub-prod-plc-001 --query "backendAddressPools[].backendHttpSettingsCollection[].servers[].{address:address, health:health}" -o table
+   ```
+
+5. Open `http://<application_gateway_public_ip_address>` in a browser. You see the app's page.
+6. To use your own domain, add a DNS A record that points at `application_gateway_public_ip_address`, and add the name to the site's `host_names`.
+
+Keep these points in mind:
+
+- The listener is HTTP only, so traffic between the browser and the gateway isn't encrypted. Don't publish anything with sign-in or personal data until the HTTPS listener exists. The [roadmap](../../docs/roadmap.md) lists it.
+- With `Standard_v2`, nothing filters attacks such as SQL injection. `application_gateway_sku = "WAF_v2"` adds a WAF policy in Prevention mode with the Microsoft default rule set 2.1.
+- The gateway subnet has no route table. The firewall's route table would send `0.0.0.0/0` to the firewall, and Application Gateway v2 doesn't support that. See [Supported user-defined routes](https://learn.microsoft.com/azure/application-gateway/configuration-infrastructure#supported-user-defined-routes).
+- The gateway returns `502 Bad Gateway` while a site's back end is down or not deployed yet.
+- The app sees the gateway's private IP as the client. The visitor's IP is in the `X-Forwarded-For` header.
+
 ## Cost
 
 > [!WARNING]
@@ -94,6 +141,7 @@ Each optional feature adds a monthly charge, whether you send traffic through it
 | Azure DNS Private Resolver, one inbound endpoint | USD 180 a month, plus USD 0.40 per million queries. No outbound endpoint (another USD 180) or forwarding ruleset (USD 2.50), because there's no on-premises DNS to forward to. Prices from the Azure retail prices API, November 2026. | [Azure DNS](https://azure.microsoft.com/pricing/details/dns/) |
 | Azure Bastion | Basic: USD 0.19 an hour, about USD 139 a month. Standard: USD 0.29 an hour, about USD 212 a month. Premium: USD 0.45 an hour, about USD 329 a month. Plus about USD 3.65 a month for the public IP, and outbound data. Prices from the Azure retail prices API, November 2026. The API lists only Premium for Poland Central, so the Basic and Standard rates come from West Europe, where they match. | [Azure Bastion pricing](https://azure.microsoft.com/pricing/details/azure-bastion/) |
 | VPN gateway, `VpnGw1AZ` | USD 0.21 an hour, about USD 153 a month, plus about USD 3.65 a month for its public IP: about USD 157 a month in total. Point-to-site adds USD 0.01 an hour for each connection, and the SKU includes some connections at no charge. Check the pricing page for how many. Prices for Poland Central from the Azure retail prices API, November 2026. | [VPN Gateway pricing](https://azure.microsoft.com/pricing/details/vpn-gateway/) |
+| Application Gateway | Standard_v2: USD 0.20 an hour, about USD 146 a month, plus USD 0.008 an hour for each capacity unit. WAF_v2: USD 0.5148 an hour, about USD 376 a month, plus USD 0.0144 an hour for each capacity unit. Plus about USD 3.65 a month for the public IP. The gateway scales from 0 to `application_gateway_max_capacity` instances, and a light test load uses few capacity units. Gateway logs also add Log Analytics ingestion. Prices for Poland Central from the Azure retail prices API, December 2026. | [Application Gateway pricing](https://azure.microsoft.com/pricing/details/application-gateway/) |
 | ExpressRoute gateway | From about one hundred to a few hundred USD a month, plus the ExpressRoute circuit | [ExpressRoute pricing](https://azure.microsoft.com/pricing/details/expressroute/) |
 
 These figures are rough list prices at the time of writing. Check the pricing calculator for your region before you turn a feature on.
@@ -137,7 +185,7 @@ The policy is a `DeployIfNotExists` initiative. It adds a setting named `setByPo
 | Resource | Diagnostic setting |
 |---|---|
 | Hub virtual network | Yes |
-| Azure Firewall, Azure Bastion, VPN and ExpressRoute gateways, and their public IPs | Yes, when you turn the feature on |
+| Azure Firewall, Azure Bastion, VPN and ExpressRoute gateways, Application Gateway, and their public IPs | Yes, when you turn the feature on |
 | Private DNS zones, DNS Private Resolver, DDoS protection plan | None. They have no resource logs. See [Supported resource logs](https://learn.microsoft.com/azure/azure-monitor/reference/logs-index). |
 
 Keep these points in mind:
@@ -148,7 +196,7 @@ Keep these points in mind:
 
 ## Prerequisites
 
-- Terraform 1.9 or later.
+- Terraform 1.11 or later, because `avm-res-network-networksecuritygroup` needs it.
 - Azure CLI, signed in to the right tenant with `az login --tenant <tenant-id>`.
 - Contributor on the connectivity subscription.
 - No earlier layer. This layer doesn't read anything from `10-management`.
@@ -192,7 +240,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 
 | Name | Version |
 | ---- | ------- |
-| terraform | >= 1.9 |
+| terraform | >= 1.11 |
 | azapi | ~> 2.12 |
 | azurerm | ~> 4.36 |
 
@@ -200,6 +248,9 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| application\_gateway | Azure/avm-res-network-applicationgateway/azurerm | 0.6.0 |
+| application\_gateway\_nsg | Azure/avm-res-network-networksecuritygroup/azurerm | 0.7.0 |
+| application\_gateway\_waf\_policy | Azure/avm-res-network-applicationgatewaywebapplicationfirewallpolicy/azurerm | 0.3.0 |
 | firewall\_egress\_rules | Azure/avm-res-network-firewallpolicy/azurerm//modules/rule_collection_groups | 0.4.0 |
 | hub | Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm | 0.18.4 |
 | naming | ../../modules/naming | n/a |
@@ -213,7 +264,11 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
 | tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | address\_space | IP range for the hub and all spoke networks in this region. The hub takes the first /22, and the module carves the hub subnets from it. Don't overlap any network you may connect later, such as on-premises or another cloud. | `string` | `"10.0.0.0/16"` | no |
+| application\_gateway\_max\_capacity | Most instances that Application Gateway scales out to, from 2 to 125. The minimum is 0, so an idle gateway pays only its fixed price. Used only when enable\_application\_gateway is true. | `number` | `2` | no |
+| application\_gateway\_sites | Web apps that Application Gateway publishes on HTTP port 80, keyed by a short site name. For each site: - backend\_fqdn: the app's host name, for example, app-corp-example-web-prod-plc-001.azurewebsites.net. The gateway resolves it through the hub's private DNS zones, so it reaches the app's private endpoint, and connects with HTTPS. - host\_names: the public host names this site answers to. Leave it empty for at most one site, which then answers every request that no other site matches. - probe\_path: the path the health probe requests, "/" by default. | ```map(object({ backend_fqdn = string host_names = optional(list(string), []) probe_path = optional(string, "/") }))``` | `{}` | no |
+| application\_gateway\_sku | Application Gateway SKU: Standard\_v2 or WAF\_v2. Used only when enable\_application\_gateway is true. WAF\_v2 adds a web application firewall policy in Prevention mode, and costs about 2.5 times as much. Basic isn't offered, because it's still in preview. See README.md. | `string` | `"Standard_v2"` | no |
 | bastion\_sku | Azure Bastion SKU: Basic, Standard, or Premium. Used only when enable\_bastion is true. Basic covers portal access for a small team. Changing the SKU later re-creates Bastion, because the hub module replaces it on any SKU change. Poland Central doesn't offer the free Developer SKU. | `string` | `"Basic"` | no |
+| enable\_application\_gateway | Create Azure Application Gateway v2 in the hub, with a public IP, to publish the web apps in application\_gateway\_sites to the internet. Adds significant monthly cost. See README.md and docs/adr/0018. | `bool` | `false` | no |
 | enable\_bastion | Create Azure Bastion in the hub for secure access to virtual machines. Adds significant monthly cost. See README.md. | `bool` | `false` | no |
 | enable\_ddos\_protection | Create an Azure DDoS Network Protection plan and attach it to the hub. Costs about USD 3,000 a month. See README.md. | `bool` | `false` | no |
 | enable\_expressroute\_gateway | Create an ExpressRoute gateway in the hub. Adds significant monthly cost, and you need an ExpressRoute circuit to use it. See README.md. | `bool` | `false` | no |
@@ -234,6 +289,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 
 | Name | Description |
 | ---- | ----------- |
+| application\_gateway\_public\_ip\_address | Public IP address of Application Gateway. Point your domain's DNS A record at it. Null when enable\_application\_gateway is false. |
 | dns\_resolver\_inbound\_ip\_addresses | IP addresses of the DNS Private Resolver inbound endpoints. Spokes use them as their DNS servers, and on-premises DNS servers can forward to them. Empty when enable\_private\_dns\_resolver is false. |
 | dns\_resource\_group\_name | Name of the resource group that holds the private DNS zones. The Deploy-Private-DNS-Zones policy in 30-governance points at it. |
 | firewall\_private\_ip\_address | Private IP address of Azure Firewall, the next hop for spoke route tables. Null when enable\_firewall is false. |
