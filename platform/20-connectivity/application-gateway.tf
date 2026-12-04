@@ -211,5 +211,8 @@ module "application_gateway" {
   ]
 
   # The hub module creates the gateway's subnet but doesn't output its ID.
-  depends_on = [module.hub]
+  # Azure rejects a v2 gateway on a subnet whose NSG lacks the GatewayManager
+  # rule, so create the rules first and delete them last. The subnet depends
+  # only on the NSG itself, not on its rules.
+  depends_on = [module.hub, module.application_gateway_nsg]
 }
