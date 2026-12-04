@@ -147,7 +147,7 @@ The default Bastion SKU, Basic, supports connections from the portal only. The n
 
 The VPN gives your computer a route to the spoke, so you can use `mstsc` with the VM's private IP, `10.0.4.4`. Before you start, set these up:
 
-- In `20-connectivity`, set `enable_vpn_gateway` and `enable_vpn_point_to_site` to `true`. See [Point-to-site access](../../platform/20-connectivity/README.md#point-to-site-access).
+- In `20-connectivity`, set `enable_vpn_gateway` and `enable_vpn_point_to_site` to `true`. See [Point-to-site access](../../../../modules/connectivity/README.md#point-to-site-access).
 - In `landing-zones/corp-example`, set `use_hub_gateway = true` and `vpn_client_address_pool`.
 - Connect with the Azure VPN Client. Check that `Get-NetRoute -DestinationPrefix 10.0.4.0/24` shows the VPN adapter.
 

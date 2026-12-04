@@ -14,7 +14,7 @@ owner                        = "platform-team"
 # tags                     = {}
 # enable_telemetry         = false
 
-# Expensive. Read the cost section in README.md before you turn any on.
+# Expensive. Read the cost section in modules/connectivity/README.md before you turn any on.
 # enable_firewall             = false
 # firewall_sku_tier           = "Basic"
 # enable_bastion              = false

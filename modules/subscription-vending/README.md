@@ -39,7 +39,7 @@ For a landing zone with `workload = "corp-example"` and the default `app` subnet
 
 Everything here is free. Virtual networks, subnets, network security groups, route tables, and resource groups have no charge. Private DNS zone links have no meter in the [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices). DNS queries cost USD 0.40 per million. Peering within one region is billed per GB of data that crosses it, in both directions. See [Virtual network pricing](https://azure.microsoft.com/pricing/details/virtual-network/).
 
-The features this module connects to cost money in the hub: the firewall, the resolver, and the VPN gateway. See the [`20-connectivity` README](../../examples/demo/platform/20-connectivity/README.md#cost).
+The features this module connects to cost money in the hub: the firewall, the resolver, and the VPN gateway. See the [`connectivity` module README](../connectivity/README.md#cost).
 
 ## Key concepts
 
@@ -66,7 +66,7 @@ In the [hub-spoke reference architecture](https://learn.microsoft.com/azure/arch
 1. In `20-connectivity`, set `enable_firewall = true`, and apply.
 2. In the landing zone, set `route_internet_through_hub_firewall = true`, and apply.
 
-The second step adds a route table to each subnet. Its route sends `0.0.0.0/0` to the firewall's private IP. The module looks up the IP by the firewall's name, so the plan fails if the firewall doesn't exist yet. The firewall allows web traffic and Windows activation. See [Internet egress](../../examples/demo/platform/20-connectivity/README.md#internet-egress) and [ADR 0010](../../docs/adr/0010-egress-through-hub-firewall.md).
+The second step adds a route table to each subnet. Its route sends `0.0.0.0/0` to the firewall's private IP. The module looks up the IP by the firewall's name, so the plan fails if the firewall doesn't exist yet. The firewall allows web traffic and Windows activation. See [Internet egress](../connectivity/README.md#internet-egress) and [ADR 0010](../../docs/adr/0010-egress-through-hub-firewall.md).
 
 Bastion, DNS, and anything else in the hub still work, because Azure picks the most specific route. The peering adds routes for the hub's range, which beat `0.0.0.0/0`, so that traffic goes direct and returns the same way. The route tables turn off BGP route propagation, so a VPN or ExpressRoute gateway can't add routes that skip the firewall. See [Virtual network traffic routing](https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview).
 

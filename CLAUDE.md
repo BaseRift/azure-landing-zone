@@ -119,6 +119,7 @@ modules/                        the product (ADR 0019)
                                 subscription-vending: spoke + hub integration on
                                 avm-ptn-alz-sub-vending, with offline tests (ADR 0012)
                                 management: the 10-management layer
+                                connectivity: the 20-connectivity layer
 examples/demo/                  the reference deployment, one state per root
   bootstrap/                    CI/CD identities + optional state storage
                                 (plain azurerm, local state)
