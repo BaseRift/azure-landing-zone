@@ -102,7 +102,9 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 | `docs/` | Reference pages for management groups, subscriptions, and policies, and the [architecture decision records](docs/adr/README.md). |
 | `site/` | This documentation site, built from the Markdown docs. See [ADR 0013](docs/adr/0013-documentation-site.md). |
 
-`bootstrap/` and each folder under `platform/`, `landing-zones/`, and `workloads/` in `examples/demo/` is a root module that you deploy, with its own state. You never deploy the folders in `modules/` directly. Your own deployment copies these roots and tailors them, and leaves `modules/` as it is. See [ADR 0019](docs/adr/0019-versioned-modules-and-demo-example.md). See [Platform layers](examples/demo/platform/README.md).
+`bootstrap/` and each folder under `platform/`, `landing-zones/`, and `workloads/` in `examples/demo/` is a root module that you deploy, with its own state. You never deploy the folders in `modules/` directly. Your own deployment copies these roots and tailors them, and leaves `modules/` as it is. See [Use BaseRift for a deployment](docs/use-baserift.md), and [Platform layers](examples/demo/platform/README.md).
+
+Releases are git tags, such as `v0.1.0`. The [changelog](CHANGELOG.md) lists what each one changes.
 
 ## Get started
 

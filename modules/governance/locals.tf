@@ -1,4 +1,8 @@
 locals {
+  # The release this code belongs to. A git source downloads the whole
+  # repository, so ../../VERSION exists in every copy of the module.
+  baserift_version = trimspace(file("${path.module}/../../VERSION"))
+
   # azapi finds a resource by the full ID of its parent. Build each scope that
   # an earlier layer created once, so the lookups read by name.
   management_resource_group_id          = provider::azapi::subscription_resource_id(var.management_subscription_id, "Microsoft.Resources/resourceGroups", [local.management_resource_group_name])

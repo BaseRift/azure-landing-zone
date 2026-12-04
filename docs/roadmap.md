@@ -4,13 +4,13 @@ This page lists what comes next and what's done. Each item gets checked off when
 
 ## Next
 
-- [ ] Modules and demo deployment ([ADR 0019](adr/0019-versioned-modules-and-demo-example.md)), in stages:
+- [x] Modules and demo deployment ([ADR 0019](adr/0019-versioned-modules-and-demo-example.md)), in stages:
   - [x] Stage 1: move every root into `examples/demo/`, with no other change.
   - [x] Stage 2: extract `modules/management`.
   - [x] Stage 3: extract `modules/connectivity`.
   - [x] Stage 4: extract `modules/governance`, with `lib/` inside the module.
   - [x] Stage 5: extract `modules/bootstrap`.
-  - [ ] Stage 6: changelog, a guide for clones and instance repositories, and the `v0.1.0` tag.
+  - [x] Stage 6: changelog, a guide for clones and instance repositories, and the `v0.1.0` tag.
 - [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
 - [ ] Migrate state: turn on `create_state_storage`, add a git-ignored `backend.hcl` that every layer shares, and migrate each layer's state. Each layer sets only its own key in `providers.tf`, for example, `backend "azurerm" { key = "10-management.tfstate" }`. `examples/demo/bootstrap/` keeps local state.
 - [ ] Role model: assign Azure roles to Microsoft Entra groups at management group scope, not to individual users. For example, platform owners on `alz-platform`, network operators on `alz-connectivity`, and readers on `alz`. Decide whether Terraform creates the groups or only references them, and cover break-glass accounts and Privileged Identity Management. Record the design in an ADR.

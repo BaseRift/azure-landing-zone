@@ -103,6 +103,7 @@ The script is safe to run again. See [Resources that already exist](../../../../
 
 | Name | Description |
 | ---- | ----------- |
+| baserift\_version | The BaseRift release of the modules this deployment uses. |
 | log\_analytics\_workspace\_id | Resource ID of the Log Analytics workspace that policies send logs to. |
 | management\_group\_resource\_ids | Resource IDs of the management groups, keyed by management group ID. |
 | policy\_assignment\_resource\_ids | Resource IDs of the policy assignments, keyed by management group and assignment name. |

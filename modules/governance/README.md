@@ -109,7 +109,7 @@ module "governance" {
 }
 ```
 
-To use a release from another repository, set the module `source` to `git::https://github.com/<org>/<repo>.git//modules/governance?ref=<tag>`, and `custom_url` to `git::https://github.com/<org>/<repo>.git//modules/governance/lib?ref=<tag>`, with the same tag in both. The `alz` provider downloads `custom_url` with go-getter, the same way Terraform downloads modules.
+To use a release from another repository, set the module `source` to `git::https://github.com/<org>/<repo>.git//modules/governance?ref=<tag>`, and `custom_url` to `git::https://github.com/<org>/<repo>.git//modules/governance/lib?ref=<tag>`, with the same tag in both. The `alz` provider downloads `custom_url` with go-getter, the same way Terraform downloads modules. Also pass the tag as `library_ref`: the plan fails if it doesn't match the module's release. See [Use BaseRift for a deployment](../../docs/use-baserift.md#reference-a-release).
 
 The module has no offline tests. The `alz` provider builds the policy assignments from the library and fetches built-in policy definitions from Azure, so a test without an Azure sign-in can't plan it.
 
@@ -178,12 +178,14 @@ This is the one customer setting that lives inside a module. In a customer's clo
 | environment | Environment component of the platform resource names that policies refer to. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of the platform resource names that policies refer to. | `string` | `"001"` | no |
 | landing\_zone\_subscriptions | Landing zone subscriptions to place, keyed by a short, stable name such as corp-example. management\_group is corp, online, or sandbox. Place a subscription here before you deploy anything into it, so its policies apply from the start. | ```map(object({ subscription_id = string management_group = string }))``` | `{}` | no |
+| library\_ref | The git ref in the alz provider's custom\_url, such as v0.1.0, when the root loads this module's lib/ folder from a release. The plan fails when it doesn't match this module's release, so the policies always come from the same release as the code. Leave null when the root loads lib/ by a local path. | `string` | `null` | no |
 | location | Azure region for the policy assignments' managed identities and the platform resources, for example, polandcentral. | `string` | `"polandcentral"` | no |
 
 ## Outputs
 
 | Name | Description |
 | ---- | ----------- |
+| baserift\_version | The BaseRift release this module belongs to, from the VERSION file at the repository root. |
 | log\_analytics\_workspace\_id | Resource ID of the Log Analytics workspace that policies send logs to. It comes from 10-management. |
 | management\_group\_resource\_ids | Resource IDs of the management groups, keyed by management group ID. |
 | policy\_assignment\_resource\_ids | Resource IDs of the policy assignments, keyed by management group and assignment name. |

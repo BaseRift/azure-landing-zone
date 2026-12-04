@@ -105,3 +105,9 @@ variable "enable_vm_monitoring" {
   type        = bool
   default     = true
 }
+
+variable "library_ref" {
+  description = "The git ref in the alz provider's custom_url, such as v0.1.0, when the root loads this module's lib/ folder from a release. The plan fails when it doesn't match this module's release, so the policies always come from the same release as the code. Leave null when the root loads lib/ by a local path."
+  type        = string
+  default     = null
+}
