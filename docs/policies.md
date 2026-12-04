@@ -145,7 +145,7 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 
 `Deploy-MDFC-Config-H224` turns each Defender plan on or off through a parameter, such as `enableAscForServers`. The ALZ library sets twelve of them to `Disabled` in its default values.
 
-`enableAscForAI`, for Defender for AI Services, isn't in the library's default values, and the initiative's own default is `DeployIfNotExists`. Without an override, a remediation task would turn that paid plan on in every subscription. `examples/demo/platform/30-governance/main.tf` sets it to `Disabled` in `policy_assignments_to_modify`.
+`enableAscForAI`, for Defender for AI Services, isn't in the library's default values, and the initiative's own default is `DeployIfNotExists`. Without an override, a remediation task would turn that paid plan on in every subscription. `modules/governance/main.tf` sets it to `Disabled` in `policy_assignments_to_modify`.
 
 > [!CAUTION]
 > After each library upgrade, check the initiative for new `enableAscFor*` parameters whose default is `DeployIfNotExists`, and set each one to `Disabled` in `main.tf`. Otherwise, the next remediation run turns that plan on.
@@ -154,7 +154,7 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 
 `Deploy-VM-Monitoring` and `Deploy-VMSS-Monitoring` attach the `id-ama-prod-plc-001` identity to each VM, install the Azure Monitor Agent, and link the `dcr-vm-prod-plc-001` data collection rule. The rule sends performance counters, Windows warnings and errors, Security audit failures, and Linux syslog to the central workspace. See [ADR 0014](adr/0014-vm-monitoring-through-policy.md).
 
-`examples/demo/platform/30-governance/main.tf` changes two library defaults:
+`modules/governance/main.tf` changes two library defaults:
 
 - `enableProcessesAndDependencies` is `false`. The library sets `true`, which adds the Dependency Agent and its map data to every VM's ingestion.
 - Each assignment's identity gets **Managed Identity Operator** on the agent identity. The policy needs it to attach the identity, and `avm-ptn-alz` can't grant it, because the identity sits outside the assignment's scope.

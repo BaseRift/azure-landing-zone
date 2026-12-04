@@ -1,6 +1,7 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # Also set the root management group's display name in
-# lib/alz-lite.alz_architecture_definition.yaml. See README.md, "Per-customer settings".
+# modules/governance/lib/alz-lite.alz_architecture_definition.yaml.
+# See modules/governance/README.md, "Per-customer settings".
 # terraform.tfvars is git-ignored, so your IDs and email stay local.
 
 tenant_id                    = "00000000-0000-0000-0000-000000000000"

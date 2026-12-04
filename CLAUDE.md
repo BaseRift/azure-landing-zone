@@ -120,6 +120,8 @@ modules/                        the product (ADR 0019)
                                 avm-ptn-alz-sub-vending, with offline tests (ADR 0012)
                                 management: the 10-management layer
                                 connectivity: the 20-connectivity layer
+                                governance: the 30-governance layer, with the
+                                ALZ library in lib/
 examples/demo/                  the reference deployment, one state per root
   bootstrap/                    CI/CD identities + optional state storage
                                 (plain azurerm, local state)
@@ -149,7 +151,7 @@ Tenant Root Group
     └── alz-decommissioned
 ```
 
-`30-governance` builds this hierarchy with `Azure/avm-ptn-alz` and a custom architecture definition in `examples/demo/platform/30-governance/lib/`. Don't hand-write policy initiatives that the ALZ library already provides.
+`30-governance` builds this hierarchy with `Azure/avm-ptn-alz` and a custom architecture definition in `modules/governance/lib/`. Don't hand-write policy initiatives that the ALZ library already provides.
 
 Connectivity starts as hub-and-spoke in a single region.
 

@@ -8,7 +8,7 @@ This page lists what comes next and what's done. Each item gets checked off when
   - [x] Stage 1: move every root into `examples/demo/`, with no other change.
   - [x] Stage 2: extract `modules/management`.
   - [x] Stage 3: extract `modules/connectivity`.
-  - [ ] Stage 4: extract `modules/governance`, with `lib/` inside the module.
+  - [x] Stage 4: extract `modules/governance`, with `lib/` inside the module.
   - [ ] Stage 5: extract `modules/bootstrap`.
   - [ ] Stage 6: changelog, a guide for clones and instance repositories, and the `v0.1.0` tag.
 - [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
@@ -29,6 +29,7 @@ This page lists what comes next and what's done. Each item gets checked off when
 - [ ] VM change tracking: `Deploy-VM-ChangeTrack` and `Deploy-VMSS-ChangeTrack`, with their own data collection rule in `10-management`. Check the ingestion cost first.
 - [ ] GitHub Actions pipeline: plan on each pull request, apply with approval, and sign in with OIDC through the `bootstrap` identities. For customers on Azure DevOps, add federated credentials for a service connection, and test how a job reads a referenced BaseRift release with Git ([ADR 0019](adr/0019-versioned-modules-and-demo-example.md)). First, check that the repository's GitHub plan supports required reviewers on the `prod` environment. If it doesn't, limit `prod` to the `main` branch, or start apply jobs only by hand.
 - [ ] Choose a host for the documentation site, and publish it from GitHub Actions. No layer deploys it ([ADR 0017](adr/0017-documentation-site-outside-the-landing-zone.md)).
+- [ ] A deployment's own ALZ library: a root loads a copy of the architecture file last, with `library_overwrite_enabled = true`, so a deployment that references a release can set its own root management group display name or hierarchy. Spike it first. Until then, a customer's clone edits one line in `modules/governance/lib` ([ADR 0019](adr/0019-versioned-modules-and-demo-example.md)).
 - [ ] Config-driven vending: many landing zones from one root module, through `modules/subscription-vending`.
 - [ ] Generate the site's spoke diagram from the landing zone map, once config-driven vending exists, so it can't drift. Until then, the site build fails when a landing zone has no shape.
 - [ ] Multi-region: a second hub in another region, peered to the first, sharing the private DNS zones. The hub module already supports several hubs through `hub_virtual_networks`, but `20-connectivity` creates one `primary` hub today. Decide the address plan and region codes per region, and record the design in an ADR.

@@ -1,7 +1,7 @@
 """Check that docs/policies.md lists the policy assignments that 30-governance deploys.
 
 The tables in docs/policies.md are written by hand, so they can drift from the
-archetypes in examples/demo/platform/30-governance/lib/. This script rebuilds each management
+archetypes in modules/governance/lib/. This script rebuilds each management
 group's assignment list from the archetypes, and compares it with the group's
 table and with the "At a glance" counts.
 
@@ -25,7 +25,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-LIB = ROOT / "examples" / "demo" / "platform" / "30-governance" / "lib"
+LIB = ROOT / "modules" / "governance" / "lib"
 ALZLIB = ROOT / "examples" / "demo" / "platform" / "30-governance" / ".alzlib"
 DOC = ROOT / "docs" / "policies.md"
 
@@ -141,12 +141,12 @@ def main():
             problems.append(f"'At a glance' total says {total}, but the groups deploy {real_total}.")
 
     if problems:
-        print(f"{DOC.relative_to(ROOT)} doesn't match examples/demo/platform/30-governance/lib/:")
+        print(f"{DOC.relative_to(ROOT)} doesn't match modules/governance/lib/:")
         for problem in problems:
             print(f"  - {problem}")
         return 1
 
-    print(f"{DOC.relative_to(ROOT)} matches the archetypes in examples/demo/platform/30-governance/lib/.")
+    print(f"{DOC.relative_to(ROOT)} matches the archetypes in modules/governance/lib/.")
     return 0
 
 

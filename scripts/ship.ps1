@@ -134,7 +134,7 @@ try {
 
     # docs/policies.md is written by hand. This fails when it lists different
     # assignments from the archetypes that 30-governance deploys.
-    if ($changed | Where-Object { $_ -match '^examples/demo/platform/30-governance/lib/|^docs/policies\.md$' }) {
+    if ($changed | Where-Object { $_ -match '^modules/governance/lib/|^docs/policies\.md$' }) {
         python (Join-Path $PSScriptRoot 'check-policy-docs.py')
     }
 

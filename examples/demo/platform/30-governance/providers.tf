@@ -26,8 +26,11 @@ provider "alz" {
       ref  = "2026.11.0"
     },
     {
-      # The BaseRift hierarchy and trimmed archetypes. See docs/adr/0003.
-      custom_url = "${path.root}/lib"
+      # The BaseRift hierarchy and trimmed archetypes, which ship with the
+      # governance module. A deployment in another repository points at the
+      # same folder with a git URL and the module's ref. See docs/adr/0003
+      # and docs/adr/0019.
+      custom_url = "${path.root}/../../../../modules/governance/lib"
     },
   ]
 }
