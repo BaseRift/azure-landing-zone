@@ -25,6 +25,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0017 | [Build the documentation site here, and host it outside the landing zone](0017-documentation-site-outside-the-landing-zone.md): the build from ADR 0013 stays, and no layer deploys the site. | Accepted |
 | 0018 | [Shared ingress through Application Gateway in the hub](0018-shared-ingress-in-the-hub.md): one Standard_v2 gateway in `20-connectivity` publishes private apps from the spokes, with WAF_v2 one variable away. | Accepted |
 | 0019 | [Ship BaseRift as modules, with a demo deployment in examples](0019-versioned-modules-and-demo-example.md): platform layers become modules in `modules/`, `examples/demo/` deploys them, and customers tailor roots and config, not modules. | Accepted |
+| 0020 | [A BaseRift home page, with each product's site under its own path](0020-brand-home-and-product-sites.md): the brand home page is `/`, the Landing Zone site moves to `/landing-zone/`, and one build and design serve both. | Accepted |
 
 ## How to write an ADR
 
