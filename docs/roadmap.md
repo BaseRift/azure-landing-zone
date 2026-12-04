@@ -14,11 +14,10 @@ This page lists what comes next and what's done. Each item gets checked off when
 
 - [ ] HTTPS on Application Gateway: a certificate for your domain in Key Vault, a user-assigned managed identity with **Key Vault Secrets User**, a secret ID without a version, so renewals apply on their own, an HTTPS listener with the domain in `host_names`, and a redirect from HTTP. Choose the certificate source first, and check the price of Key Vault and the certificate. See [ADR 0018](adr/0018-shared-ingress-in-the-hub.md).
 - [ ] Decide on a WAF guardrail for the shared gateway. ALZ assigns `Audit-AppGW-WAF` at landing zone scope, where it can't see the gateway in the hub. See [Known gaps](security-baseline.md#known-gaps).
-- [ ] Remove the test web app in `workloads/corp-example-vm`, or replace it with a real back end, and update its site in `application_gateway_sites`.
 
 ## Later
 
-- [ ] A Function App workload in its own `workloads/` folder, with a private endpoint, as the PaaS example for corp landing zones. It replaces the test web app in `workloads/corp-example-vm`. Check the plan's price first. `Deploy-Diag-FunctionApp` in `30-governance` already covers its logs.
+- [ ] A Function App workload in its own `workloads/` folder, with a private endpoint, as the PaaS example for corp landing zones. It's also a private back end to publish through Application Gateway. Check the plan's price first. `Deploy-Diag-FunctionApp` in `30-governance` already covers its logs.
 
 - [ ] VM change tracking: `Deploy-VM-ChangeTrack` and `Deploy-VMSS-ChangeTrack`, with their own data collection rule in `10-management`. Check the ingestion cost first.
 - [ ] GitHub Actions pipeline: plan on each pull request, apply with approval, and sign in with OIDC through the `bootstrap` identities. First, check that the repository's GitHub plan supports required reviewers on the `prod` environment. If it doesn't, limit `prod` to the `main` branch, or start apply jobs only by hand.
@@ -38,5 +37,5 @@ This page lists what comes next and what's done. Each item gets checked off when
 - [x] First example landing zone (corp) on `avm-ptn-alz-sub-vending`, with an example Windows VM workload. `30-governance` places landing zone subscriptions ([ADR 0008](adr/0008-landing-zones-before-vending.md)).
 - [x] `modules/subscription-vending`: one wrapper over `avm-ptn-alz-sub-vending` with the hub integration (peering, DNS, egress routes), so each landing zone is one module call ([ADR 0012](adr/0012-spoke-module.md)).
 - [x] VM monitoring: the Azure Monitor Agent through `Deploy-VM-Monitoring`, with one data collection rule and identity in `10-management`, so VM guest logs reach the central workspace ([ADR 0014](adr/0014-vm-monitoring-through-policy.md)).
-- [x] Application Gateway in the hub, behind `enable_application_gateway`: Standard_v2 by default, WAF_v2 one variable away, and an HTTP listener that publishes the test web app through its private endpoint ([ADR 0018](adr/0018-shared-ingress-in-the-hub.md)).
+- [x] Application Gateway in the hub, behind `enable_application_gateway`: Standard_v2 by default, WAF_v2 one variable away, and an HTTP listener that publishes private web apps through their private endpoints ([ADR 0018](adr/0018-shared-ingress-in-the-hub.md)).
 - [x] Documentation site: a public site built from the Markdown docs, with interactive architecture diagrams, built by `scripts/build-site.ps1` ([ADR 0013](adr/0013-documentation-site.md), [ADR 0017](adr/0017-documentation-site-outside-the-landing-zone.md)).

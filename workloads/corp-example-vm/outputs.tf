@@ -28,13 +28,3 @@ output "admin_password" {
   value       = module.virtual_machine.admin_password
   sensitive   = true
 }
-
-output "web_app_name" {
-  description = "Name of the test web app, or null when enable_web_app is false."
-  value       = var.enable_web_app ? module.web_app[0].name : null
-}
-
-output "web_app_host_name" {
-  description = "Default host name of the test web app. It resolves to the private endpoint's IP address from the hub and the spokes. Null when enable_web_app is false."
-  value       = var.enable_web_app ? "${module.web_app[0].name}.azurewebsites.net" : null
-}

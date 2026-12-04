@@ -10,14 +10,6 @@ locals {
 
   nic_ip_configuration_name = "${local.abbr.ip_configuration}-${local.nic_name}"
 
-  # The test web app. Its name is also its host name, so its workload part
-  # names the web app, not the layer. See README.md.
-  web_workload              = "${var.landing_zone}-web"
-  app_service_plan_name     = "${local.abbr.app_service_plan}-${local.web_workload}-${local.name_suffix}"
-  web_app_name              = "${local.abbr.web_app}-${local.web_workload}-${local.name_suffix}"
-  web_private_endpoint_name = "${local.abbr.private_endpoint}-${local.web_app_name}"
-  web_private_endpoint_nic  = "${local.abbr.network_interface}-${local.web_private_endpoint_name}"
-
   # landing-zones/corp-example creates these through modules/subscription-vending,
   # with the same names from modules/naming.
   spoke_resource_group_name  = module.naming.spoke_names.network_resource_group

@@ -5,7 +5,7 @@
 
 ## Context
 
-The test web app in `workloads/corp-example-vm` must be reachable from the internet. It sits in a corp landing zone, with public network access off, behind a private endpoint. `Deny-Public-Endpoints` on `alz-corp` blocks a public app, and `Deny-Public-IP-On-NIC` blocks public IPs on network interfaces.
+A web app in a corp landing zone, such as an App Service app, must be reachable from the internet. It has public network access off, and sits behind a private endpoint. `Deny-Public-Endpoints` on `alz-corp` blocks a public app, and `Deny-Public-IP-On-NIC` blocks public IPs on network interfaces.
 
 CAF puts ingress in the workload's landing zone: "Use WAF within a landing-zone virtual network for protecting inbound HTTP/S traffic from the internet." See [Plan for inbound and outbound internet connectivity](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/plan-for-inbound-and-outbound-internet-connectivity).
 

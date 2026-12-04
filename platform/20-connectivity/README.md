@@ -96,13 +96,13 @@ A request takes this path:
 
 To publish an app:
 
-1. Deploy the app with a private endpoint in a landing zone, for example, `enable_web_app = true` in `workloads/corp-example-vm`.
+1. Deploy the app with a private endpoint in a landing zone.
 2. In `terraform.tfvars`, set `enable_application_gateway = true`, and add a site:
 
    ```hcl
    application_gateway_sites = {
-     corp-example-web = {
-       backend_fqdn = "app-corp-example-web-prod-plc-001.azurewebsites.net"
+     shop = {
+       backend_fqdn = "app-shop-prod-plc-001.azurewebsites.net"
      }
    }
    ```
@@ -265,7 +265,7 @@ The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore
 | tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | address\_space | IP range for the hub and all spoke networks in this region. The hub takes the first /22, and the module carves the hub subnets from it. Don't overlap any network you may connect later, such as on-premises or another cloud. | `string` | `"10.0.0.0/16"` | no |
 | application\_gateway\_max\_capacity | Most instances that Application Gateway scales out to, from 2 to 125. The minimum is 0, so an idle gateway pays only its fixed price. Used only when enable\_application\_gateway is true. | `number` | `2` | no |
-| application\_gateway\_sites | Web apps that Application Gateway publishes on HTTP port 80, keyed by a short site name. For each site: - backend\_fqdn: the app's host name, for example, app-corp-example-web-prod-plc-001.azurewebsites.net. The gateway resolves it through the hub's private DNS zones, so it reaches the app's private endpoint, and connects with HTTPS. - host\_names: the public host names this site answers to. Leave it empty for at most one site, which then answers every request that no other site matches. - probe\_path: the path the health probe requests, "/" by default. | ```map(object({ backend_fqdn = string host_names = optional(list(string), []) probe_path = optional(string, "/") }))``` | `{}` | no |
+| application\_gateway\_sites | Web apps that Application Gateway publishes on HTTP port 80, keyed by a short site name. For each site: - backend\_fqdn: the app's host name, for example, app-shop-prod-plc-001.azurewebsites.net. The gateway resolves it through the hub's private DNS zones, so it reaches the app's private endpoint, and connects with HTTPS. - host\_names: the public host names this site answers to. Leave it empty for at most one site, which then answers every request that no other site matches. - probe\_path: the path the health probe requests, "/" by default. | ```map(object({ backend_fqdn = string host_names = optional(list(string), []) probe_path = optional(string, "/") }))``` | `{}` | no |
 | application\_gateway\_sku | Application Gateway SKU: Standard\_v2 or WAF\_v2. Used only when enable\_application\_gateway is true. WAF\_v2 adds a web application firewall policy in Prevention mode, and costs about 2.5 times as much. Basic isn't offered, because it's still in preview. See README.md. | `string` | `"Standard_v2"` | no |
 | bastion\_sku | Azure Bastion SKU: Basic, Standard, or Premium. Used only when enable\_bastion is true. Basic covers portal access for a small team. Changing the SKU later re-creates Bastion, because the hub module replaces it on any SKU change. Poland Central doesn't offer the free Developer SKU. | `string` | `"Basic"` | no |
 | enable\_application\_gateway | Create Azure Application Gateway v2 in the hub, with a public IP, to publish the web apps in application\_gateway\_sites to the internet. Adds significant monthly cost. See README.md and docs/adr/0018. | `bool` | `false` | no |

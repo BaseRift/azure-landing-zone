@@ -5,7 +5,7 @@
 
 ## Context
 
-[ADR 0007](0007-diagnostics-through-policy.md) lets `Deploy-Diag-LogsCat` create every diagnostic setting. That assignment uses the built-in initiative `0884adba-2312-4468-abeb-5422caed1038`. Its 139 member policies don't include one for `microsoft.web/sites`, the type of both App Service apps and Function Apps. So a web app gets no setting and sends no logs. It doesn't show as noncompliant either, because no assigned policy covers it. The test web app in `workloads/corp-example-vm` found the gap.
+[ADR 0007](0007-diagnostics-through-policy.md) lets `Deploy-Diag-LogsCat` create every diagnostic setting. That assignment uses the built-in initiative `0884adba-2312-4468-abeb-5422caed1038`. Its 139 member policies don't include one for `microsoft.web/sites`, the type of both App Service apps and Function Apps. So a web app gets no setting and sends no logs. It doesn't show as noncompliant either, because no assigned policy covers it.
 
 The ALZ library used to cover these types. It still contains `Deploy-Diagnostics-Website`, `Deploy-Diagnostics-Function`, and `Deploy-Diagnostics-WebServerFarm`, all marked deprecated. Each says, "This policy is superseded by built-in initiative" `0884adba`. So the move to the built-in initiative dropped App Service coverage. No Microsoft source that this project found explains why.
 

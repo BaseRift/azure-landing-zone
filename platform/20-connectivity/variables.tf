@@ -185,7 +185,7 @@ variable "application_gateway_max_capacity" {
 variable "application_gateway_sites" {
   description = <<-EOT
     Web apps that Application Gateway publishes on HTTP port 80, keyed by a short site name. For each site:
-    - backend_fqdn: the app's host name, for example, app-corp-example-web-prod-plc-001.azurewebsites.net. The gateway resolves it through the hub's private DNS zones, so it reaches the app's private endpoint, and connects with HTTPS.
+    - backend_fqdn: the app's host name, for example, app-shop-prod-plc-001.azurewebsites.net. The gateway resolves it through the hub's private DNS zones, so it reaches the app's private endpoint, and connects with HTTPS.
     - host_names: the public host names this site answers to. Leave it empty for at most one site, which then answers every request that no other site matches.
     - probe_path: the path the health probe requests, "/" by default.
   EOT
