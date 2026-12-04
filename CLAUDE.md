@@ -122,9 +122,10 @@ modules/                        the product (ADR 0019)
                                 connectivity: the 20-connectivity layer
                                 governance: the 30-governance layer, with the
                                 ALZ library in lib/
+                                bootstrap: CI/CD identities + optional state
+                                storage (plain azurerm, local state)
 examples/demo/                  the reference deployment, one state per root
-  bootstrap/                    CI/CD identities + optional state storage
-                                (plain azurerm, local state)
+  bootstrap/                    calls modules/bootstrap, always local state
   platform/                     root modules, one state each (10-, 20-, 30-)
   landing-zones/                one root module per landing zone, each one call to
                                 modules/subscription-vending (ADR 0008, ADR 0012)
@@ -167,7 +168,7 @@ Connectivity starts as hub-and-spoke in a single region.
 
 - Prefer AVM resource modules (`Azure/avm-res-*`) and pattern modules (`Azure/avm-ptn-*`).
 - Create a wrapper in `modules/` only when it adds opinions: naming, tags, diagnostics, fixed subnet layouts, or secure defaults. Don't create pass-through wrappers that re-expose every AVM variable.
-- `examples/demo/bootstrap/` intentionally uses plain `azurerm` resources to keep dependencies minimal.
+- `modules/bootstrap/` intentionally uses plain `azurerm` resources to keep dependencies minimal.
 - Write every other hand-written resource and data source with `azapi`, and build IDs with its provider functions. Build each `parent_id` once, as a named local such as `management_resource_group_id`, so lookups read by name. Add `azurerm` to a layer only when an AVM module needs it. See `docs/adr/0015-azapi-primary-provider.md`.
 - Set `enable_telemetry` explicitly from a variable that defaults to `false`, so no usage data goes to Microsoft without an opt-in.
 

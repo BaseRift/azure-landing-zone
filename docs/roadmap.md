@@ -9,7 +9,7 @@ This page lists what comes next and what's done. Each item gets checked off when
   - [x] Stage 2: extract `modules/management`.
   - [x] Stage 3: extract `modules/connectivity`.
   - [x] Stage 4: extract `modules/governance`, with `lib/` inside the module.
-  - [ ] Stage 5: extract `modules/bootstrap`.
+  - [x] Stage 5: extract `modules/bootstrap`.
   - [ ] Stage 6: changelog, a guide for clones and instance repositories, and the `v0.1.0` tag.
 - [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
 - [ ] Migrate state: turn on `create_state_storage`, add a git-ignored `backend.hcl` that every layer shares, and migrate each layer's state. Each layer sets only its own key in `providers.tf`, for example, `backend "azurerm" { key = "10-management.tfstate" }`. `examples/demo/bootstrap/` keeps local state.
