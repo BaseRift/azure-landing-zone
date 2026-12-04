@@ -73,7 +73,7 @@ az vm get-instance-view -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm
 
 ### Internet access, and what it means for Windows
 
-By default, the spoke has no outbound internet access. The VM boots and runs, but Windows can't reach the activation servers or Windows Update. After the activation grace period, Windows shows activation notices, and it gets no security updates. Turn on egress through the hub firewall before this VM runs anything that matters. See [Internet access](../../modules/subscription-vending/README.md#internet-access).
+By default, the spoke has no outbound internet access. The VM boots and runs, but Windows can't reach the activation servers or Windows Update. After the activation grace period, Windows shows activation notices, and it gets no security updates. Turn on egress through the hub firewall before this VM runs anything that matters. See [Internet access](../../../../modules/subscription-vending/README.md#internet-access).
 
 To check egress, connect to the VM, and run these commands in PowerShell:
 
@@ -85,7 +85,7 @@ slmgr.vbs /ato
 
 ### Host name
 
-The landing zone links the spoke to the hub's autoregistration zone, so the VM gets the name `corpex-vm-001.polandcentral.azure.local`. It uses Azure's default DNS, and the spoke is linked to every hub zone, so it can resolve private endpoints. See [Name resolution](../../modules/subscription-vending/README.md#name-resolution).
+The landing zone links the spoke to the hub's autoregistration zone, so the VM gets the name `corpex-vm-001.polandcentral.azure.local`. It uses Azure's default DNS, and the spoke is linked to every hub zone, so it can resolve private endpoints. See [Name resolution](../../../../modules/subscription-vending/README.md#name-resolution).
 
 The VM keeps its old DNS settings until it restarts. If the landing zone switches `spoke_dns_mode` and changes the spoke's DNS servers, restart the VM:
 
@@ -128,7 +128,7 @@ The local administrator stays as a break-glass account, for when Microsoft Entra
 1. In a PowerShell window, go to this folder, and copy the password:
 
    ```powershell
-   cd workloads/corp-example-vm
+   cd examples/demo/workloads/corp-example-vm
    terraform output -raw admin_password | Set-Clipboard
    ```
 
@@ -195,7 +195,7 @@ az vm run-command invoke -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-v
 
 ### Logs
 
-This layer has no monitoring code. The `Deploy-VM-Monitoring` policy in `30-governance` attaches the `id-ama-prod-plc-001` identity, installs the Azure Monitor Agent, and links the `dcr-vm-prod-plc-001` data collection rule from `10-management`. See [ADR 0014](../../docs/adr/0014-vm-monitoring-through-policy.md).
+This layer has no monitoring code. The `Deploy-VM-Monitoring` policy in `30-governance` attaches the `id-ama-prod-plc-001` identity, installs the Azure Monitor Agent, and links the `dcr-vm-prod-plc-001` data collection rule from `10-management`. See [ADR 0014](../../../../docs/adr/0014-vm-monitoring-through-policy.md).
 
 `main.tf` still lists the identity in `managed_identities`. The policy adds it to the VM, and if Terraform didn't know about it, the next apply would remove it. Then the policy would add it back, on every remediation.
 
@@ -240,7 +240,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd workloads/corp-example-vm
+   cd examples/demo/workloads/corp-example-vm
    cp terraform.tfvars.example terraform.tfvars
    ```
 

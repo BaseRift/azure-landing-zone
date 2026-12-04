@@ -59,7 +59,7 @@ Vale checks this style. See [Commands](#commands).
 - There's no CI/CD pipeline. The user runs Terraform from their local machine, signed in with `az login` (Azure CLI authentication).
 - Don't create GitHub Actions workflows unless the user asks.
 - Terraform state is local for every layer, with no `backend` block. See `docs/adr/0002-local-state-first.md`.
-- Keep the two managed identities that `bootstrap/` creates, and its state storage account behind `create_state_storage = false`, even though nothing uses them. `docs/roadmap.md` lists the pipeline and the state migration that will.
+- Keep the two managed identities that `examples/demo/bootstrap/` creates, and its state storage account behind `create_state_storage = false`, even though nothing uses them. `docs/roadmap.md` lists the pipeline and the state migration that will.
 - Work on feature branches with small commits and conventional commit messages (`feat:`, `fix:`, `docs:`, `chore:`).
 
 ## Commands
@@ -67,7 +67,7 @@ Vale checks this style. See [Commands](#commands).
 Run these commands in each Terraform layer:
 
 ```bash
-cd platform/<layer>
+cd examples/demo/platform/<layer>
 terraform init
 terraform fmt -recursive
 terraform validate
@@ -99,7 +99,7 @@ Don't run plain `vale .`. Vale doesn't read `.gitignore`, so it also lints the m
 
 ### Layers and state
 
-Each directory in `platform/` is a root module that you deploy as a layer with its own state file. Deploy layers in numeric order:
+Each directory in `examples/demo/platform/` is a root module that you deploy as a layer with its own state file. Deploy layers in numeric order:
 
 1. `10-management`: Log Analytics workspace, and the data collection rule and Azure Monitor Agent identity for VM monitoring.
 2. `20-connectivity`: Hub virtual network, private DNS zones, and an optional firewall.
@@ -114,15 +114,18 @@ When a layer needs a value from an earlier layer, look it up with a data source 
 ### Repository layout
 
 ```
-bootstrap/          CI/CD identities + optional state storage (plain azurerm, local state)
-modules/            naming: shared CAF name parts, no AVM
-                    subscription-vending: spoke + hub integration on
-                    avm-ptn-alz-sub-vending, with offline tests (ADR 0012)
-platform/           root modules, one state each (10-, 20-, 30-)
-landing-zones/      one root module per landing zone, each one call to
-                    modules/subscription-vending (ADR 0008, ADR 0012)
-workloads/          workload root modules that deploy into a landing zone
-docs/adr/           Architecture Decision Records (NNNN-title.md)
+modules/                        the product (ADR 0019)
+                                naming: shared CAF name parts, no AVM
+                                subscription-vending: spoke + hub integration on
+                                avm-ptn-alz-sub-vending, with offline tests (ADR 0012)
+examples/demo/                  the reference deployment, one state per root
+  bootstrap/                    CI/CD identities + optional state storage
+                                (plain azurerm, local state)
+  platform/                     root modules, one state each (10-, 20-, 30-)
+  landing-zones/                one root module per landing zone, each one call to
+                                modules/subscription-vending (ADR 0008, ADR 0012)
+  workloads/                    the sample workload, deployed into a landing zone
+docs/adr/                       Architecture Decision Records (NNNN-title.md)
 ```
 
 ### Management group hierarchy
@@ -144,7 +147,7 @@ Tenant Root Group
     └── alz-decommissioned
 ```
 
-`30-governance` builds this hierarchy with `Azure/avm-ptn-alz` and a custom architecture definition in `platform/30-governance/lib/`. Don't hand-write policy initiatives that the ALZ library already provides.
+`30-governance` builds this hierarchy with `Azure/avm-ptn-alz` and a custom architecture definition in `examples/demo/platform/30-governance/lib/`. Don't hand-write policy initiatives that the ALZ library already provides.
 
 Connectivity starts as hub-and-spoke in a single region.
 
@@ -160,7 +163,7 @@ Connectivity starts as hub-and-spoke in a single region.
 
 - Prefer AVM resource modules (`Azure/avm-res-*`) and pattern modules (`Azure/avm-ptn-*`).
 - Create a wrapper in `modules/` only when it adds opinions: naming, tags, diagnostics, fixed subnet layouts, or secure defaults. Don't create pass-through wrappers that re-expose every AVM variable.
-- `bootstrap/` intentionally uses plain `azurerm` resources to keep dependencies minimal.
+- `examples/demo/bootstrap/` intentionally uses plain `azurerm` resources to keep dependencies minimal.
 - Write every other hand-written resource and data source with `azapi`, and build IDs with its provider functions. Build each `parent_id` once, as a named local such as `management_resource_group_id`, so lookups read by name. Add `azurerm` to a layer only when an AVM module needs it. See `docs/adr/0015-azapi-primary-provider.md`.
 - Set `enable_telemetry` explicitly from a variable that defaults to `false`, so no usage data goes to Microsoft without an opt-in.
 

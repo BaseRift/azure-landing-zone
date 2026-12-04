@@ -15,9 +15,9 @@ The layers in this project follow the same split:
 
 | Layer | ALZ area | Deploys to |
 |---|---|---|
-| `platform/10-management` | Management | The management subscription, in `alz-management` |
-| `platform/20-connectivity` | Network topology and connectivity | The connectivity subscription, in `alz-connectivity` |
-| `platform/30-governance` | Governance and Resource organization | Management groups under `alz` |
+| `examples/demo/platform/10-management` | Management | The management subscription, in `alz-management` |
+| `examples/demo/platform/20-connectivity` | Network topology and connectivity | The connectivity subscription, in `alz-connectivity` |
+| `examples/demo/platform/30-governance` | Governance and Resource organization | Management groups under `alz` |
 
 Like full ALZ, this project uses separate management and connectivity subscriptions. See [Subscriptions](subscriptions.md).
 

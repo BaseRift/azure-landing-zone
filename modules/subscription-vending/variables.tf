@@ -24,7 +24,7 @@ variable "connectivity_subscription_id" {
 }
 
 variable "workload" {
-  description = "Workload component of resource names, for example, corp-example. workloads/ layers use the same value to find this spoke."
+  description = "Workload component of resource names, for example, corp-example. Workload layers use the same value to find this spoke."
   type        = string
 
   validation {

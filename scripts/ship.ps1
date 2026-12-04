@@ -134,7 +134,7 @@ try {
 
     # docs/policies.md is written by hand. This fails when it lists different
     # assignments from the archetypes that 30-governance deploys.
-    if ($changed | Where-Object { $_ -match '^platform/30-governance/lib/|^docs/policies\.md$' }) {
+    if ($changed | Where-Object { $_ -match '^examples/demo/platform/30-governance/lib/|^docs/policies\.md$' }) {
         python (Join-Path $PSScriptRoot 'check-policy-docs.py')
     }
 
@@ -142,7 +142,7 @@ try {
     # zones or workloads missing from the diagrams. Run it when the branch
     # changes something the site describes. Deleted files count too.
     $siteChanges = @(git diff --cached --name-only "origin/$default" |
-        Where-Object { $_ -match '\.md$|^site/|^scripts/build-site\.ps1$|^(landing-zones|workloads)/' })
+        Where-Object { $_ -match '\.md$|^site/|^scripts/build-site\.ps1$|^examples/demo/(landing-zones|workloads)/' })
     if ($siteChanges.Count -gt 0) {
         # A temporary folder, so a preview server on site/dist can't lock it.
         $siteOut = Join-Path ([System.IO.Path]::GetTempPath()) "baserift-site-$PID"

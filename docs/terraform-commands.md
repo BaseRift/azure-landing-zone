@@ -15,7 +15,7 @@ Layers that set a tenant ID or a subscription ID in `terraform.tfvars` use those
 
 ## Deploy a layer
 
-Run these commands inside the layer's folder, for example, `platform/30-governance`:
+Run these commands inside the layer's folder, for example, `examples/demo/platform/30-governance`:
 
 1. Copy the example variables file the first time, and fill in your values:
 
@@ -129,4 +129,4 @@ Check that `git status` doesn't list `terraform.tfvars`, `*.tfstate`, or `tfplan
 ## Learn more
 
 - [Terraform CLI documentation](https://developer.hashicorp.com/terraform/cli)
-- [Platform layers](../platform/README.md) in this repository
+- [Platform layers](../examples/demo/platform/README.md) in this repository

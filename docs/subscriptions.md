@@ -19,7 +19,7 @@ Tenant Root Group
     │   ├── alz-identity      (empty)
     │   └── alz-security      (empty)
     ├── alz-landingzones
-    │   ├── alz-corp          ← corp: landing-zones/corp-example
+    │   ├── alz-corp          ← corp: examples/demo/landing-zones/corp-example
     │   └── alz-online        (empty)
     ├── alz-sandbox           (empty)
     └── alz-decommissioned    (empty)
@@ -47,7 +47,10 @@ A small company starts with **three or four subscriptions**: two platform subscr
 
 ### Two platform subscriptions, not four
 
-CAF says: "Do not combine platform responsibilities into a single subscription." Full ALZ has four platform areas: management, connectivity, identity, and security. This project builds all four management groups, but creates subscriptions only for the two it uses. A small company doesn't run domain controllers or Microsoft Sentinel on day one, so identity and security subscriptions would stay empty. Add them when a customer needs them.
+<!-- vale Microsoft.Contractions = NO -->
+CAF says: "Do not combine platform responsibilities into a single subscription."
+<!-- vale Microsoft.Contractions = YES -->
+Full ALZ has four platform areas: management, connectivity, identity, and security. This project builds all four management groups, but creates subscriptions only for the two it uses. A small company doesn't run domain controllers or Microsoft Sentinel on day one, so identity and security subscriptions would stay empty. Add them when a customer needs them.
 
 ### Separate production from nonproduction
 
@@ -64,15 +67,15 @@ Each layer takes the ID of the subscription it deploys to, such as `management_s
 To add an identity or security subscription, follow these steps:
 
 1. Create the new subscription.
-2. Add its placement to `subscription_placement` in `platform/30-governance/main.tf`. The `alz-identity` and `alz-security` groups already exist.
+2. Add its placement to `subscription_placement` in `examples/demo/platform/30-governance/main.tf`. The `alz-identity` and `alz-security` groups already exist.
 3. Apply `30-governance`.
 
 To add a workload subscription, follow these steps:
 
 1. Create the new subscription.
-2. Add it to `landing_zone_subscriptions` in `platform/30-governance/terraform.tfvars`, with the group `corp`, `online`, or `sandbox`.
+2. Add it to `landing_zone_subscriptions` in `examples/demo/platform/30-governance/terraform.tfvars`, with the group `corp`, `online`, or `sandbox`.
 3. Apply `30-governance`.
-4. Copy `landing-zones/corp-example` to a new folder, and apply it.
+4. Copy `examples/demo/landing-zones/corp-example` to a new folder, and apply it.
 
 Subscription vending will replace steps 2 to 4 later.
 

@@ -24,7 +24,7 @@ The identities and the resource group are free. The storage account costs well u
 
 Every other layer will eventually store its state in the storage account this layer creates. Bootstrap can't store its state in a storage account that doesn't exist yet. That's the chicken-and-egg problem, so bootstrap always keeps a local `terraform.tfstate`. Back it up.
 
-For now, all layers use local state. See [ADR 0002](../docs/adr/0002-local-state-first.md).
+For now, all layers use local state. See [ADR 0002](../../../docs/adr/0002-local-state-first.md).
 
 ### Why two identities
 
@@ -58,14 +58,14 @@ When it's on, the storage account uses secure defaults:
 
 - Terraform 1.9 or later.
 - Azure CLI, signed in with `az login --tenant <tenant>` to the tenant you want.
-- The `Owner` role, or `Contributor` plus `User Access Administrator`, on the management subscription. Bootstrap lives there, as the ALZ accelerator recommends. See [ADR 0005](../docs/adr/0005-separate-platform-subscriptions.md). You need `User Access Administrator` only when `create_state_storage = true`, because of the role assignments.
+- The `Owner` role, or `Contributor` plus `User Access Administrator`, on the management subscription. Bootstrap lives there, as the ALZ accelerator recommends. See [ADR 0005](../../../docs/adr/0005-separate-platform-subscriptions.md). You need `User Access Administrator` only when `create_state_storage = true`, because of the role assignments.
 
 ## Usage
 
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd bootstrap
+   cd examples/demo/bootstrap
    cp terraform.tfvars.example terraform.tfvars
    ```
 
@@ -89,7 +89,7 @@ When it's on, the storage account uses secure defaults:
 1. Set `create_state_storage = true`, and add your object ID to `local_operator_object_ids`.
 2. Run `terraform plan -out tfplan` and `terraform apply tfplan`.
 3. Copy the `state_storage_account_name` output into `backend.hcl` at the repository root.
-4. Migrate each layer as described in [ADR 0002](../docs/adr/0002-local-state-first.md).
+4. Migrate each layer as described in [ADR 0002](../../../docs/adr/0002-local-state-first.md).
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

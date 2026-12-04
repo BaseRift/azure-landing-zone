@@ -2,6 +2,7 @@
 # both scripts, so deploy and destroy can't drift apart.
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
+$demoRoot = Join-Path $repoRoot 'examples/demo'
 
 # Deploy order. Destroy uses the same list reversed.
 $groups = @('bootstrap', 'platform', 'landing-zones', 'workloads')
@@ -25,8 +26,8 @@ function Get-StatusColor([string]$Status) {
     Lists the Terraform layers in deploy or destroy order.
 
 .DESCRIPTION
-    A layer is bootstrap/ or a direct subfolder of platform/, landing-zones/, or
-    workloads/ that contains providers.tf. Platform layers deploy in name order,
+    A layer is examples/demo/bootstrap/ or a direct subfolder of platform/,
+    landing-zones/, or workloads/ in examples/demo/ that contains providers.tf. Platform layers deploy in name order,
     so their number prefixes (10-, 20-, 30-) set the order.
 #>
 function Get-Layer {
@@ -42,7 +43,7 @@ function Get-Layer {
     $layers = foreach ($group in $groups) {
         if ($group -eq 'bootstrap' -and -not $IncludeBootstrap) { continue }
 
-        $groupPath = Join-Path $repoRoot $group
+        $groupPath = Join-Path $demoRoot $group
         if (-not (Test-Path $groupPath)) { continue }
 
         $folders = if ($group -eq 'bootstrap') {

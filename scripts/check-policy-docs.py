@@ -1,12 +1,12 @@
 """Check that docs/policies.md lists the policy assignments that 30-governance deploys.
 
 The tables in docs/policies.md are written by hand, so they can drift from the
-archetypes in platform/30-governance/lib/. This script rebuilds each management
+archetypes in examples/demo/platform/30-governance/lib/. This script rebuilds each management
 group's assignment list from the archetypes, and compares it with the group's
 table and with the "At a glance" counts.
 
 The root_lite archetype overrides the ALZ library's root archetype, which
-terraform init downloads to platform/30-governance/.alzlib/. Without that
+terraform init downloads to examples/demo/platform/30-governance/.alzlib/. Without that
 folder, the script skips the alz group and says so.
 
 Run it from the repository root:
@@ -25,8 +25,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-LIB = ROOT / "platform" / "30-governance" / "lib"
-ALZLIB = ROOT / "platform" / "30-governance" / ".alzlib"
+LIB = ROOT / "examples" / "demo" / "platform" / "30-governance" / "lib"
+ALZLIB = ROOT / "examples" / "demo" / "platform" / "30-governance" / ".alzlib"
 DOC = ROOT / "docs" / "policies.md"
 
 
@@ -122,7 +122,7 @@ def main():
 
     for group, names in expected.items():
         if names is None:
-            print(f"Skipped {group}: run terraform init in platform/30-governance to download the ALZ library.")
+            print(f"Skipped {group}: run terraform init in examples/demo/platform/30-governance to download the ALZ library.")
             continue
         listed = documented.get(group)
         if listed is None:
@@ -141,12 +141,12 @@ def main():
             problems.append(f"'At a glance' total says {total}, but the groups deploy {real_total}.")
 
     if problems:
-        print(f"{DOC.relative_to(ROOT)} doesn't match platform/30-governance/lib/:")
+        print(f"{DOC.relative_to(ROOT)} doesn't match examples/demo/platform/30-governance/lib/:")
         for problem in problems:
             print(f"  - {problem}")
         return 1
 
-    print(f"{DOC.relative_to(ROOT)} matches the archetypes in platform/30-governance/lib/.")
+    print(f"{DOC.relative_to(ROOT)} matches the archetypes in examples/demo/platform/30-governance/lib/.")
     return 0
 
 

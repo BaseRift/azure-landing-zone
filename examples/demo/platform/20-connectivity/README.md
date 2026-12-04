@@ -1,6 +1,6 @@
 # 20-connectivity
 
-The connectivity layer creates the hub network that workload networks (spokes) connect to, and the private Domain Name System (DNS) zones that every private endpoint registers in. Deploy it second, before `30-governance`, because governance's `Deploy-Private-DNS-Zones` policy needs these zones. Governance then places the connectivity subscription in the `alz-connectivity` management group, and its `Deploy-Diag-LogsCat` policy sends the hub's resource logs to the workspace that `10-management` creates. See [ADR 0004](../../docs/adr/0004-governance-last.md).
+The connectivity layer creates the hub network that workload networks (spokes) connect to, and the private Domain Name System (DNS) zones that every private endpoint registers in. Deploy it second, before `30-governance`, because governance's `Deploy-Private-DNS-Zones` policy needs these zones. Governance then places the connectivity subscription in the `alz-connectivity` management group, and its `Deploy-Diag-LogsCat` policy sends the hub's resource logs to the workspace that `10-management` creates. See [ADR 0004](../../../../docs/adr/0004-governance-last.md).
 
 It wraps these AVM modules:
 
@@ -32,12 +32,12 @@ Each feature sits behind a flag. They all default to `false`, except the private
 | `enable_private_dns_zones` | The Private Link DNS zones and the autoregistration zone. Default `true`. | None |
 | `enable_firewall` | Azure Firewall, a firewall policy with egress rules, two public IPs, and route tables. `firewall_sku_tier` picks the tier, `Basic` by default. See [Internet egress](#internet-egress). | `AzureFirewallSubnet`, /26, and `AzureFirewallManagementSubnet`, /26, for Basic |
 | `enable_bastion` | Azure Bastion and a public IP. `bastion_sku` picks the SKU, `Basic` by default. | `AzureBastionSubnet`, /26 |
-| `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-standby with one public IP. See [ADR 0011](../../docs/adr/0011-point-to-site-vpn-with-entra-id.md). | `GatewaySubnet`, /27 |
+| `enable_vpn_gateway` | A zone-redundant VPN gateway, `VpnGw1AZ`, active-standby with one public IP. See [ADR 0011](../../../../docs/adr/0011-point-to-site-vpn-with-entra-id.md). | `GatewaySubnet`, /27 |
 | `enable_vpn_point_to_site` | Point-to-site VPN on that gateway: users connect from their own devices with the Azure VPN Client and sign in with Microsoft Entra ID. Needs `enable_vpn_gateway`. Clients get IPs from `vpn_client_address_pool`, `172.16.200.0/24` by default. See [Point-to-site access](#point-to-site-access). | None, it uses `GatewaySubnet` |
 | `enable_expressroute_gateway` | A zone-redundant ExpressRoute gateway, `ErGw1AZ`. You also need an ExpressRoute circuit. | `GatewaySubnet`, /27 |
 | `enable_ddos_protection` | An Azure DDoS Network Protection plan, attached to the hub. | None |
 | `enable_application_gateway` | Application Gateway v2, `agw-hub-prod-plc-001`, with a public IP and an NSG on its subnet. It publishes the apps in `application_gateway_sites` on HTTP port 80. `application_gateway_sku` picks `Standard_v2`, the default, or `WAF_v2`. See [Inbound web traffic](#inbound-web-traffic). | `snet-agw-hub-prod-plc-001`, /24, the second /24 of the hub |
-| `enable_private_dns_resolver` | Azure DNS Private Resolver with one inbound endpoint, named `dns`, with a static IP. Turn it on when VPN users, offices, or on-premises networks must resolve private endpoints, and set `spoke_dns_mode = "resolver"` in each landing zone. Until then, spokes link to the zones for free. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md). | `dns-resolver`, /28 |
+| `enable_private_dns_resolver` | Azure DNS Private Resolver with one inbound endpoint, named `dns`, with a static IP. Turn it on when VPN users, offices, or on-premises networks must resolve private endpoints, and set `spoke_dns_mode = "resolver"` in each landing zone. Until then, spokes link to the zones for free. See [ADR 0009](../../../../docs/adr/0009-spoke-dns-links-first.md). | `dns-resolver`, /28 |
 
 The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand. Its subnets all fit in the first /24. The gateway subnet is this layer's own, so it takes the second /24.
 
@@ -54,7 +54,7 @@ Both rules allow traffic from `address_space`, so they cover every spoke in the 
 
 Basic has no DNS proxy, so network rules can't use FQDNs. That's why the activation rule uses IPs. See [Azure Firewall features by SKU](https://learn.microsoft.com/azure/firewall/features-by-sku).
 
-Each spoke opts in with its own route table. In `landing-zones/corp-example`, set `route_internet_through_hub_firewall = true` after the firewall exists. See [ADR 0010](../../docs/adr/0010-egress-through-hub-firewall.md).
+Each spoke opts in with its own route table. In `landing-zones/corp-example`, set `route_internet_through_hub_firewall = true` after the firewall exists. See [ADR 0010](../../../../docs/adr/0010-egress-through-hub-firewall.md).
 
 ### Point-to-site access
 
@@ -76,15 +76,15 @@ To turn it on and connect:
 
 Keep these points in mind:
 
-- VPN clients use their own DNS, so they can't resolve the private DNS zones. Connect by IP, or turn on `enable_private_dns_resolver` and add its inbound IP to the profile. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md).
+- VPN clients use their own DNS, so they can't resolve the private DNS zones. Connect by IP, or turn on `enable_private_dns_resolver` and add its inbound IP to the profile. See [ADR 0009](../../../../docs/adr/0009-spoke-dns-links-first.md).
 - Any user in the tenant can sign in to the VPN. Use Conditional Access to limit who can connect.
 - `vpn_client_address_pool` mustn't overlap the hub, the spokes, or the home and office networks your users connect from.
 
-See [ADR 0011](../../docs/adr/0011-point-to-site-vpn-with-entra-id.md).
+See [ADR 0011](../../../../docs/adr/0011-point-to-site-vpn-with-entra-id.md).
 
 ### Inbound web traffic
 
-Application Gateway is a reverse proxy in the hub. It accepts web requests on its public IP, and opens its own connection to an app that stays private in a landing zone. One gateway serves every app you list in `application_gateway_sites`. See [ADR 0018](../../docs/adr/0018-shared-ingress-in-the-hub.md).
+Application Gateway is a reverse proxy in the hub. It accepts web requests on its public IP, and opens its own connection to an app that stays private in a landing zone. One gateway serves every app you list in `application_gateway_sites`. See [ADR 0018](../../../../docs/adr/0018-shared-ingress-in-the-hub.md).
 
 A request takes this path:
 
@@ -119,7 +119,7 @@ To publish an app:
 
 Keep these points in mind:
 
-- The listener is HTTP only, so traffic between the browser and the gateway isn't encrypted. Don't publish anything with sign-in or personal data until the HTTPS listener exists. The [roadmap](../../docs/roadmap.md) lists it.
+- The listener is HTTP only, so traffic between the browser and the gateway isn't encrypted. Don't publish anything with sign-in or personal data until the HTTPS listener exists. The [roadmap](../../../../docs/roadmap.md) lists it.
 - With `Standard_v2`, nothing filters attacks such as SQL injection. `application_gateway_sku = "WAF_v2"` adds a WAF policy in Prevention mode with the Microsoft default rule set 2.1.
 - The gateway subnet has no route table. The firewall's route table would send `0.0.0.0/0` to the firewall, and Application Gateway v2 doesn't support that. See [Supported user-defined routes](https://learn.microsoft.com/azure/application-gateway/configuration-infrastructure#supported-user-defined-routes).
 - The gateway returns `502 Bad Gateway` while a site's back end is down or not deployed yet.
@@ -164,13 +164,13 @@ Pick the range before you deploy. Changing it later replaces the hub and breaks 
 
 When you create a private endpoint, for example, for a storage account, its name must resolve to the private IP instead of the public one. Azure does this through a private DNS zone, such as `privatelink.blob.core.windows.net`, linked to the network that does the lookup.
 
-ALZ keeps one copy of each zone in the connectivity subscription, linked to the hub. The `Deploy-Private-DNS-Zones` policy in `alz-corp` then adds a DNS record to the right zone for each new private endpoint. `30-governance` deploys after this layer, so the zones exist when it assigns the policy. See [ADR 0004](../../docs/adr/0004-governance-last.md). See [Private Link and DNS integration at scale](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/private-link-and-dns-integration-at-scale).
+ALZ keeps one copy of each zone in the connectivity subscription, linked to the hub. The `Deploy-Private-DNS-Zones` policy in `alz-corp` then adds a DNS record to the right zone for each new private endpoint. `30-governance` deploys after this layer, so the zones exist when it assigns the policy. See [ADR 0004](../../../../docs/adr/0004-governance-last.md). See [Private Link and DNS integration at scale](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/private-link-and-dns-integration-at-scale).
 
 ### Names
 
-The module has its own default names, such as `vnet-hub-polandcentral-001`. This layer overrides them with the [ADR 0001](../../docs/adr/0001-naming-convention.md) pattern and the [CAF abbreviations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations). CAF has no abbreviation for a DDoS protection plan, so `ddos` is this project's choice.
+The module has its own default names, such as `vnet-hub-polandcentral-001`. This layer overrides them with the [ADR 0001](../../../../docs/adr/0001-naming-convention.md) pattern and the [CAF abbreviations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations). CAF has no abbreviation for a DDoS protection plan, so `ddos` is this project's choice.
 
-The module fills the instance number itself, through a `${sequence}` placeholder. It starts at `instance` and counts up when it creates several resources of one type, as [ADR 0001](../../docs/adr/0001-naming-convention.md#instance) describes. For example, if a VPN gateway had two public IPs, they'd get `-001` and `-002`.
+The module fills the instance number itself, through a `${sequence}` placeholder. It starts at `instance` and counts up when it creates several resources of one type, as [ADR 0001](../../../../docs/adr/0001-naming-convention.md#instance) describes. For example, if a VPN gateway had two public IPs, they'd get `-001` and `-002`.
 
 One name doesn't follow the pattern: the module names the ExpressRoute gateway's IP configuration `vnetGatewayConfig001`. It's a setting inside the gateway, not a resource of its own, so this layer leaves it.
 
@@ -178,7 +178,7 @@ The module names the DNS zone links itself, for example, `vnet_link-azure_acr_re
 
 ### Diagnostic settings
 
-This layer doesn't create diagnostic settings. The `Deploy-Diag-LogsCat` policy that `30-governance` assigns at `alz` adds them, and sends the logs to the central workspace, `log-management-prod-plc-001`. This is the ALZ design principle of [policy-driven governance](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-principles#policy-driven-governance). It's also why the hub module has no input for diagnostic settings. See [ADR 0007](../../docs/adr/0007-diagnostics-through-policy.md).
+This layer doesn't create diagnostic settings. The `Deploy-Diag-LogsCat` policy that `30-governance` assigns at `alz` adds them, and sends the logs to the central workspace, `log-management-prod-plc-001`. This is the ALZ design principle of [policy-driven governance](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-principles#policy-driven-governance). It's also why the hub module has no input for diagnostic settings. See [ADR 0007](../../../../docs/adr/0007-diagnostics-through-policy.md).
 
 The policy is a `DeployIfNotExists` initiative. It adds a setting named `setByPolicy-LogAnalytics`, with the `allLogs` category group, to each supported resource:
 
@@ -206,7 +206,7 @@ Keep these points in mind:
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd platform/20-connectivity
+   cd examples/demo/platform/20-connectivity
    cp terraform.tfvars.example terraform.tfvars
    ```
 

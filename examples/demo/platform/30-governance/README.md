@@ -1,19 +1,19 @@
 # 30-governance
 
-The governance layer builds the management group hierarchy, assigns the Azure Policy guardrails, and places the management and connectivity subscriptions in their groups under `alz-platform`. Deploy it last, after `10-management` and `20-connectivity`, because its policies need the Log Analytics workspace and the private DNS zones. See [ADR 0004](../../docs/adr/0004-governance-last.md).
+The governance layer builds the management group hierarchy, assigns the Azure Policy guardrails, and places the management and connectivity subscriptions in their groups under `alz-platform`. Deploy it last, after `10-management` and `20-connectivity`, because its policies need the Log Analytics workspace and the private DNS zones. See [ADR 0004](../../../../docs/adr/0004-governance-last.md).
 
-It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/avm-ptn-alz/azurerm/0.22.0) pattern module. A custom library in `lib/` trims the full Azure landing zone (ALZ) architecture to the BaseRift design. See [ADR 0003](../../docs/adr/0003-trimmed-alz-library.md).
+It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/avm-ptn-alz/azurerm/0.22.0) pattern module. A custom library in `lib/` trims the full Azure landing zone (ALZ) architecture to the BaseRift design. See [ADR 0003](../../../../docs/adr/0003-trimmed-alz-library.md).
 
 ## What it creates
 
 | Resource | Count | Why |
 |---|---|---|
-| Management groups | 11 | The hierarchy in [Management groups](../../docs/management-groups.md). |
-| Policy assignments | 34 | The guardrails in [Policies](../../docs/policies.md). |
+| Management groups | 11 | The hierarchy in [Management groups](../../../../docs/management-groups.md). |
+| Policy assignments | 34 | The guardrails in [Policies](../../../../docs/policies.md). |
 | Policy definitions and initiatives | About 190 | The ALZ custom definitions, deployed at `alz`. A definition does nothing until something assigns it. |
 | Custom role definitions | 5 | The ALZ custom roles, deployed at `alz`. |
-| Role assignments | About 45 | Give the policy assignments' managed identities the permissions to deploy and modify resources. Four of them, `ama_identity_operator`, are this layer's own: they let the VM monitoring policies attach the Azure Monitor Agent identity. See [ADR 0014](../../docs/adr/0014-vm-monitoring-through-policy.md). |
-| Subscription placement | 2, plus one for each landing zone | Moves the management subscription into `alz-management`, the connectivity subscription into `alz-connectivity`, and each entry in `landing_zone_subscriptions` into its group. See [ADR 0008](../../docs/adr/0008-landing-zones-before-vending.md). |
+| Role assignments | About 45 | Give the policy assignments' managed identities the permissions to deploy and modify resources. Four of them, `ama_identity_operator`, are this layer's own: they let the VM monitoring policies attach the Azure Monitor Agent identity. See [ADR 0014](../../../../docs/adr/0014-vm-monitoring-through-policy.md). |
+| Subscription placement | 2, plus one for each landing zone | Moves the management subscription into `alz-management`, the connectivity subscription into `alz-connectivity`, and each entry in `landing_zone_subscriptions` into its group. See [ADR 0008](../../../../docs/adr/0008-landing-zones-before-vending.md). |
 
 Management groups, policy definitions, and policy assignments have no cost. The policies that would turn on paid services are removed or disabled.
 
@@ -52,7 +52,7 @@ Some policies point at resources that earlier layers create, and `avm-ptn-alz` c
 | `Deploy-Private-DNS-Zones` | The private DNS zones | `20-connectivity` |
 | `Deploy-VM-Monitoring` and `Deploy-VMSS-Monitoring` | The VM data collection rule and the Azure Monitor Agent identity | `10-management` |
 
-So `main.tf` looks up these resources with data sources. If either layer isn't deployed, `terraform plan` fails early with `Resource not found`, before anything changes. See [ADR 0004](../../docs/adr/0004-governance-last.md).
+So `main.tf` looks up these resources with data sources. If either layer isn't deployed, `terraform plan` fails early with `Resource not found`, before anything changes. See [ADR 0004](../../../../docs/adr/0004-governance-last.md).
 
 The `alz` provider also needs every value to be known at plan time. A data source fits, because Terraform reads it during the plan.
 
@@ -100,7 +100,7 @@ The display name is the name everyone sees at the top of the hierarchy in the Az
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd platform/30-governance
+   cd examples/demo/platform/30-governance
    cp terraform.tfvars.example terraform.tfvars
    ```
 
@@ -148,14 +148,14 @@ The policy also expects `polandcentral.data.privatelink.azurecr.io`, for the dat
 
 4. Follow the tasks in the Azure portal under **Policy** > **Remediation** > **Remediation tasks**.
 
-The script is safe to run again. See [Resources that already exist](../../docs/policies.md#resources-that-already-exist).
+The script is safe to run again. See [Resources that already exist](../../../../docs/policies.md#resources-that-already-exist).
 
 ### Upgrade the ALZ library
 
 1. Change `ref` in `providers.tf` to the new release.
 2. Run `terraform plan`, and read every change to the policy definitions and assignments.
 3. Check the release notes for renamed or retired assignments, and update the allow-lists in `lib/` and the tables in `docs/policies.md`.
-4. Check `Deploy-MDFC-Config-H224` for new paid Defender plans that default to on. See [Paid Defender plans](../../docs/policies.md#paid-defender-plans).
+4. Check `Deploy-MDFC-Config-H224` for new paid Defender plans that default to on. See [Paid Defender plans](../../../../docs/policies.md#paid-defender-plans).
 5. Check whether `avm-ptn-alz` now has an input for management group display names. If it does, replace the per-customer edit in the architecture file with a variable.
 
 <!-- BEGIN_TF_DOCS -->

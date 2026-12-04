@@ -4,8 +4,15 @@ This page lists what comes next and what's done. Each item gets checked off when
 
 ## Next
 
+- [ ] Modules and demo deployment ([ADR 0019](adr/0019-versioned-modules-and-demo-example.md)), in stages:
+  - [x] Stage 1: move every root into `examples/demo/`, with no other change.
+  - [ ] Stage 2: extract `modules/management`.
+  - [ ] Stage 3: extract `modules/connectivity`.
+  - [ ] Stage 4: extract `modules/governance`, with `lib/` inside the module.
+  - [ ] Stage 5: extract `modules/bootstrap`.
+  - [ ] Stage 6: changelog, a guide for clones and instance repositories, and the `v0.1.0` tag.
 - [ ] Deploy the platform: `10-management`, `20-connectivity`, then `30-governance`, and run remediation.
-- [ ] Migrate state: turn on `create_state_storage`, add a git-ignored `backend.hcl` that every layer shares, and migrate each layer's state. Each layer sets only its own key in `providers.tf`, for example, `backend "azurerm" { key = "10-management.tfstate" }`. `bootstrap/` keeps local state.
+- [ ] Migrate state: turn on `create_state_storage`, add a git-ignored `backend.hcl` that every layer shares, and migrate each layer's state. Each layer sets only its own key in `providers.tf`, for example, `backend "azurerm" { key = "10-management.tfstate" }`. `examples/demo/bootstrap/` keeps local state.
 - [ ] Role model: assign Azure roles to Microsoft Entra groups at management group scope, not to individual users. For example, platform owners on `alz-platform`, network operators on `alz-connectivity`, and readers on `alz`. Decide whether Terraform creates the groups or only references them, and cover break-glass accounts and Privileged Identity Management. Record the design in an ADR.
 - [ ] CI checks: a GitHub Actions workflow that runs `terraform fmt -check`, `terraform validate`, TFLint, `terraform test`, Vale, and `scripts/check-policy-docs.py` on each pull request, with no Azure sign-in. Then make `scripts/ship.ps1` wait for it before it merges.
 - [ ] Alerts: an action group in `10-management`, and add back `Deploy-SvcHealth-BuiltIn` for service health alerts. Decide who gets the alerts. See [Known gaps](security-baseline.md#known-gaps).
@@ -17,10 +24,10 @@ This page lists what comes next and what's done. Each item gets checked off when
 
 ## Later
 
-- [ ] A Function App workload in its own `workloads/` folder, with a private endpoint, as the PaaS example for corp landing zones. It's also a private back end to publish through Application Gateway. Check the plan's price first. `Deploy-Diag-FunctionApp` in `30-governance` already covers its logs.
+- [ ] A Function App workload in its own `examples/demo/workloads/` folder, with a private endpoint, as the PaaS example for corp landing zones. It's also a private back end to publish through Application Gateway. Check the plan's price first. `Deploy-Diag-FunctionApp` in `30-governance` already covers its logs.
 
 - [ ] VM change tracking: `Deploy-VM-ChangeTrack` and `Deploy-VMSS-ChangeTrack`, with their own data collection rule in `10-management`. Check the ingestion cost first.
-- [ ] GitHub Actions pipeline: plan on each pull request, apply with approval, and sign in with OIDC through the `bootstrap` identities. First, check that the repository's GitHub plan supports required reviewers on the `prod` environment. If it doesn't, limit `prod` to the `main` branch, or start apply jobs only by hand.
+- [ ] GitHub Actions pipeline: plan on each pull request, apply with approval, and sign in with OIDC through the `bootstrap` identities. For customers on Azure DevOps, add federated credentials for a service connection, and test how a job reads a referenced BaseRift release with Git ([ADR 0019](adr/0019-versioned-modules-and-demo-example.md)). First, check that the repository's GitHub plan supports required reviewers on the `prod` environment. If it doesn't, limit `prod` to the `main` branch, or start apply jobs only by hand.
 - [ ] Choose a host for the documentation site, and publish it from GitHub Actions. No layer deploys it ([ADR 0017](adr/0017-documentation-site-outside-the-landing-zone.md)).
 - [ ] Config-driven vending: many landing zones from one root module, through `modules/subscription-vending`.
 - [ ] Generate the site's spoke diagram from the landing zone map, once config-driven vending exists, so it can't drift. Until then, the site build fails when a landing zone has no shape.

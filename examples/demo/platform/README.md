@@ -26,7 +26,7 @@ Deploy the layers in numeric order. A layer can depend on earlier layers, never 
 | [`20-connectivity`](20-connectivity/) | Hub virtual network, private DNS zones, and optional firewall, Bastion, and gateways | Nothing |
 | [`30-governance`](30-governance/) | Management groups, policy assignments, and the platform subscription placements | `10-management` and `20-connectivity`: some policy role assignments are created on the workspace and on the private DNS zones |
 
-Order the layers by what their resources need, not by how important they seem. Governance comes last, because its policies need the workspace and the private DNS zones. See [ADR 0004](../docs/adr/0004-governance-last.md).
+Order the layers by what their resources need, not by how important they seem. Governance comes last, because its policies need the workspace and the private DNS zones. See [ADR 0004](../../../docs/adr/0004-governance-last.md).
 
 The numbers aren't a CAF standard. They show the deploy order, and the gaps leave room for new layers, such as `15-identity`, without renaming anything. The names match Azure landing zone [design areas](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-areas).
 
@@ -38,7 +38,7 @@ Each layer keeps its own state, so:
 - Plans are faster, because Terraform refreshes only one layer's resources.
 - A future pipeline can give each layer only the permissions it needs.
 
-For now, state is local: `terraform.tfstate` in each layer's folder. After the state migration, each layer stores its state as a separate blob, such as `30-governance.tfstate`, in the storage account that `bootstrap` creates. See [ADR 0002](../docs/adr/0002-local-state-first.md).
+For now, state is local: `terraform.tfstate` in each layer's folder. After the state migration, each layer stores its state as a separate blob, such as `30-governance.tfstate`, in the storage account that `bootstrap` creates. See [ADR 0002](../../../docs/adr/0002-local-state-first.md).
 
 ## Share values between layers
 

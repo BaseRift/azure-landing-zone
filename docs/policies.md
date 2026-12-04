@@ -2,7 +2,7 @@
 
 This page lists the Azure Policy assignments on each management group, and explains how policies work. Use it as a quick reference when someone asks why a request was denied, or why a resource shows as noncompliant.
 
-`platform/30-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except three custom assignments of built-in policies.
+`examples/demo/platform/30-governance` deploys these assignments through `avm-ptn-alz`. Every assignment comes from the official [ALZ library](https://github.com/Azure/Azure-Landing-Zones-Library) at release `platform/alz/2026.11.0`, except three custom assignments of built-in policies.
 
 For the groups themselves, see [Management groups](management-groups.md).
 
@@ -39,7 +39,7 @@ Some assignments change a resource after Terraform creates it, so the workload's
 | An Azure SQL database | `Deploy-SQL-TDE` | Transparent Data Encryption | `alz-landingzones` |
 | A private endpoint | `Deploy-Private-DNS-Zones` | A DNS zone group that registers the endpoint in the hub's private DNS zone | `alz-corp` |
 
-Each of these uses the `DeployIfNotExists` effect. It acts about 10 minutes after Azure creates the resource, and `terraform plan` doesn't show what it adds. Resources that existed before the assignment need [remediation](../platform/30-governance/README.md#run-remediation-after-apply).
+Each of these uses the `DeployIfNotExists` effect. It acts about 10 minutes after Azure creates the resource, and `terraform plan` doesn't show what it adds. Resources that existed before the assignment need [remediation](../examples/demo/platform/30-governance/README.md#run-remediation-after-apply).
 
 When Terraform code relies on one of these, add a comment that names the assignment, so the reader knows where the missing piece comes from.
 
@@ -145,7 +145,7 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 
 `Deploy-MDFC-Config-H224` turns each Defender plan on or off through a parameter, such as `enableAscForServers`. The ALZ library sets twelve of them to `Disabled` in its default values.
 
-`enableAscForAI`, for Defender for AI Services, isn't in the library's default values, and the initiative's own default is `DeployIfNotExists`. Without an override, a remediation task would turn that paid plan on in every subscription. `platform/30-governance/main.tf` sets it to `Disabled` in `policy_assignments_to_modify`.
+`enableAscForAI`, for Defender for AI Services, isn't in the library's default values, and the initiative's own default is `DeployIfNotExists`. Without an override, a remediation task would turn that paid plan on in every subscription. `examples/demo/platform/30-governance/main.tf` sets it to `Disabled` in `policy_assignments_to_modify`.
 
 > [!CAUTION]
 > After each library upgrade, check the initiative for new `enableAscFor*` parameters whose default is `DeployIfNotExists`, and set each one to `Disabled` in `main.tf`. Otherwise, the next remediation run turns that plan on.
@@ -154,12 +154,12 @@ No assignments. Workloads here inherit from `alz` and `alz-landingzones`, and pu
 
 `Deploy-VM-Monitoring` and `Deploy-VMSS-Monitoring` attach the `id-ama-prod-plc-001` identity to each VM, install the Azure Monitor Agent, and link the `dcr-vm-prod-plc-001` data collection rule. The rule sends performance counters, Windows warnings and errors, Security audit failures, and Linux syslog to the central workspace. See [ADR 0014](adr/0014-vm-monitoring-through-policy.md).
 
-`platform/30-governance/main.tf` changes two library defaults:
+`examples/demo/platform/30-governance/main.tf` changes two library defaults:
 
 - `enableProcessesAndDependencies` is `false`. The library sets `true`, which adds the Dependency Agent and its map data to every VM's ingestion.
 - Each assignment's identity gets **Managed Identity Operator** on the agent identity. The policy needs it to attach the identity, and `avm-ptn-alz` can't grant it, because the identity sits outside the assignment's scope.
 
-A workload that creates VMs in Terraform must attach the identity itself. Otherwise, the next apply removes it. See `workloads/corp-example-vm/main.tf`.
+A workload that creates VMs in Terraform must attach the identity itself. Otherwise, the next apply removes it. See `examples/demo/workloads/corp-example-vm/main.tf`.
 
 ## Dropped assignments, and when to add them back
 
@@ -226,7 +226,7 @@ When you assign a new policy, Azure doesn't delete or change resources that alre
 - **Audit:** Existing resources show as noncompliant.
 - **Modify and DeployIfNotExists:** These act on new and updated resources only. To fix existing resources, start a **remediation task**.
 
-`platform/30-governance/scripts/policy-remediation.ps1` creates the remediation tasks. Run it after each governance apply, and after you move a subscription into a management group. It's idempotent: it skips compliant policies, policies whose effect is no longer `DeployIfNotExists` or `Modify`, and policies that already have a running or recently finished task. Run it with `-WhatIf` first to see what it would create.
+`examples/demo/platform/30-governance/scripts/policy-remediation.ps1` creates the remediation tasks. Run it after each governance apply, and after you move a subscription into a management group. It's idempotent: it skips compliant policies, policies whose effect is no longer `DeployIfNotExists` or `Modify`, and policies that already have a running or recently finished task. Run it with `-WhatIf` first to see what it would create.
 
 Audit findings, such as the Microsoft cloud security benchmark checks in `Deploy-MCSB2-Monitoring`, can't be remediated. Fix them by hand or in code.
 

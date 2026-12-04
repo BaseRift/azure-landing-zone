@@ -42,14 +42,14 @@ An archetype is a named bundle of policy assignments. Each management group gets
 | Definition | `*_lite.alz_archetype_definition.yaml` | The ten child groups | An allow-list: it names every assignment to keep. A library upgrade can't add assignments without a code change. |
 | Override | `root_lite.alz_archetype_override.yaml` | The `alz` root group | A change list: it starts from Microsoft's `root` archetype, removes nine assignments, and adds three. Microsoft's `root` archetype also deploys the policy definitions that the other groups need. |
 
-[ADR 0003](../../../docs/adr/0003-trimmed-alz-library.md) explains why.
+[ADR 0003](../../../../../docs/adr/0003-trimmed-alz-library.md) explains why.
 
 ### Policy assignments
 
 Each name in an archetype points to a policy assignment file. Most of them come from Microsoft's library. This folder has three custom assignments of built-in policies:
 
 - `Allowed-Locations.alz_policy_assignment.json`, because Microsoft's library doesn't restrict regions.
-- `Deploy-Diag-AppService.alz_policy_assignment.json` and `Deploy-Diag-FunctionApp.alz_policy_assignment.json`, because `Deploy-Diag-LogsCat` doesn't cover App Service apps or Function Apps. See [ADR 0016](../../../docs/adr/0016-app-service-diagnostics-through-policy.md).
+- `Deploy-Diag-AppService.alz_policy_assignment.json` and `Deploy-Diag-FunctionApp.alz_policy_assignment.json`, because `Deploy-Diag-LogsCat` doesn't cover App Service apps or Function Apps. See [ADR 0016](../../../../../docs/adr/0016-app-service-diagnostics-through-policy.md).
 
 The values in these files are placeholders. `main.tf` sets the real list of regions from the `allowed_locations` variable, and the real workspace ID from its workspace lookup.
 
@@ -57,8 +57,8 @@ The values in these files are placeholders. `main.tf` sets the real list of regi
 
 | You want to | Do this |
 |---|---|
-| Add or drop a policy on a management group | Add or remove a line in that group's `*_lite` archetype file. Update [Policies](../../../docs/policies.md). |
-| Add a management group | Add it to `alz-lite.alz_architecture_definition.yaml`, and create an archetype file for it. Update [Management groups](../../../docs/management-groups.md). |
+| Add or drop a policy on a management group | Add or remove a line in that group's `*_lite` archetype file. Update [Policies](../../../../../docs/policies.md). |
+| Add a management group | Add it to `alz-lite.alz_architecture_definition.yaml`, and create an archetype file for it. Update [Management groups](../../../../../docs/management-groups.md). |
 | Change a policy parameter, such as the allowed regions | Don't edit this folder. Use `policy_assignments_to_modify` or `policy_default_values` in `main.tf`, or a variable in `terraform.tfvars`. |
 | Upgrade Microsoft's library | Follow [Upgrade the ALZ library](../README.md#upgrade-the-alz-library). |
 

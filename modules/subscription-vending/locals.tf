@@ -22,7 +22,7 @@ locals {
   hub_dns_resource_group_id = provider::azapi::subscription_resource_id(var.connectivity_subscription_id, "Microsoft.Resources/resourceGroups", [local.hub.dns_resource_group_name])
   hub_dns_resolver_id       = provider::azapi::resource_group_resource_id(var.connectivity_subscription_id, local.hub.resource_group_name, "Microsoft.Network/dnsResolvers", [local.hub.dns_resolver_name])
 
-  # workloads/ layers look these up by name, so modules/naming holds the one copy.
+  # Workload layers look these up by name, so modules/naming holds the one copy.
   spoke_names           = module.naming.spoke_names
   resource_group_name   = local.spoke_names.network_resource_group
   virtual_network_name  = local.spoke_names.virtual_network

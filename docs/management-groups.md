@@ -2,7 +2,7 @@
 
 This page explains what each management group in the hierarchy is for. Use it as a quick reference when you decide where a subscription belongs, or when someone asks why a group exists.
 
-`platform/30-governance` builds this hierarchy.
+`examples/demo/platform/30-governance` builds this hierarchy.
 
 ## The hierarchy
 
@@ -56,7 +56,7 @@ You don't place subscriptions directly in this group. It holds the policies that
 
 ### `alz-management`: Monitoring and operations
 
-This group holds the management subscription. It runs the central Log Analytics workspace that every subscription sends logs to, and the pipeline identities from [`bootstrap`](../bootstrap/README.md).
+This group holds the management subscription. It runs the central Log Analytics workspace that every subscription sends logs to, and the pipeline identities from [`bootstrap`](../examples/demo/bootstrap/README.md).
 
 ### `alz-connectivity`: The hub network
 
@@ -82,7 +82,7 @@ Its two child groups add the rules that differ between private and public worklo
 
 This group is for workloads that people reach only through the internal network, such as internal apps and line-of-business systems.
 
-Policies here are the strictest on networking. They deny public network access on platform as a service (PaaS) services, so workloads reach them through private endpoints. They also deny public IP addresses on network interfaces, and they block VPN and ExpressRoute gateways, because connectivity belongs in the hub. No policy creates or checks the peering to the hub. Each landing zone sets it up, for example, `landing-zones/corp-example`.
+Policies here are the strictest on networking. They deny public network access on platform as a service (PaaS) services, so workloads reach them through private endpoints. They also deny public IP addresses on network interfaces, and they block VPN and ExpressRoute gateways, because connectivity belongs in the hub. No policy creates or checks the peering to the hub. Each landing zone sets it up, for example, `examples/demo/landing-zones/corp-example`.
 
 ### `alz-online`: Internet-facing workloads
 

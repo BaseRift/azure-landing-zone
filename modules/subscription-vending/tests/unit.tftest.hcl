@@ -63,12 +63,12 @@ run "defaults_match_corp_example" {
 
   assert {
     condition     = output.resource_group_name == "rg-corp-example-network-prod-plc-001"
-    error_message = "The resource group name changed. workloads/ layers look it up by name."
+    error_message = "The resource group name changed. Workload layers look it up by name."
   }
 
   assert {
     condition     = output.virtual_network_name == "vnet-corp-example-prod-plc-001"
-    error_message = "The network name changed. workloads/ layers look it up by name."
+    error_message = "The network name changed. Workload layers look it up by name."
   }
 
   assert {

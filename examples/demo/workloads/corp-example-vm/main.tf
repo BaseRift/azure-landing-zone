@@ -1,5 +1,5 @@
 module "naming" {
-  source = "../../modules/naming"
+  source = "../../../../modules/naming"
 
   location     = var.location
   environment  = var.environment

@@ -15,7 +15,7 @@
     A rerun is safe: layers that are already deployed show NoChanges.
 
 .PARAMETER IncludeBootstrap
-    Also deploy bootstrap/, the CI/CD identities, as the first layer.
+    Also deploy examples/demo/bootstrap/, the CI/CD identities, as the first layer.
 
 .PARAMETER AllowDestroy
     Apply plans that destroy or replace resources. Without it, such a plan
@@ -190,11 +190,11 @@ Write-Host ("`nDone in {0:hh\:mm\:ss}." -f ((Get-Date) - $started)) -ForegroundC
 if ($PlanOnly) {
     Write-Host '-PlanOnly is set. Nothing was applied.'
 }
-elseif ($layers | Where-Object { $_.Name -eq 'platform/30-governance' -and $_.Status -eq 'Applied' }) {
+elseif ($layers | Where-Object { $_.Name -eq 'examples/demo/platform/30-governance' -and $_.Status -eq 'Applied' }) {
     Write-Host @'
 
 Next: remediate resources that existed before the policies. Wait about 30 minutes for
-the first compliance scan, and then run this from platform/30-governance:
+the first compliance scan, and then run this from examples/demo/platform/30-governance:
 
   ./scripts/policy-remediation.ps1 -WhatIf
   ./scripts/policy-remediation.ps1

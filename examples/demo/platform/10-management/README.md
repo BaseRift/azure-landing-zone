@@ -1,6 +1,6 @@
 # 10-management
 
-The management layer creates the central Log Analytics workspace that every platform and workload resource sends its logs to. It also creates the identity and the data collection rule that the Azure Monitor Agent uses on every VM. Deploy it first, before `30-governance`, because governance policies and their role assignments need the workspace. See [ADR 0004](../../docs/adr/0004-governance-last.md).
+The management layer creates the central Log Analytics workspace that every platform and workload resource sends its logs to. It also creates the identity and the data collection rule that the Azure Monitor Agent uses on every VM. Deploy it first, before `30-governance`, because governance policies and their role assignments need the workspace. See [ADR 0004](../../../../docs/adr/0004-governance-last.md).
 
 It wraps four AVM resource modules:
 
@@ -53,7 +53,7 @@ The resource modules create only what's needed: one identity and one rule. The r
 
 ### What the data collection rule collects
 
-The `Deploy-VM-Monitoring` policy in `30-governance` links one rule to each VM, so this rule has to serve every VM, on Windows and on Linux. It has no `kind`, and each agent skips the sources for the other operating system. See [ADR 0014](../../docs/adr/0014-vm-monitoring-through-policy.md).
+The `Deploy-VM-Monitoring` policy in `30-governance` links one rule to each VM, so this rule has to serve every VM, on Windows and on Linux. It has no `kind`, and each agent skips the sources for the other operating system. See [ADR 0014](../../../../docs/adr/0014-vm-monitoring-through-policy.md).
 
 | Source | Filter | Table |
 |---|---|---|
@@ -103,7 +103,7 @@ If you don't need the old name, keep the default and change `instance` to `002` 
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd platform/10-management
+   cd examples/demo/platform/10-management
    cp terraform.tfvars.example terraform.tfvars
    ```
 

@@ -2,7 +2,7 @@
 
 This landing zone prepares a workload subscription in `alz-corp` for a private workload. It creates a spoke network peered to the hub, with one app subnet behind a network security group. The platform team owns it. The workload team deploys into it from [`workloads/corp-example-vm`](../../workloads/corp-example-vm/).
 
-It's one call to [`modules/subscription-vending`](../../modules/subscription-vending/), which wraps the AVM module [`Azure/avm-ptn-alz-sub-vending`](https://registry.terraform.io/modules/Azure/avm-ptn-alz-sub-vending/azure/0.3.4). The module holds the hub integration that every spoke shares: peering, name resolution, internet egress, names, and tags. This folder only says how the corp example differs. See [ADR 0008](../../docs/adr/0008-landing-zones-before-vending.md) and [ADR 0012](../../docs/adr/0012-spoke-module.md).
+It's one call to [`modules/subscription-vending`](../../../../modules/subscription-vending/), which wraps the AVM module [`Azure/avm-ptn-alz-sub-vending`](https://registry.terraform.io/modules/Azure/avm-ptn-alz-sub-vending/azure/0.3.4). The module holds the hub integration that every spoke shares: peering, name resolution, internet egress, names, and tags. This folder only says how the corp example differs. See [ADR 0008](../../../../docs/adr/0008-landing-zones-before-vending.md) and [ADR 0012](../../../../docs/adr/0012-spoke-module.md).
 
 ## What it creates
 
@@ -16,11 +16,11 @@ It's one call to [`modules/subscription-vending`](../../modules/subscription-ven
 | Peerings | `peer-corp-example-to-hub-prod-plc-001` and `peer-hub-to-corp-example-prod-plc-001` | The hub side is in the **connectivity subscription**. |
 | Private DNS zone links | `vnetlink-corp-example-prod-plc-001` | In each hub zone, and in `polandcentral.azure.local` with autoregistration. In the **connectivity subscription**. |
 
-For why each resource exists, see [What it creates](../../modules/subscription-vending/README.md#what-it-creates) in the module.
+For why each resource exists, see [What it creates](../../../../modules/subscription-vending/README.md#what-it-creates) in the module.
 
 ## Cost
 
-Everything here is free. See [Cost](../../modules/subscription-vending/README.md#cost) in the module.
+Everything here is free. See [Cost](../../../../modules/subscription-vending/README.md#cost) in the module.
 
 ## Platform team and workload team
 
@@ -32,10 +32,10 @@ This repository follows the split with separate folders and states. `30-governan
 
 The module README explains each of these in detail:
 
-- **Internet access:** turn on `enable_firewall` in `20-connectivity`, then set `route_internet_through_hub_firewall = true` here. See [Internet access](../../modules/subscription-vending/README.md#internet-access).
-- **VPN users:** set `use_hub_gateway = true` after the hub gateway exists. With egress on, also set `vpn_client_address_pool`. See [Peering and gateways](../../modules/subscription-vending/README.md#peering-and-gateways).
-- **DNS for VPN users and offices:** switch `spoke_dns_mode` to `resolver`. See [Name resolution](../../modules/subscription-vending/README.md#name-resolution).
-- **More subnets:** add a key to `subnets` in `main.tf`. See [Subnets](../../modules/subscription-vending/README.md#subnets).
+- **Internet access:** turn on `enable_firewall` in `20-connectivity`, then set `route_internet_through_hub_firewall = true` here. See [Internet access](../../../../modules/subscription-vending/README.md#internet-access).
+- **VPN users:** set `use_hub_gateway = true` after the hub gateway exists. With egress on, also set `vpn_client_address_pool`. See [Peering and gateways](../../../../modules/subscription-vending/README.md#peering-and-gateways).
+- **DNS for VPN users and offices:** switch `spoke_dns_mode` to `resolver`. See [Name resolution](../../../../modules/subscription-vending/README.md#name-resolution).
+- **More subnets:** add a key to `subnets` in `main.tf`. See [Subnets](../../../../modules/subscription-vending/README.md#subnets).
 
 ## Add another landing zone
 
@@ -59,7 +59,7 @@ The module README explains each of these in detail:
 1. Copy the example variables file, and fill in your values:
 
    ```bash
-   cd landing-zones/corp-example
+   cd examples/demo/landing-zones/corp-example
    cp terraform.tfvars.example terraform.tfvars
    ```
 

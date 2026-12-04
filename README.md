@@ -55,7 +55,7 @@ Rough monthly list prices in USD, in Poland Central. Each layer's `README.md` ha
 
 ### What you need
 
-- A Microsoft Entra ID tenant, and permission to create management groups, policy assignments, and role assignments under the tenant root group. Owner on the tenant root group covers all three. See [`30-governance`](platform/30-governance/README.md).
+- A Microsoft Entra ID tenant, and permission to create management groups, policy assignments, and role assignments under the tenant root group. Owner on the tenant root group covers all three. See [`30-governance`](examples/demo/platform/30-governance/README.md).
 - At least three subscriptions: management, connectivity, and one for each landing zone. See [Subscriptions](docs/subscriptions.md).
 - Owner on each subscription, for the person or pipeline that deploys.
 - Terraform 1.11 or later and the Azure CLI. See [Get started](#get-started).
@@ -77,32 +77,32 @@ The full Azure landing zone reference architecture targets large enterprises. Th
 
 ## Layers
 
-Each layer is a separate Terraform root module with its own state. Deploy them in order, because later layers read values from earlier ones.
+The demo deployment in [`examples/demo/`](examples/demo/platform/README.md) has one root module for each layer, each with its own state. Deploy them in order, because later layers read values from earlier ones.
 
 The three platform layers cover four of the eight ALZ design areas. See [Design area coverage](docs/platform-areas.md#design-area-coverage) for the other four, and what's planned.
 
 | Layer | Purpose |
 |---|---|
-| [`bootstrap`](bootstrap/) | Pipeline identities, and optional state storage. |
-| [`platform/10-management`](platform/10-management/) | Log Analytics workspace, and the data collection rule and identity that VM monitoring uses. |
-| [`platform/20-connectivity`](platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, gateways, and Application Gateway. |
-| [`platform/30-governance`](platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. |
-| [`landing-zones/corp-example`](landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub, built with [`modules/subscription-vending`](modules/subscription-vending/). Needs `30-governance` to place its subscription first. |
-| [`workloads/corp-example-vm`](workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke. Needs `landing-zones/corp-example`. |
+| [`bootstrap`](examples/demo/bootstrap/) | Pipeline identities, and optional state storage. |
+| [`platform/10-management`](examples/demo/platform/10-management/) | Log Analytics workspace, and the data collection rule and identity that VM monitoring uses. |
+| [`platform/20-connectivity`](examples/demo/platform/20-connectivity/) | Hub virtual network, private Domain Name System (DNS) zones, and optional firewall, Bastion, gateways, and Application Gateway. |
+| [`platform/30-governance`](examples/demo/platform/30-governance/) | Management group hierarchy, ALZ policies, and every subscription placement. Needs `10-management` and `20-connectivity`. |
+| [`landing-zones/corp-example`](examples/demo/landing-zones/corp-example/) | Example corp landing zone: a spoke network peered to the hub, built with [`modules/subscription-vending`](modules/subscription-vending/). Needs `30-governance` to place its subscription first. |
+| [`workloads/corp-example-vm`](examples/demo/workloads/corp-example-vm/) | Example workload: a small Windows VM in the corp spoke. Needs `landing-zones/corp-example`. |
 
 ## Repository layout
 
 | Folder | What's in it |
 |---|---|
-| `bootstrap/` | Pipeline identities and optional state storage, with plain `azurerm` resources and local state. |
-| `platform/` | The platform layers: root modules with one state each (`10-`, `20-`, `30-`). |
-| `landing-zones/` | One root module per landing zone, each a call to `modules/subscription-vending`. See [ADR 0012](docs/adr/0012-spoke-module.md). |
-| `workloads/` | Workload root modules that deploy into a landing zone. |
-| `modules/` | Child modules that the layers call, such as wrappers over AVM. |
+| `modules/` | The product: the modules that every deployment calls, such as wrappers over AVM. |
+| `examples/demo/bootstrap/` | Pipeline identities and optional state storage, with plain `azurerm` resources and local state. |
+| `examples/demo/platform/` | The platform layers: root modules with one state each (`10-`, `20-`, `30-`). |
+| `examples/demo/landing-zones/` | One root module per landing zone, each a call to `modules/subscription-vending`. See [ADR 0012](docs/adr/0012-spoke-module.md). |
+| `examples/demo/workloads/` | The sample workload, a root module that deploys into a landing zone. |
 | `docs/` | Reference pages for management groups, subscriptions, and policies, and the [architecture decision records](docs/adr/README.md). |
 | `site/` | This documentation site, built from the Markdown docs. See [ADR 0013](docs/adr/0013-documentation-site.md). |
 
-`bootstrap/` and each folder under `platform/`, `landing-zones/`, and `workloads/` is a root module that you deploy, with its own state. You never deploy the folders in `modules/` directly. See [Platform layers](platform/README.md).
+`bootstrap/` and each folder under `platform/`, `landing-zones/`, and `workloads/` in `examples/demo/` is a root module that you deploy, with its own state. You never deploy the folders in `modules/` directly. Your own deployment copies these roots and tailors them, and leaves `modules/` as it is. See [ADR 0019](docs/adr/0019-versioned-modules-and-demo-example.md). See [Platform layers](examples/demo/platform/README.md).
 
 ## Get started
 
@@ -120,7 +120,7 @@ winget install Microsoft.AzureCLI
    az account set --subscription <subscription-id>
    ```
 
-2. Deploy [`bootstrap`](bootstrap/README.md). It keeps its own local state, and the deploy script below leaves it alone.
+2. Deploy [`bootstrap`](examples/demo/bootstrap/README.md). It keeps its own local state, and the deploy script below leaves it alone.
 3. In each layer that you want, copy `terraform.tfvars.example` to `terraform.tfvars`, and fill in your values.
 4. [Deploy the layers](#deploy) in order.
 
@@ -142,7 +142,7 @@ After it applies `30-governance`, the script reminds you to run [remediation](#r
 
 ### Remediate existing resources
 
-After a governance apply, run `./platform/30-governance/scripts/policy-remediation.ps1 -WhatIf`, and then the same command without `-WhatIf`. It creates Azure Policy remediation tasks for resources that existed before a policy reached them. See [Run remediation after apply](platform/30-governance/README.md#run-remediation-after-apply).
+After a governance apply, run `./examples/demo/platform/30-governance/scripts/policy-remediation.ps1 -WhatIf`, and then the same command without `-WhatIf`. It creates Azure Policy remediation tasks for resources that existed before a policy reached them. See [Run remediation after apply](examples/demo/platform/30-governance/README.md#run-remediation-after-apply).
 
 ### Tear down
 
@@ -156,7 +156,7 @@ After a governance apply, run `./platform/30-governance/scripts/policy-remediati
 
 The script finds every layer with state and destroys them in reverse dependency order: workloads, landing zones, `30-governance`, `20-connectivity`, and then `10-management`. It plans every layer first, shows a summary, and asks you to type `yes` one time. It stops at the first failure, and a rerun skips layers that are already empty.
 
-Both scripts leave `bootstrap/` alone unless you add `-IncludeBootstrap`. Resources that policy remediation created aren't in any state file, so check for leftovers in the portal afterward.
+Both scripts leave `examples/demo/bootstrap/` alone unless you add `-IncludeBootstrap`. Resources that policy remediation created aren't in any state file, so check for leftovers in the portal afterward.
 
 ## Learn more
 

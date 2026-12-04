@@ -16,7 +16,7 @@
     run the script again.
 
 .PARAMETER IncludeBootstrap
-    Also destroy bootstrap/, the CI/CD identities, as the last layer.
+    Also destroy examples/demo/bootstrap/, the CI/CD identities, as the last layer.
 
 .PARAMETER PlanOnly
     Plan and summarize, then stop without destroying anything.
@@ -199,5 +199,5 @@ Check these by hand:
   example the Defender for Cloud export resource group. Look for leftovers in the portal.
 - Unless permanently_delete_workspace_on_destroy is true in 10-management, the Log
   Analytics workspace stays soft-deleted for 14 days, and its name can't be reused
-  until then. See platform/10-management/README.md.
+  until then. See examples/demo/platform/10-management/README.md.
 '@

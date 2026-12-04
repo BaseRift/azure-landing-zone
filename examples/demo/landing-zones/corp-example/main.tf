@@ -2,7 +2,7 @@
 # peering, DNS, egress routes, names, and tags. This file only says how the
 # corp example differs. See docs/adr/0012.
 module "vending" {
-  source = "../../modules/subscription-vending"
+  source = "../../../../modules/subscription-vending"
 
   workload_subscription_id     = var.workload_subscription_id
   connectivity_subscription_id = var.connectivity_subscription_id
