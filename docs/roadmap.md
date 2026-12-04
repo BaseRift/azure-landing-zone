@@ -6,7 +6,7 @@ This page lists what comes next and what's done. Each item gets checked off when
 
 - [ ] Modules and demo deployment ([ADR 0019](adr/0019-versioned-modules-and-demo-example.md)), in stages:
   - [x] Stage 1: move every root into `examples/demo/`, with no other change.
-  - [ ] Stage 2: extract `modules/management`.
+  - [x] Stage 2: extract `modules/management`.
   - [ ] Stage 3: extract `modules/connectivity`.
   - [ ] Stage 4: extract `modules/governance`, with `lib/` inside the module.
   - [ ] Stage 5: extract `modules/bootstrap`.

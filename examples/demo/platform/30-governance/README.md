@@ -17,7 +17,7 @@ It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/a
 
 Management groups, policy definitions, and policy assignments have no cost. The policies that would turn on paid services are removed or disabled.
 
-The one cost this layer causes is indirect. With `enable_vm_monitoring` on, the default, every VM in a landing zone or platform subscription sends logs to the workspace, and you pay for that ingestion. See the cost section in the [`10-management` README](../10-management/README.md#cost).
+The one cost this layer causes is indirect. With `enable_vm_monitoring` on, the default, every VM in a landing zone or platform subscription sends logs to the workspace, and you pay for that ingestion. See the cost section in the [`management` module README](../../../../modules/management/README.md#cost).
 
 Management groups and policy assignments don't support tags, so the tagging rule for other layers doesn't apply here.
 
