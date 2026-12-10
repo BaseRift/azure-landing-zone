@@ -23,14 +23,14 @@ It wraps four AVM resource modules:
 
 ## Cost
 
-The resource group is free. The workspace uses the `PerGB2018` pricing tier: you pay for each GB of data it ingests, and 30 days of retention are included. See [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/).
+The resource group is free. The workspace uses the `PerGB2018` pricing tier: you pay for each GB of data it ingests, and 31 days of retention are included. The workspace keeps data for 30 days by default. See [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/).
 
 The identity and the data collection rule are free. The Azure Monitor Agent is free too, but each VM that it runs on adds ingestion.
 
 | Item | Price in Poland Central | Source |
 |---|---|---|
 | Analytics logs ingestion | USD 2.99 per GB, after 5 GB free each month per billing account | [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices), December 2026 |
-| Retention up to 30 days | Included | [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/) |
+| Retention up to 31 days | Included | [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/) |
 
 A small platform with few resources ingests little data. The biggest sources are usually resource logs from busy services and VM logs. Each VM's volume depends on its events, so measure it after a day instead of guessing:
 
@@ -109,7 +109,7 @@ module "management" {
 }
 ```
 
-To use a release from another repository, set `source` to `git::https://github.com/<org>/<repo>.git//modules/management?ref=<tag>`. See [ADR 0019](../../docs/adr/0019-versioned-modules-and-demo-example.md).
+To use a release from another repository, set `source` to `git::https://github.com/BaseRift/azure-landing-zone.git//modules/management?ref=<tag>`. See [ADR 0019](../../docs/adr/0019-versioned-modules-and-demo-example.md).
 
 The plan shows a `Deprecated value used` warning from inside the resource group module. It refers to an `azapi` attribute that the AVM module still sets, and you can ignore it.
 

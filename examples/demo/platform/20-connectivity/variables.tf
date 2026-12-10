@@ -51,7 +51,7 @@ variable "address_space" {
 }
 
 variable "enable_private_dns_zones" {
-  description = "Create the Azure Private Link private DNS zones, linked to the hub."
+  description = "Create the Azure Private Link private DNS zones, linked to the hub. On by default, because 30-governance and private endpoints need them. Costs about USD 19 a month."
   type        = bool
   default     = true
 }

@@ -2,6 +2,17 @@
 
 This page explains where the terms *management*, *governance*, and *connectivity* come from, and what each one is responsible for. Use it to decide which layer a new resource or policy belongs in.
 
+## What a landing zone is
+
+A landing zone is the prepared environment that workloads "land" in. It sets up the things every workload needs, once, in a consistent way:
+
+- **Governance:** management groups and Azure Policy, so rules apply automatically.
+- **Management:** central logging and monitoring.
+- **Connectivity:** a hub network that workload networks (spokes) connect to.
+- **Identity:** who can do what, and where.
+
+The full Azure landing zone reference architecture targets large enterprises. The BaseRift Landing Zone Accelerator keeps the same principles with fewer moving parts.
+
 ## Where the terms come from
 
 All three terms come from the Azure landing zone (ALZ) guidance in the Cloud Adoption Framework (CAF). ALZ uses them in two ways:
@@ -82,9 +93,9 @@ CAF defines eight [design areas](https://learn.microsoft.com/azure/cloud-adoptio
 | Design area | Coverage | Where | Next |
 |---|---|---|---|
 | Management | Covered | `10-management` | Alerts and an action group, and backup |
-| Network topology and connectivity | Covered | `20-connectivity` | Subscription vending, and multi-region |
+| Network topology and connectivity | Covered | `20-connectivity` | Config-driven vending, and multi-region |
 | Governance | Covered | `30-governance` | Nothing planned |
-| Resource organization | Covered | `30-governance` | `modules/subscription-vending` |
+| Resource organization | Covered | `30-governance` | Config-driven vending |
 | Identity and access management | Partial | `bootstrap` creates the pipeline identities. `alz-identity` has no subscription. | A role model for Microsoft Entra groups |
 | Security | Partial | `30-governance` configures Microsoft Defender for Cloud through policy. `alz-security` has no subscription. | Microsoft Sentinel, when a customer needs it |
 | Platform automation and DevOps | Partial | The Terraform layers, `bootstrap`, and Vale | The state migration and the pipeline |

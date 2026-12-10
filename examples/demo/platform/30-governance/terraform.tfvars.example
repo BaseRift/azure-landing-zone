@@ -5,8 +5,9 @@
 # terraform.tfvars is git-ignored, so your IDs and email stay local.
 
 tenant_id                    = "00000000-0000-0000-0000-000000000000"
-management_subscription_id   = "00000000-0000-0000-0000-000000000000"
-connectivity_subscription_id = "00000000-0000-0000-0000-000000000000"
+# The two subscriptions must be different. The plan fails if they match.
+management_subscription_id   = "00000000-0000-0000-0000-000000000001"
+connectivity_subscription_id = "00000000-0000-0000-0000-000000000002"
 security_contact_email       = "security@example.com"
 
 # Landing zone subscriptions to place. Apply this layer before you deploy

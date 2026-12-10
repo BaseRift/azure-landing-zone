@@ -8,7 +8,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 |---|---|---|
 | 0001 | [Naming convention](0001-naming-convention.md): the CAF pattern `<type>-<workload>-<env>-<region>-<instance>`, with no organization prefix. | Accepted |
 | 0002 | [Local Terraform state first](0002-local-state-first.md): every layer keeps local state until the migration, and `examples/demo/bootstrap/` keeps it for good. | Accepted |
-| 0003 | [Trimmed ALZ library on avm-ptn-alz](0003-trimmed-alz-library.md): the official ALZ library, trimmed to 28 policy assignments, with exact version pins. | Accepted |
+| 0003 | [Trimmed ALZ library on avm-ptn-alz](0003-trimmed-alz-library.md): the official ALZ library, trimmed to 28 policy assignments at the time (34 today), with exact version pins. | Accepted |
 | 0004 | [Deploy governance last](0004-governance-last.md): management, then connectivity, then governance, because the policies need the workspace and the DNS zones. | Accepted |
 | 0005 | [Full CAF platform hierarchy with separate platform subscriptions](0005-separate-platform-subscriptions.md): all four platform groups, with subscriptions only where something is deployed. | Accepted |
 | 0006 | [One Terraform state per platform layer](0006-one-state-per-layer.md): each platform area is its own root module, and layers find each other by name. | Accepted |
@@ -25,7 +25,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0017 | [Build the documentation site here, and host it outside the landing zone](0017-documentation-site-outside-the-landing-zone.md): the build from ADR 0013 stays, and no layer deploys the site. | Superseded by 0021 |
 | 0018 | [Shared ingress through Application Gateway in the hub](0018-shared-ingress-in-the-hub.md): one Standard_v2 gateway in `20-connectivity` publishes private apps from the spokes, with WAF_v2 one variable away. | Accepted |
 | 0019 | [Ship BaseRift as modules, with a demo deployment in examples](0019-versioned-modules-and-demo-example.md): platform layers become modules in `modules/`, `examples/demo/` deploys them, and customers tailor roots and config, not modules. | Accepted |
-| 0020 | [A BaseRift home page, with each product's site under its own path](0020-brand-home-and-product-sites.md): the brand home page is `/`, the Landing Zone site moves to `/landing-zone/`, and one build and design serve both. | Accepted |
+| 0020 | [A BaseRift home page, with each accelerator's site under its own path](0020-brand-home-and-product-sites.md): the brand home page is `/`, the Landing Zone site moves to `/landing-zone/`, and one build and design serve both. | Accepted; build location superseded by 0021 |
 | 0021 | [Move the documentation site to its own repository](0021-site-in-its-own-repository.md): the site builds from a clone of this repository in a sibling folder, and this repository doesn't depend on it. | Accepted |
 | 0022 | [Keep an instance repository that references a release](0022-instance-repository-that-references-a-release.md): a separate repository calls `modules/` by git source pinned to the latest tag, and each release updates it and plans it. | Accepted |
 

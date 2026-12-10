@@ -2,7 +2,7 @@
 # terraform.tfvars is git-ignored, so your IDs stay local.
 
 tenant_id                  = "00000000-0000-0000-0000-000000000000"
-management_subscription_id = "00000000-0000-0000-0000-000000000000"
+management_subscription_id = "00000000-0000-0000-0000-000000000001"
 owner                      = "platform-team"
 
 # Optional. These are the defaults.

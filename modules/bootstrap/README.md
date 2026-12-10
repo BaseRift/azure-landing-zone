@@ -2,7 +2,7 @@
 
 This module creates what must exist before the rest of the platform. That's the identities a future GitHub Actions pipeline signs in with, and the storage account for Terraform state.
 
-You run it once, by hand, from your own machine, before any other layer. It uses plain `azurerm` resources instead of Azure Verified Modules (AVM), to keep its dependencies minimal.
+You run its root once, by hand, from your own machine, before you deploy any platform layer. It uses plain `azurerm` resources instead of Azure Verified Modules (AVM), to keep its dependencies minimal.
 
 ## What it creates
 
@@ -16,13 +16,15 @@ You run it once, by hand, from your own machine, before any other layer. It uses
 | Blob container (off) | `tfstate` | One state file per layer. |
 | Role assignments (off) | `Storage Blob Data Contributor` | For both identities and the people in `local_operator_object_ids`. |
 
-The identities and the resource group are free. The storage account costs well under one euro a month at this size.
+## Cost
+
+The identities and the resource group are free. The storage account, when you turn on `create_state_storage`, costs well under USD 1 a month at this size, because state files are a few MB.
 
 ## Key concepts
 
 ### Why bootstrap keeps local state
 
-Every other layer will eventually store its state in the storage account this layer creates. Bootstrap can't store its state in a storage account that doesn't exist yet. That's the chicken-and-egg problem, so bootstrap always keeps a local `terraform.tfstate`. Back it up.
+Every other layer will eventually store its state in the storage account this module creates. Bootstrap can't store its state in a storage account that doesn't exist yet. That's the chicken-and-egg problem, so bootstrap always keeps a local `terraform.tfstate`. Back it up.
 
 For now, all layers use local state. See [ADR 0002](../../docs/adr/0002-local-state-first.md).
 

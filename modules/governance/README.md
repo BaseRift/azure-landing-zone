@@ -2,7 +2,7 @@
 
 This module builds the management group hierarchy, assigns the Azure Policy guardrails, and places the management and connectivity subscriptions in their groups under `alz-platform`. Deploy it last, after `10-management` and `20-connectivity`, because its policies need the Log Analytics workspace and the private DNS zones. See [ADR 0004](../../docs/adr/0004-governance-last.md).
 
-It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/avm-ptn-alz/azurerm/0.22.0) pattern module. A custom library in `lib/` trims the full Azure landing zone (ALZ) architecture to the BaseRift design. See [ADR 0003](../../docs/adr/0003-trimmed-alz-library.md).
+It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/avm-ptn-alz/azurerm/0.22.0) pattern module. A custom library in `lib/` trims the full Azure landing zone (ALZ) architecture to the BaseRift Landing Zone Accelerator design. See [ADR 0003](../../docs/adr/0003-trimmed-alz-library.md).
 
 ## What it creates
 
@@ -17,7 +17,7 @@ It wraps the [`Azure/avm-ptn-alz`](https://registry.terraform.io/modules/Azure/a
 
 Management groups, policy definitions, and policy assignments have no cost. The policies that would turn on paid services are removed or disabled.
 
-The one cost this layer causes is indirect. With `enable_vm_monitoring` on, the default, every VM in a landing zone or platform subscription sends logs to the workspace, and you pay for that ingestion. See the cost section in the [`management` module README](../../../../modules/management/README.md#cost).
+The one cost this module causes is indirect. With `enable_vm_monitoring` on, the default, every VM in a landing zone or platform subscription sends logs to the workspace, and you pay for that ingestion. See the cost section in the [`management` module README](../management/README.md#cost).
 
 Management groups and policy assignments don't support tags, so the tagging rule for other layers doesn't apply here.
 
@@ -71,7 +71,7 @@ Both policies *can* deploy a managed identity to VMs, so the provider tries to c
 
 You can ignore it. The initiative fixes both policies to `AuditIfNotExists`, so they only report and never deploy, and they'd never use the skipped roles. The warning also says `This is a known limitation, please do not raise GitHub issues!` See [alzlib issue 189](https://github.com/Azure/alzlib/issues/189).
 
-The provider flag `suppress_warning_policy_role_assignments` hides the warning, but it also hides future warnings of the same kind after a library upgrade. This layer leaves the warning on.
+The provider flag `suppress_warning_policy_role_assignments` hides the warning, but it also hides future warnings of the same kind after a library upgrade. This module leaves the warning on.
 
 ### Private endpoint name resolution
 
@@ -88,7 +88,7 @@ Call the module from a root module that configures two providers:
 - `azapi`, pinned to your tenant, because the module changes the tenant root group.
 - `alz`, with two libraries: the ALZ library at a fixed release, and this module's `lib/` folder. Modules can't hold provider blocks, so the root sets this. See [ADR 0019](../../docs/adr/0019-versioned-modules-and-demo-example.md).
 
-[`examples/demo/platform/30-governance`](../../examples/demo/platform/30-governance/) is a complete root, with the deploy and remediation steps.
+[`examples/demo/platform/30-governance`](../../examples/demo/platform/30-governance/) is a complete root, with the deploy and remediation steps. The paths in this example are relative to a root two folders below the repository root. Adjust them to where your root lives.
 
 ```hcl
 provider "alz" {
@@ -109,7 +109,7 @@ module "governance" {
 }
 ```
 
-To use a release from another repository, set the module `source` to `git::https://github.com/<org>/<repo>.git//modules/governance?ref=<tag>`, and `custom_url` to `git::https://github.com/<org>/<repo>.git//modules/governance/lib?ref=<tag>`, with the same tag in both. The `alz` provider downloads `custom_url` with go-getter, the same way Terraform downloads modules. Also pass the tag as `library_ref`: the plan fails if it doesn't match the module's release. See [Use BaseRift for a deployment](../../docs/use-baserift.md#reference-a-release).
+To use a release from another repository, set the module `source` to `git::https://github.com/BaseRift/azure-landing-zone.git//modules/governance?ref=<tag>`, and `custom_url` to `git::https://github.com/BaseRift/azure-landing-zone.git//modules/governance/lib?ref=<tag>`, with the same tag in both. The `alz` provider downloads `custom_url` with go-getter, the same way Terraform downloads modules. Also pass the tag as `library_ref`: the plan fails if it doesn't match the module's release. See [Use BaseRift for a deployment](../../docs/use-baserift.md#reference-a-release).
 
 The module has no offline tests. The `alz` provider builds the policy assignments from the library and fetches built-in policy definitions from Azure, so a test without an Azure sign-in can't plan it.
 

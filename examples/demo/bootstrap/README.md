@@ -66,6 +66,7 @@ Bootstrap always keeps local state, in `terraform.tfstate` in this folder, becau
 | github\_repo | Name of the GitHub repository the pipeline runs in. | `string` | n/a | yes |
 | owner | Person or team that owns these resources. Used for the owner tag. | `string` | n/a | yes |
 | subscription\_id | ID of the management subscription that holds the bootstrap resources. | `string` | n/a | yes |
+| tenant\_id | ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant. | `string` | n/a | yes |
 | create\_state\_storage | Create the storage account for remote Terraform state. Off until the state migration. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |

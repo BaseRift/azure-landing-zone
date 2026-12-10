@@ -20,7 +20,7 @@ For why each resource exists, see [What it creates](../../../../modules/subscrip
 
 ## Cost
 
-Everything here is free. See [Cost](../../../../modules/subscription-vending/README.md#cost) in the module.
+The resources are free, but peering traffic and DNS queries cost a little. See [Cost](../../../../modules/subscription-vending/README.md#cost) in the module.
 
 ## Platform team and workload team
 
