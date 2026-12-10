@@ -61,6 +61,8 @@ Vale checks this style. See [Commands](#commands).
 - Terraform state is local for every layer, with no `backend` block. See `docs/adr/0002-local-state-first.md`.
 - Keep the two managed identities that `examples/demo/bootstrap/` creates, and its state storage account behind `create_state_storage = false`, even though nothing uses them. `docs/roadmap.md` lists the pipeline and the state migration that will.
 - Work on feature branches with small commits and conventional commit messages (`feat:`, `fix:`, `docs:`, `chore:`).
+- Don't add AI attribution to commits, pull requests, or docs: no `Co-authored-by` trailers for Claude, and no "Generated with Claude Code" lines.
+- The repository is public, and it doesn't accept outside contributions yet. See `.github/CONTRIBUTING.md`.
 
 ## Commands
 
@@ -130,7 +132,14 @@ examples/demo/                  the reference deployment, one state per root
   landing-zones/                one root module per landing zone, each one call to
                                 modules/subscription-vending (ADR 0008, ADR 0012)
   workloads/                    the sample workload, deployed into a landing zone
-docs/adr/                       Architecture Decision Records (NNNN-title.md)
+docs/                           reference pages, roadmap, release guide
+  adr/                          Architecture Decision Records (NNNN-title.md)
+scripts/                        deploy, destroy, ship, and policy-doc checks
+.github/                        CONTRIBUTING, SECURITY, CODEOWNERS, issue and
+                                pull request templates; no workflows yet
+.claude/skills/ship-pr/         the /ship-pr skill
+README.md, CHANGELOG.md,        root files that GitHub and readers look for first
+LICENSE, VERSION
 ```
 
 ### Management group hierarchy
@@ -193,6 +202,5 @@ Connectivity starts as hub-and-spoke in a single region.
 - Keep the layer table in the root `README.md` up to date.
 - When a change to `modules/` merges, list it under `[Unreleased]` in `CHANGELOG.md`. `docs/use-baserift.md` describes how to cut a release.
 - Keep `docs/roadmap.md` up to date. Check off an item when you finish it, and add an item when the user defers work to later. Read it at the start of a task, to see what's planned.
-- When you add a landing zone, workload, or significant resource, add it to the site's diagrams and `site/assets/data/components.json`. `scripts/build-site.ps1` fails until each landing zone and workload has a shape. See `site/README.md`.
-- Keep `docs/blog-ideas.md` up to date while you work. Add an idea when a change produces a new ADR, a surprising default, a cost comparison with real prices, or a mistake worth sharing. Give it a working title, the angle, the source in this repository, and the status `Idea`. Tell the user when you add one.
+- The documentation site lives in a separate repository, and builds from a clone of this one in a sibling folder. See `docs/adr/0021-site-in-its-own-repository.md`. When you add a landing zone, workload, or significant resource, tell the user that the site needs a diagram shape for it.
 - In each module's `README.md`, describe its purpose, the AVM modules it wraps, a summary of inputs and outputs, and an example. You can use the terraform-docs format.

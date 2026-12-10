@@ -100,7 +100,8 @@ The three platform layers cover four of the eight ALZ design areas. See [Design 
 | `examples/demo/landing-zones/` | One root module per landing zone, each a call to `modules/subscription-vending`. See [ADR 0012](docs/adr/0012-spoke-module.md). |
 | `examples/demo/workloads/` | The sample workload, a root module that deploys into a landing zone. |
 | `docs/` | Reference pages for management groups, subscriptions, and policies, and the [architecture decision records](docs/adr/README.md). |
-| `site/` | This documentation site, built from the Markdown docs. See [ADR 0013](docs/adr/0013-documentation-site.md). |
+| `scripts/` | Scripts that deploy, tear down, and ship changes. |
+| `.github/` | Contribution guidelines, the security policy, and issue and pull request templates. |
 
 `bootstrap/` and each folder under `platform/`, `landing-zones/`, and `workloads/` in `examples/demo/` is a root module that you deploy, with its own state. You never deploy the folders in `modules/` directly. Your own deployment copies these roots and tailors them, and leaves `modules/` as it is. See [Use BaseRift for a deployment](docs/use-baserift.md), and [Platform layers](examples/demo/platform/README.md).
 
@@ -168,9 +169,17 @@ Both scripts leave `examples/demo/bootstrap/` alone unless you add `-IncludeBoot
 - [Roadmap](docs/roadmap.md): what's done, and what comes next.
 - [Security baseline and known gaps](docs/security-baseline.md): what BaseRift secures, and what it leaves out.
 
-## Contribute
+## Contributing
 
-These sections are for changes to this repository.
+This repository doesn't accept outside contributions yet. You're welcome to open an issue for a bug or a question, and to fork the code under its license. See [Contributing](.github/CONTRIBUTING.md). To report a vulnerability, follow the [security policy](.github/SECURITY.md), and don't open a public issue.
+
+## License
+
+BaseRift is available under the [MIT License](LICENSE).
+
+## Maintain this repository
+
+These sections are for the maintainers.
 
 ### Tools
 
@@ -181,8 +190,6 @@ Besides Terraform and the Azure CLI, you need these tools. On Windows, install e
 | TFLint | Finds Terraform mistakes that `validate` misses. | `TerraformLinters.tflint` |
 | terraform-docs | Generates the inputs and outputs tables in each README. | `Terraform-docs.Terraform-docs` |
 | Vale | Checks the writing style of docs and comments. | `errata-ai.Vale` |
-| Pandoc | Builds the [documentation site](site/README.md). | `JohnMacFarlane.Pandoc` |
-| Node.js | Previews the documentation site. | `OpenJS.NodeJS.LTS` |
 
 Then download the linter plugins and styles, once per clone:
 
@@ -210,7 +217,7 @@ From a feature branch, run:
 ./scripts/ship.ps1 -Message "feat(bootstrap): add identities"
 ```
 
-The script shows what will ship, and runs `terraform fmt -check`, TFLint, and Vale on the changed files. It runs `terraform test` in each changed module that has tests, and `scripts/check-policy-docs.py` when the governance archetypes or [Policies](docs/policies.md) change. When the change touches the docs, `site/`, a landing zone, or a workload, it also builds the [documentation site](site/README.md#keep-the-site-in-sync), which fails on broken links and on landing zones missing from the diagrams. It then asks you to type `yes`, and commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
+The script shows what will ship, and runs `terraform fmt -check`, TFLint, and Vale on the changed files. It runs `terraform test` in each changed module that has tests, and `scripts/check-policy-docs.py` when the governance archetypes or [Policies](docs/policies.md) change. It then asks you to type `yes`, and commits, pushes, opens a pull request, and squash-merges it. It finishes on an updated `main` with the feature branch deleted. Run `Get-Help ./scripts/ship.ps1 -Detailed` for all options.
 
 In Claude Code, type `/ship-pr` instead. Claude writes the commit message and the pull request description, and then runs the same script without the prompt.
 

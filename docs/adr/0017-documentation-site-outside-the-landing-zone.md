@@ -1,6 +1,6 @@
 # 0017: Build the documentation site here, and host it outside the landing zone
 
-- **Status:** Accepted
+- **Status:** Superseded by [0021](0021-site-in-its-own-repository.md)
 - **Date:** 2026-12-02
 - **Supersedes:** [0013](0013-documentation-site.md)
 

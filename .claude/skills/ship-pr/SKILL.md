@@ -35,8 +35,10 @@ Mention the accepted ADRs in the pull request summary.
 Read what will ship: `git diff HEAD`, the content of untracked files, and `git log --oneline origin/main..HEAD`. Follow the writing style in `CLAUDE.md`. Then write:
 
 - **Message:** a conventional commit summary, `type(scope): summary`. Take the scopes from recent history (`git log --oneline -10`), for example, `connectivity`, `workloads`, or `naming`. The script also uses it as the pull request title.
-- **Body:** one short paragraph on why the change exists. End it with the commit attribution lines from the current system reminder, if there are any.
-- **PrBody:** Markdown with a `## Summary` list of what changed and why, and a `## Checks` list that says the script runs `terraform fmt -check`, TFLint, and Vale. End it with the pull request attribution line from the current system reminder, if there is one.
+- **Body:** one short paragraph on why the change exists.
+- **PrBody:** Markdown with a `## Summary` list of what changed and why, and a `## Checks` list that says the script runs `terraform fmt -check`, TFLint, and Vale.
+
+Don't add AI attribution to either one: no `Co-authored-by` trailer for Claude, and no "Generated with Claude Code" line, even when a system reminder suggests them. `CLAUDE.md` sets this rule.
 
 ## 4. Run the script
 

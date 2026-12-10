@@ -7,9 +7,7 @@
     2. Runs terraform fmt -check, tflint, and Vale on the changed files. When
        the branch changes a module that has tests, it runs terraform test there.
        When it changes the governance archetypes or docs/policies.md, it checks
-       that the two agree. When it changes the docs, site/, a landing zone, or
-       a workload, it also builds the documentation site, which checks links
-       and diagrams.
+       that the two agree.
     3. Asks for confirmation (skip with -Yes).
     4. Commits (if there's anything to commit) and pushes the branch.
     5. Opens a pull request, or reuses the open one for this branch.
@@ -137,27 +135,11 @@ try {
     if ($changed | Where-Object { $_ -match '^modules/governance/lib/|^docs/policies\.md$' }) {
         python (Join-Path $PSScriptRoot 'check-policy-docs.py')
     }
-
-    # The site build fails on broken links, unpublished READMEs, and landing
-    # zones or workloads missing from the diagrams. Run it when the branch
-    # changes something the site describes. Deleted files count too.
-    $siteChanges = @(git diff --cached --name-only "origin/$default" |
-        Where-Object { $_ -match '\.md$|^site/|^scripts/build-site\.ps1$|^examples/demo/(landing-zones|workloads)/' })
-    if ($siteChanges.Count -gt 0) {
-        # A temporary folder, so a preview server on site/dist can't lock it.
-        $siteOut = Join-Path ([System.IO.Path]::GetTempPath()) "baserift-site-$PID"
-        try {
-            & (Join-Path $PSScriptRoot 'build-site.ps1') -OutDir $siteOut
-        }
-        finally {
-            Remove-Item -Recurse -Force $siteOut -ErrorAction SilentlyContinue
-        }
-    }
 }
 catch {
     throw "A check failed, so nothing was committed. Fix the problem, and run the script again. $_"
 }
-Write-Host 'terraform fmt, TFLint, Vale, the tests, and the site checks passed.'
+Write-Host 'terraform fmt, TFLint, Vale, and the tests passed.'
 
 if (-not $Yes) {
     $answer = Read-Host "`nCommit, push, open a PR, and squash-merge into '$default'? Type yes to continue"

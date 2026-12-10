@@ -22,10 +22,12 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0014 | [Virtual machine monitoring through policy](0014-vm-monitoring-through-policy.md): `Deploy-VM-Monitoring` installs the Azure Monitor Agent and links one data collection rule from `10-management` to every VM. | Accepted |
 | 0015 | [Use azapi for hand-written code](0015-azapi-primary-provider.md): one `azapi` provider reaches every subscription, so layers and modules need no aliased providers. `azurerm` appears only where an AVM module needs it, and in `bootstrap`. | Accepted |
 | 0016 | [Diagnostics for App Service through two built-in policies](0016-app-service-diagnostics-through-policy.md): `Deploy-Diag-AppService` and `Deploy-Diag-FunctionApp` at `alz` cover `microsoft.web/sites`, which `Deploy-Diag-LogsCat` misses. | Accepted |
-| 0017 | [Build the documentation site here, and host it outside the landing zone](0017-documentation-site-outside-the-landing-zone.md): the build from ADR 0013 stays, and no layer deploys the site. | Accepted |
+| 0017 | [Build the documentation site here, and host it outside the landing zone](0017-documentation-site-outside-the-landing-zone.md): the build from ADR 0013 stays, and no layer deploys the site. | Superseded by 0021 |
 | 0018 | [Shared ingress through Application Gateway in the hub](0018-shared-ingress-in-the-hub.md): one Standard_v2 gateway in `20-connectivity` publishes private apps from the spokes, with WAF_v2 one variable away. | Accepted |
 | 0019 | [Ship BaseRift as modules, with a demo deployment in examples](0019-versioned-modules-and-demo-example.md): platform layers become modules in `modules/`, `examples/demo/` deploys them, and customers tailor roots and config, not modules. | Accepted |
 | 0020 | [A BaseRift home page, with each product's site under its own path](0020-brand-home-and-product-sites.md): the brand home page is `/`, the Landing Zone site moves to `/landing-zone/`, and one build and design serve both. | Accepted |
+| 0021 | [Move the documentation site to its own repository](0021-site-in-its-own-repository.md): the site builds from a clone of this repository in a sibling folder, and this repository doesn't depend on it. | Accepted |
+| 0022 | [Keep an instance repository that references a release](0022-instance-repository-that-references-a-release.md): a separate repository calls `modules/` by git source pinned to the latest tag, and each release updates it and plans it. | Accepted |
 
 ## How to write an ADR
 
