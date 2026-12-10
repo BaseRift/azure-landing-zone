@@ -6,6 +6,14 @@ A release is a git tag, such as `v0.1.0`, and the `VERSION` file holds the same 
 
 ## [Unreleased]
 
+### Added
+
+- The MIT License, and the GitHub files for a public repository in `.github/`: contribution guidelines, a security policy, code owners, and issue and pull request templates.
+
+### Removed
+
+- The documentation site, its build script, and the `site-design` skill. The site now lives in its own repository, and builds from a clone of this one ([ADR 0021](docs/adr/0021-site-in-its-own-repository.md)). `scripts/ship.ps1` no longer builds it, so Pandoc and Node.js aren't prerequisites anymore.
+
 ## [0.1.0] - 2026-12-04
 
 The first release. BaseRift ships as modules, with a demo deployment that calls them ([ADR 0019](docs/adr/0019-versioned-modules-and-demo-example.md)).
