@@ -76,7 +76,7 @@ These commands only read. They never change Azure or state:
 | Command | Shows |
 |---|---|
 | `terraform state list` | Every resource that this layer manages |
-| `terraform state show '<address>'` | One resource's attributes, for example, `terraform state show azurerm_resource_group.bootstrap` |
+| `terraform state show '<address>'` | One resource's attributes, for example, `terraform state show module.bootstrap.azurerm_resource_group.bootstrap` |
 | `terraform output` | The layer's outputs |
 | `terraform show tfplan` | A saved plan, again |
 | `terraform providers` | The providers that the layer and its modules need |

@@ -1,3 +1,13 @@
+variable "tenant_id" {
+  description = "ID of the Microsoft Entra tenant. Terraform refuses to run against any other tenant."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.tenant_id))
+    error_message = "tenant_id must be a GUID."
+  }
+}
+
 variable "subscription_id" {
   description = "ID of the management subscription that holds the bootstrap resources."
   type        = string

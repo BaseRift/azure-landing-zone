@@ -1,7 +1,8 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # terraform.tfvars is git-ignored. Never commit it.
 
-subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+subscription_id = "00000000-0000-0000-0000-000000000001"
 owner           = "platform-team"
 
 github_org  = "your-github-org"

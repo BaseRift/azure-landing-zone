@@ -3,7 +3,7 @@
 # between the BEGIN_TF_DOCS and END_TF_DOCS markers.
 #
 # Run from the repository root, for example:
-#   terraform-docs -c .terraform-docs.yml bootstrap
+#   terraform-docs -c .terraform-docs.yml modules/bootstrap
 
 formatter: "markdown table"
 

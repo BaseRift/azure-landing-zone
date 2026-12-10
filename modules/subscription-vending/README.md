@@ -37,7 +37,7 @@ For a landing zone with `workload = "corp-example"` and the default `app` subnet
 
 ## Cost
 
-Everything here is free. Virtual networks, subnets, network security groups, route tables, and resource groups have no charge. Private DNS zone links have no meter in the [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices). DNS queries cost USD 0.40 per million. Peering within one region is billed per GB of data that crosses it, in both directions. See [Virtual network pricing](https://azure.microsoft.com/pricing/details/virtual-network/).
+The resources this module creates are free, but traffic isn't. Virtual networks, subnets, network security groups, route tables, and resource groups have no charge. Private DNS zone links have no meter in the [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices). DNS queries cost USD 0.40 per million. Peering within one region is billed per GB of data that crosses it, in both directions. See [Virtual network pricing](https://azure.microsoft.com/pricing/details/virtual-network/).
 
 The features this module connects to cost money in the hub: the firewall, the resolver, and the VPN gateway. See the [`connectivity` module README](../connectivity/README.md#cost).
 
@@ -107,7 +107,7 @@ Keep these limits in mind. See [Azure DNS limits](https://learn.microsoft.com/az
 
 After you change the spoke's DNS servers, restart its VMs. Microsoft's docs say: "VMs and other resources inheriting DNS servers continue to use their current DNS settings until they're restarted." See [Change DNS servers](https://learn.microsoft.com/azure/virtual-network/manage-virtual-network).
 
-## Example
+## Usage
 
 ```hcl
 module "vending" {
@@ -150,9 +150,9 @@ They check the names that `examples/demo/workloads/` layers depend on, the hub n
 | Name | Version |
 | ---- | ------- |
 | terraform | >= 1.10 |
-| azapi | ~> 2.12 |
-| modtm | ~> 0.3 |
-| random | ~> 3.5 |
+| azapi | >= 2.12 |
+| modtm | >= 0.3 |
+| random | >= 3.5 |
 
 ## Providers
 

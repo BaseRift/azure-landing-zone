@@ -67,7 +67,7 @@ Each layer takes the ID of the subscription it deploys to, such as `management_s
 To add an identity or security subscription, follow these steps:
 
 1. Create the new subscription.
-2. Add its placement to `subscription_placement` in `modules/governance/locals.tf`. The `alz-identity` and `alz-security` groups already exist.
+2. Add its placement to `subscription_placement` in `modules/governance/locals.tf`. The `alz-identity` and `alz-security` groups already exist. This is a change to a module, so in a clone, keep it small, and upgrades merge with few conflicts. An instance repository that references a release can't make it. See [ADR 0019](adr/0019-versioned-modules-and-demo-example.md).
 3. Apply `30-governance`.
 
 To add a workload subscription, follow these steps:

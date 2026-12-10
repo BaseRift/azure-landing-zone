@@ -4,11 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-BaseRift (`alz-platform`) is a right-sized Azure landing zone built with Terraform. It follows Cloud Adoption Framework (CAF) and Azure landing zone (ALZ) best practices, and its modules wrap Azure Verified Modules (AVM).
+The BaseRift Landing Zone Accelerator (`alz-platform`) is a right-sized Azure landing zone built with Terraform. It follows Cloud Adoption Framework (CAF) and Azure landing zone (ALZ) best practices, and its modules wrap Azure Verified Modules (AVM).
 
 It's built for small businesses and designed to grow with them into medium-sized ones. Keep the defaults right for a small company, and make what a medium-sized company needs available behind feature flags.
 
 It's a template that small and medium-sized companies can clone and tailor. Code quality, documentation, and clear design decisions matter as much as working infrastructure.
+
+BaseRift is the family name for several accelerators (ADR 0020). Name this one in docs like this:
+
+- At the first mention on a page, write the full name, BaseRift Landing Zone Accelerator. After that, write "the accelerator" or "BaseRift Landing Zone" instead.
+- Keep "BaseRift" alone where it means the family or the company, for example, the license holder and the root management group's display name.
+- Don't put "Azure" in the name. Describe it as an accelerator for Microsoft Azure.
+- Don't rename identifiers, such as `baserift_version`, `baserift_ref`, or the repository name.
 
 ## How to work in this repository
 
@@ -116,10 +123,11 @@ When a layer needs a value from an earlier layer, look it up with a data source 
 ### Repository layout
 
 ```
-modules/                        the product (ADR 0019)
+modules/                        the product (ADR 0019); every module except
+                                governance has offline tests in tests/
                                 naming: shared CAF name parts, no AVM
                                 subscription-vending: spoke + hub integration on
-                                avm-ptn-alz-sub-vending, with offline tests (ADR 0012)
+                                avm-ptn-alz-sub-vending (ADR 0012)
                                 management: the 10-management layer
                                 connectivity: the 20-connectivity layer
                                 governance: the 30-governance layer, with the
@@ -134,7 +142,8 @@ examples/demo/                  the reference deployment, one state per root
   workloads/                    the sample workload, deployed into a landing zone
 docs/                           reference pages, roadmap, release guide
   adr/                          Architecture Decision Records (NNNN-title.md)
-scripts/                        deploy, destroy, ship, and policy-doc checks
+scripts/                        deploy, destroy, ship, policy-doc checks, and
+                                the README diagram generator
 .github/                        CONTRIBUTING, SECURITY, CODEOWNERS, issue and
                                 pull request templates; no workflows yet
 .claude/skills/ship-pr/         the /ship-pr skill
@@ -169,7 +178,7 @@ Connectivity starts as hub-and-spoke in a single region.
 
 ### Versions
 
-- Use Terraform `>= 1.9`, `azurerm ~> 4.0`, and `azapi ~> 2.0` where AVM needs it.
+- Use Terraform `>= 1.11` (some layers need 1.10 or 1.11), `azurerm ~> 4.0`, and `azapi ~> 2.0` where AVM needs it.
 - Pin AVM modules to an exact version (`version = "0.15.0"`, not `~>`). AVM is pre-1.0, and minor versions can break.
 - Before you add or upgrade a module, check its current version and inputs on registry.terraform.io. Don't guess input names.
 

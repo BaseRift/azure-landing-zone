@@ -10,6 +10,7 @@ modules/**/.terraform.lock.hcl
 *.tfplan
 tfplan
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
 backend.hcl
 crash.log
@@ -24,6 +25,15 @@ terraform.rc
 # Vale: downloaded style packages (restore with `vale sync`); keep project vocabulary
 .vale/styles/*
 !.vale/styles/config/
+
+# Local secrets and settings
+.env
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
 
 # Playwright MCP screenshots and page snapshots
 .playwright-mcp/

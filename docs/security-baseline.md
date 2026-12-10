@@ -1,12 +1,12 @@
 # Security baseline and known gaps
 
-This page lists what BaseRift secures by default, what it leaves out on purpose, and what it costs to close each gap. Use it to answer a security review, and to agree with a customer on what's in scope.
+This page lists what the BaseRift Landing Zone Accelerator secures by default, what it leaves out on purpose, and what it costs to close each gap. Use it to answer a security review, and to agree with a customer on what's in scope.
 
-BaseRift's defaults fit a small company that pays only for what it needs. Some gaps below are deliberate cost trade-offs. Others are work that isn't done yet. The **Status** column says which.
+The accelerator's defaults fit a small company that pays only for what it needs. Some gaps below are deliberate cost trade-offs. Others are work that isn't done yet. The **Status** column says which.
 
 ## What's in the baseline
 
-| Area | What BaseRift does | Where |
+| Area | What the accelerator does | Where |
 |---|---|---|
 | Governance | Management groups, and 34 ALZ policy assignments. They limit regions, block RDP and SSH from the internet in landing zones, block public PaaS endpoints in `alz-corp`, and audit unused resources. | `30-governance`, [Policies](policies.md) |
 | Logging | Activity logs from every subscription, and diagnostic settings for every resource type that policy covers, to one Log Analytics workspace | [ADR 0007](adr/0007-diagnostics-through-policy.md), [ADR 0016](adr/0016-app-service-diagnostics-through-policy.md) |

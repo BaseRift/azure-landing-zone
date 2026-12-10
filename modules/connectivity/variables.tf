@@ -54,7 +54,7 @@ variable "address_space" {
 }
 
 variable "enable_private_dns_zones" {
-  description = "Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones."
+  description = "Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones. On by default, because the Deploy-Private-DNS-Zones policy in 30-governance needs them, and private endpoints don't resolve without them. Costs about USD 19 a month for about 90 zones, plus DNS queries. See the module README."
   type        = bool
   default     = true
 }

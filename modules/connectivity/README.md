@@ -39,11 +39,11 @@ Each feature sits behind a flag. They all default to `false`, except the private
 | `enable_application_gateway` | Application Gateway v2, `agw-hub-prod-plc-001`, with a public IP and an NSG on its subnet. It publishes the apps in `application_gateway_sites` on HTTP port 80. `application_gateway_sku` picks `Standard_v2`, the default, or `WAF_v2`. See [Inbound web traffic](#inbound-web-traffic). | `snet-agw-hub-prod-plc-001`, /24, the second /24 of the hub |
 | `enable_private_dns_resolver` | Azure DNS Private Resolver with one inbound endpoint, named `dns`, with a static IP. Turn it on when VPN users, offices, or on-premises networks must resolve private endpoints, and set `spoke_dns_mode = "resolver"` in each landing zone. Until then, spokes link to the zones for free. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md). | `dns-resolver`, /28 |
 
-The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand. Its subnets all fit in the first /24. The gateway subnet is this layer's own, so it takes the second /24.
+The module calculates each subnet's range from the hub's /22, so you don't have to plan them by hand. Its subnets all fit in the first /24. The gateway subnet is this module's own, so it takes the second /24.
 
 ### Internet egress
 
-Spokes have no default outbound access, so the hub firewall is their only way to the internet. A firewall policy without rules denies all traffic, so this layer adds one rule collection group, `rcg-egress`, when `enable_firewall` is `true`:
+Spokes have no default outbound access, so the hub firewall is their only way to the internet. A firewall policy without rules denies all traffic, so this module adds one rule collection group, `rcg-egress`, when `enable_firewall` is `true`:
 
 | Rule collection | Type | Allows |
 |---|---|---|
@@ -64,7 +64,7 @@ To turn it on and connect:
 
 1. In your root's `terraform.tfvars`, set `enable_vpn_gateway = true` and `enable_vpn_point_to_site = true`.
 2. Plan and apply. The gateway takes 30 to 45 minutes to create.
-3. In each landing zone that should accept VPN traffic, set `use_hub_gateway = true`. If the landing zone routes its internet traffic through the hub firewall, also set `vpn_client_address_pool` to this layer's output of the same name. Then plan and apply.
+3. In each landing zone that should accept VPN traffic, set `use_hub_gateway = true`. If the landing zone routes its internet traffic through the hub firewall, also set `vpn_client_address_pool` to this module's output of the same name. Then plan and apply.
 4. Download the VPN client profile. The command returns a link to a .zip file:
 
    ```bash
@@ -128,7 +128,7 @@ Keep these points in mind:
 ## Cost
 
 > [!WARNING]
-> The ALZ module turns on the firewall, Bastion, both gateways, and the DDoS plan by default. This layer sets every flag explicitly, so you get them only when you ask for them. Don't remove a flag from `main.tf`, or the module's default comes back.
+> The ALZ module turns on the firewall, Bastion, both gateways, and the DDoS plan by default. This module sets every flag explicitly, so you get them only when you ask for them. Don't remove a flag from `main.tf`, or the module's default comes back.
 
 With the default settings, you pay only for the private DNS zones: about USD 19 a month for 90 zones, plus a small charge for DNS queries. The virtual network and the resource groups are free. See [Azure DNS pricing](https://azure.microsoft.com/pricing/details/dns/).
 
@@ -152,7 +152,7 @@ These figures are rough list prices at the time of writing. Check the pricing ca
 
 In a [hub-spoke network topology](https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke), shared services sit in one central virtual network, the hub. Each workload gets its own virtual network, a spoke, which peers with the hub. Spokes don't peer with each other. Traffic between them goes through the hub, where a firewall can inspect it.
 
-This layer builds the hub. Each landing zone builds its own spoke and the peering, for example, [`landing-zones/corp-example`](../../examples/demo/landing-zones/corp-example/).
+This module builds the hub. Each landing zone builds its own spoke and the peering, for example, [`landing-zones/corp-example`](../../examples/demo/landing-zones/corp-example/).
 
 ### Address space
 
@@ -164,21 +164,21 @@ Pick the range before you deploy. Changing it later replaces the hub and breaks 
 
 When you create a private endpoint, for example, for a storage account, its name must resolve to the private IP instead of the public one. Azure does this through a private DNS zone, such as `privatelink.blob.core.windows.net`, linked to the network that does the lookup.
 
-ALZ keeps one copy of each zone in the connectivity subscription, linked to the hub. The `Deploy-Private-DNS-Zones` policy in `alz-corp` then adds a DNS record to the right zone for each new private endpoint. `30-governance` deploys after this layer, so the zones exist when it assigns the policy. See [ADR 0004](../../docs/adr/0004-governance-last.md). See [Private Link and DNS integration at scale](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/private-link-and-dns-integration-at-scale).
+ALZ keeps one copy of each zone in the connectivity subscription, linked to the hub. The `Deploy-Private-DNS-Zones` policy in `alz-corp` then adds a DNS record to the right zone for each new private endpoint. `30-governance` deploys after this module, so the zones exist when it assigns the policy. See [ADR 0004](../../docs/adr/0004-governance-last.md). See [Private Link and DNS integration at scale](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/private-link-and-dns-integration-at-scale).
 
 ### Names
 
-The module has its own default names, such as `vnet-hub-polandcentral-001`. This layer overrides them with the [ADR 0001](../../docs/adr/0001-naming-convention.md) pattern and the [CAF abbreviations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations). CAF has no abbreviation for a DDoS protection plan, so `ddos` is this project's choice.
+The module has its own default names, such as `vnet-hub-polandcentral-001`. This module overrides them with the [ADR 0001](../../docs/adr/0001-naming-convention.md) pattern and the [CAF abbreviations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations). CAF has no abbreviation for a DDoS protection plan, so `ddos` is this project's choice.
 
 The module fills the instance number itself, through a `${sequence}` placeholder. It starts at `instance` and counts up when it creates several resources of one type, as [ADR 0001](../../docs/adr/0001-naming-convention.md#instance) describes. For example, if a VPN gateway had two public IPs, they'd get `-001` and `-002`.
 
-One name doesn't follow the pattern: the module names the ExpressRoute gateway's IP configuration `vnetGatewayConfig001`. It's a setting inside the gateway, not a resource of its own, so this layer leaves it.
+One name doesn't follow the pattern: the module names the ExpressRoute gateway's IP configuration `vnetGatewayConfig001`. It's a setting inside the gateway, not a resource of its own, so this module leaves it.
 
-The module names the DNS zone links itself, for example, `vnet_link-azure_acr_registry-primary`. They're child resources of the zones, so this layer keeps those names.
+The module names the DNS zone links itself, for example, `vnet_link-azure_acr_registry-primary`. They're child resources of the zones, so this module keeps those names.
 
 ### Diagnostic settings
 
-This layer doesn't create diagnostic settings. The `Deploy-Diag-LogsCat` policy that `30-governance` assigns at `alz` adds them, and sends the logs to the central workspace, `log-management-prod-plc-001`. This is the ALZ design principle of [policy-driven governance](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-principles#policy-driven-governance). It's also why the hub module has no input for diagnostic settings. See [ADR 0007](../../docs/adr/0007-diagnostics-through-policy.md).
+This module doesn't create diagnostic settings. The `Deploy-Diag-LogsCat` policy that `30-governance` assigns at `alz` adds them, and sends the logs to the central workspace, `log-management-prod-plc-001`. This is the ALZ design principle of [policy-driven governance](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-principles#policy-driven-governance). It's also why the hub module has no input for diagnostic settings. See [ADR 0007](../../docs/adr/0007-diagnostics-through-policy.md).
 
 The policy is a `DeployIfNotExists` initiative. It adds a setting named `setByPolicy-LogAnalytics`, with the `allLogs` category group, to each supported resource:
 
@@ -190,7 +190,7 @@ The policy is a `DeployIfNotExists` initiative. It adds a setting named `setByPo
 
 Keep these points in mind:
 
-- This layer deploys before `30-governance`, so the hub exists before the policy does. On a fresh deployment, the hub gets its setting from a remediation task that you run after governance. After that, the policy acts 10 minutes after Azure creates or updates a resource, by default. Logs from those first minutes don't reach the workspace. See [DeployIfNotExists evaluation](https://learn.microsoft.com/azure/governance/policy/concepts/effect-deploy-if-not-exists).
+- This module deploys before `30-governance`, so the hub exists before the policy does. On a fresh deployment, the hub gets its setting from a remediation task that you run after governance. After that, the policy acts 10 minutes after Azure creates or updates a resource, by default. Logs from those first minutes don't reach the workspace. See [DeployIfNotExists evaluation](https://learn.microsoft.com/azure/governance/policy/concepts/effect-deploy-if-not-exists).
 - A Terraform plan doesn't show the settings, because Terraform doesn't manage them. Check them after each apply that adds a resource. The [demo root](../../examples/demo/platform/20-connectivity/README.md#check-the-diagnostic-settings) shows how.
 - Terraform doesn't remove them either. Azure deletes a resource's diagnostic settings together with the resource.
 
@@ -218,7 +218,7 @@ module "connectivity" {
 }
 ```
 
-To use a release from another repository, set `source` to `git::https://github.com/<org>/<repo>.git//modules/connectivity?ref=<tag>`. See [ADR 0019](../../docs/adr/0019-versioned-modules-and-demo-example.md).
+To use a release from another repository, set `source` to `git::https://github.com/BaseRift/azure-landing-zone.git//modules/connectivity?ref=<tag>`. See [ADR 0019](../../docs/adr/0019-versioned-modules-and-demo-example.md).
 
 The module needs Terraform 1.11 or later, because `avm-res-network-networksecuritygroup` needs it. The plan shows `Deprecated` warnings from inside the AVM modules. You can ignore them.
 
@@ -264,7 +264,7 @@ The module needs Terraform 1.11 or later, because `avm-res-network-networksecuri
 | enable\_expressroute\_gateway | Create an ExpressRoute gateway in the hub. Adds significant monthly cost, and you need an ExpressRoute circuit to use it. See the module README. | `bool` | `false` | no |
 | enable\_firewall | Create Azure Firewall, a firewall policy, and egress rules in the hub, so spokes can reach the internet. Adds significant monthly cost. See the module README. | `bool` | `false` | no |
 | enable\_private\_dns\_resolver | Create Azure DNS Private Resolver with an inbound endpoint, so VPN users, offices, and on-premises networks can resolve the private DNS zones. Landing zones use it with spoke\_dns\_mode = resolver. Costs USD 180 a month. See the module README and docs/adr/0009. | `bool` | `false` | no |
-| enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones. | `bool` | `true` | no |
+| enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. Private endpoints in every landing zone register in these zones. On by default, because the Deploy-Private-DNS-Zones policy in 30-governance needs them, and private endpoints don't resolve without them. Costs about USD 19 a month for about 90 zones, plus DNS queries. See the module README. | `bool` | `true` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
 | enable\_vpn\_gateway | Create a VPN gateway in the hub for site-to-site or point-to-site VPN. Adds significant monthly cost. See the module README. | `bool` | `false` | no |
 | enable\_vpn\_point\_to\_site | Let users connect to the hub from their own devices through the VPN gateway, with the Azure VPN Client and Microsoft Entra ID sign-in. Needs enable\_vpn\_gateway. No extra gateway cost beyond small per-connection charges. See the module README and docs/adr/0011. | `bool` | `false` | no |

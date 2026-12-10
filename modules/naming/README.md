@@ -35,7 +35,7 @@ terraform test
 
 `scripts/ship.ps1` runs them when a change touches `modules/`.
 
-## Example
+## Usage
 
 ```hcl
 module "naming" {

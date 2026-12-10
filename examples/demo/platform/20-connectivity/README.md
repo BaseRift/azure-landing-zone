@@ -80,7 +80,7 @@ The command returns `setByPolicy-LogAnalytics`. If it returns nothing, check the
 | enable\_expressroute\_gateway | Create an ExpressRoute gateway. Adds significant monthly cost. | `bool` | `false` | no |
 | enable\_firewall | Create Azure Firewall and its egress rules. Adds significant monthly cost. | `bool` | `false` | no |
 | enable\_private\_dns\_resolver | Create Azure DNS Private Resolver. Costs USD 180 a month. | `bool` | `false` | no |
-| enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. | `bool` | `true` | no |
+| enable\_private\_dns\_zones | Create the Azure Private Link private DNS zones, linked to the hub. On by default, because 30-governance and private endpoints need them. Costs about USD 19 a month. | `bool` | `true` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. | `bool` | `false` | no |
 | enable\_vpn\_gateway | Create a VPN gateway. Adds significant monthly cost. | `bool` | `false` | no |
 | enable\_vpn\_point\_to\_site | Let users connect with the Azure VPN Client and Microsoft Entra ID sign-in. Needs enable\_vpn\_gateway. | `bool` | `false` | no |

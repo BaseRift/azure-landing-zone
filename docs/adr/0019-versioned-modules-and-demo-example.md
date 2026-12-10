@@ -29,3 +29,5 @@ HashiCorp's rules for reusable modules apply to both. A module "intended to be c
 - A pipeline that references a release needs Git read access to this repository. On Azure DevOps, the job token reaches another repository only when the repository is named in a `checkout` step or a `uses` statement ([Job access tokens](https://learn.microsoft.com/azure/devops/pipelines/process/access-tokens)). No Microsoft or HashiCorp page shows how to give that token to the `git clone` that Terraform starts, so the pipeline needs its own spike. A customer clone doesn't have this problem, because its paths are local.
 - The `bootstrap` identities trust GitHub Actions only. An Azure DevOps customer needs federated credentials for a service connection.
 - Scripts, the documentation site, and the docs point at the new paths. ADRs keep the paths they had when they were written.
+
+**Update, 2026-12-10:** The repository is now public, so an instance repository references a release without Git credentials. The pipeline point above still applies to a private fork or mirror. See [ADR 0022](0022-instance-repository-that-references-a-release.md).

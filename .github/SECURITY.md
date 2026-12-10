@@ -17,7 +17,7 @@ The maintainers confirm that your report arrived, and keep you updated while the
 - Insecure defaults in the modules and the demo deployment, such as a public endpoint, a missing policy, or a role that's broader than it needs to be.
 - Secrets, keys, or identifiers that the code or docs expose.
 
-[Security baseline and known gaps](../docs/security-baseline.md) lists the gaps that BaseRift leaves open on purpose. They aren't vulnerabilities, but report one if it's riskier than the page says.
+[Security baseline and known gaps](../docs/security-baseline.md) lists the gaps that the BaseRift Landing Zone Accelerator leaves open on purpose. They aren't vulnerabilities, but report one if it's riskier than the page says.
 
 ## Supported versions
 

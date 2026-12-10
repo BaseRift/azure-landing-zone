@@ -19,6 +19,7 @@ terraform {
 provider "azurerm" {
   features {}
 
+  tenant_id       = var.tenant_id
   subscription_id = var.subscription_id
 
   # The state storage account disables shared keys, so the provider must use
