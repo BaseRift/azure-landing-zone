@@ -26,8 +26,9 @@ The deploy adds monthly cost. See [What it costs](../README.md#what-it-costs).
    ```
 
 2. Deploy [`bootstrap`](../examples/demo/bootstrap/README.md). It keeps its own local state, and the deploy script leaves it alone.
-3. In each layer that you want, copy `terraform.tfvars.example` to `terraform.tfvars`, and fill in your values.
-4. [Deploy the layers](#deploy-every-layer) in order.
+3. Copy `examples/demo/shared.tfvars.example` to `shared.tfvars`, and fill in the tenant and subscription IDs. Every layer reads it.
+4. In each layer that you want, copy `terraform.tfvars.example` to `terraform.tfvars`, and fill in the layer's own values. Don't repeat a value from `shared.tfvars`: the scripts stop if you do, because Terraform would use the shared one without a warning.
+5. [Deploy the layers](#deploy-every-layer) in order.
 
 ## Deploy every layer
 
@@ -35,13 +36,26 @@ The deploy adds monthly cost. See [What it costs](../README.md#what-it-costs).
 ./scripts/deploy-all.ps1
 ```
 
-The script deploys every layer that has a `terraform.tfvars` file, in dependency order: `10-management`, `20-connectivity`, `30-governance`, landing zones, and then workloads. It asks you to type `yes` one time, and then plans and applies each layer in turn. Terraform can't plan a layer until the layers it looks up exist, so the plans can't all run up front.
+The script gives every layer `examples/demo/shared.tfvars`. It deploys the platform layers, and each landing zone and workload that has a `terraform.tfvars` file, in dependency order: `10-management`, `20-connectivity`, `30-governance`, landing zones, and then workloads. It asks you to type `yes` one time, and then plans and applies each layer in turn. Terraform can't plan a layer until the layers it looks up exist, so the plans can't all run up front.
 
 State is local for now, so run the script on the machine that has each layer's state files and `terraform.tfvars`. A fresh clone has no state, so Terraform plans to create everything again, and the apply fails on resources that already exist. See [ADR 0002](adr/0002-local-state-first.md).
 
 The script stops at the first failure, and at any plan that would destroy or replace a resource, unless you add `-AllowDestroy`. A rerun is safe, because the layers that are already deployed show no changes. On a deployed environment, `-PlanOnly` works as a drift check.
 
 After it applies `30-governance`, the script reminds you to run [remediation](#remediate-existing-resources) about 30 minutes later.
+
+## Turn a hub feature on or off
+
+Switch hub features, such as `enable_firewall`, `enable_vpn_gateway`, `enable_vpn_point_to_site`, and `enable_private_dns_resolver`, only in `20-connectivity`. Landing zones look up what the hub has and follow it. Each landing zone's `hub_features` output shows what it found. See [ADR 0023](adr/0023-hub-lookup-and-shared-settings.md).
+
+To turn a feature on, change the flag and run `./scripts/deploy-all.ps1`. It applies the hub first, and then the landing zones pick up the feature.
+
+To turn the VPN or ExpressRoute gateway off, go in two steps, because Azure can refuse to delete a gateway while spoke peerings use it:
+
+1. In each landing zone's `terraform.tfvars`, set `use_hub_gateway = false`, and apply the landing zones.
+2. In `20-connectivity`, set the gateway flag to `false`, and apply it.
+
+After that, you can remove `use_hub_gateway = false` again. With no gateway in the hub, the landing zones don't use one.
 
 ## Remediate existing resources
 

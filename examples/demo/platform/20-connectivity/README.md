@@ -13,7 +13,7 @@ The resources, their cost, and their design are in [`modules/connectivity`](../.
 
 ## Usage
 
-1. Copy the example variables file, and fill in your values:
+1. Copy the example variables file, and fill in your values. The tenant and subscription IDs go in the shared file, `examples/demo/shared.tfvars`, so copy `shared.tfvars.example` there first if you haven't yet. See [ADR 0023](../../../../docs/adr/0023-hub-lookup-and-shared-settings.md).
 
    ```bash
    cd examples/demo/platform/20-connectivity
@@ -26,7 +26,7 @@ The resources, their cost, and their design are in [`modules/connectivity`](../.
    terraform init
    terraform fmt -recursive
    terraform validate
-   terraform plan -out tfplan
+   terraform plan "-var-file=../../shared.tfvars" -out tfplan
    ```
 
 3. Review the plan, then apply it:

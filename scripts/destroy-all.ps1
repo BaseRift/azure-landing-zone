@@ -75,6 +75,8 @@ $layers = @(
             [pscustomobject]@{
                 Name      = $_.Name
                 Path      = $_.Path
+                # A destroy plan still needs every required variable.
+                VarFile   = Get-VarFileArgument -LayerPath $_.Path
                 Resources = 0
                 ToDestroy = $null
                 Status    = 'Pending'
@@ -120,7 +122,7 @@ foreach ($l in $toPlan) {
     Write-Step "[$i/$($toPlan.Count)] $($l.Name): plan destroy ($($l.Resources) resources)"
     Push-Location $l.Path
     try {
-        terraform plan -destroy -input=false -compact-warnings -out $planFile | Out-Host
+        terraform plan -destroy -input=false -compact-warnings $l.VarFile -out $planFile | Out-Host
         $plan = terraform show -json $planFile | ConvertFrom-Json
         $l.ToDestroy = @($plan.resource_changes | Where-Object { $_.change.actions -contains 'delete' }).Count
         $l.Status = 'Planned'

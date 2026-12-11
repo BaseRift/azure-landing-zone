@@ -5,7 +5,8 @@
 .DESCRIPTION
     1. Lists the layers in deploy order: bootstrap (only with -IncludeBootstrap),
        platform layers from 10- up to 30-, landing zones, and then workloads.
-    2. Skips layers without terraform.tfvars.
+    2. Gives every layer the shared values in examples/demo/shared.tfvars.
+       Skips landing zones and workloads without their own terraform.tfvars.
     3. Asks one time for confirmation.
     4. Plans and applies each layer in turn. A layer can't be planned before
        the layers it looks up exist, so the plans can't all run up front.
@@ -70,12 +71,17 @@ function Invoke-Terraform([string[]]$Arguments) {
     $LASTEXITCODE
 }
 
+# Fails early when shared.tfvars is missing or repeats a layer's value.
 $layers = @(
     Get-Layer -Order Deploy -IncludeBootstrap:$IncludeBootstrap | ForEach-Object {
-        $hasTfvars = Test-Path (Join-Path $_.Path 'terraform.tfvars')
+        # shared.tfvars can hold every value a platform layer needs, so only
+        # landing zones and workloads must have their own file.
+        $hasTfvars = $_.Group -in 'bootstrap', 'platform' -or (Test-Path (Join-Path $_.Path 'terraform.tfvars'))
+        $varFile = Get-VarFileArgument -LayerPath $_.Path
         [pscustomobject]@{
             Name     = $_.Name
             Path     = $_.Path
+            VarFile  = $varFile
             Add      = ''
             Change   = ''
             Destroy  = ''
@@ -126,7 +132,7 @@ foreach ($l in $toDeploy) {
         }
 
         # -detailed-exitcode: 0 is no changes, 1 is an error, 2 is changes.
-        $code = Invoke-Terraform @('plan', '-input=false', '-compact-warnings', '-detailed-exitcode', '-out', $planFile)
+        $code = Invoke-Terraform @('plan', '-input=false', '-compact-warnings', '-detailed-exitcode', $l.VarFile, '-out', $planFile)
         if ($code -eq 1) { throw 'terraform plan failed.' }
 
         $deletes = @()

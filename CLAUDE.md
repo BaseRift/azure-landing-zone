@@ -80,9 +80,11 @@ cd examples/demo/platform/<layer>
 terraform init
 terraform fmt -recursive
 terraform validate
-terraform plan -out tfplan
+terraform plan "-var-file=../../shared.tfvars" -out tfplan
 terraform apply tfplan      # ONLY after the user says "yes"
 ```
+
+Every layer reads the tenant and subscription IDs from the git-ignored `examples/demo/shared.tfvars`, and its own values from `terraform.tfvars`. Keep each value in one of the two files. In PowerShell, quote the `-var-file` argument. See `docs/adr/0023-hub-lookup-and-shared-settings.md`.
 
 Run these commands from the repository root to lint and document Terraform:
 
@@ -118,7 +120,7 @@ Every layer keeps local state. See `docs/adr/0002-local-state-first.md`.
 
 Every layer contains `providers.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `terraform.tfvars.example`, and a short `README.md`.
 
-When a layer needs a value from an earlier layer, look it up with a data source by its deterministic name. Use read-only `terraform_remote_state` only when a lookup isn't possible.
+When a layer needs a value from an earlier layer, look it up with a data source by its deterministic name. Landing zones learn which hub features exist from `modules/hub-lookup`, so hub feature flags live only in `20-connectivity`. Use read-only `terraform_remote_state` only when a lookup isn't possible.
 
 ### Repository layout
 
@@ -126,6 +128,8 @@ When a layer needs a value from an earlier layer, look it up with a data source 
 modules/                        the product (ADR 0019); every module except
                                 governance has offline tests in tests/
                                 naming: shared CAF name parts, no AVM
+                                hub-lookup: data-only, finds the hub's firewall,
+                                gateway, and resolver (ADR 0023)
                                 subscription-vending: spoke + hub integration on
                                 avm-ptn-alz-sub-vending (ADR 0012)
                                 management: the 10-management layer

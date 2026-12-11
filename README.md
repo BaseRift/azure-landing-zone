@@ -31,7 +31,7 @@ Each layer is a root module with its own state, and each one calls a module from
 | [`10-management`](examples/demo/platform/10-management/) | Log Analytics workspace, and VM monitoring | [`management`](modules/management/) |
 | [`20-connectivity`](examples/demo/platform/20-connectivity/) | Hub network, private DNS zones, and optional firewall, gateways, Bastion, and Application Gateway | [`connectivity`](modules/connectivity/) |
 | [`30-governance`](examples/demo/platform/30-governance/) | Management groups, ALZ policies, and subscription placements | [`governance`](modules/governance/) |
-| [`corp-example`](examples/demo/landing-zones/corp-example/) | A landing zone: a spoke network peered to the hub | [`subscription-vending`](modules/subscription-vending/) |
+| [`corp-example`](examples/demo/landing-zones/corp-example/) | A landing zone: a spoke network peered to the hub | [`subscription-vending`](modules/subscription-vending/), and [`hub-lookup`](modules/hub-lookup/) to follow the hub's features |
 | [`corp-example-vm`](examples/demo/workloads/corp-example-vm/) | A sample Windows VM in the landing zone | [`naming`](modules/naming/), and the AVM virtual machine module |
 
 ## What it costs
@@ -59,7 +59,7 @@ You need a Microsoft Entra ID tenant, Owner on its tenant root group, three subs
 
 1. Sign in: `az login --tenant <tenant-id-or-domain>`.
 2. Deploy [`bootstrap`](examples/demo/bootstrap/README.md) once.
-3. In each layer under `examples/demo/`, copy `terraform.tfvars.example` to `terraform.tfvars`, and fill in your values.
+3. Copy `examples/demo/shared.tfvars.example` to `shared.tfvars`, and set the tenant and subscription IDs. Then, in each layer under `examples/demo/`, copy `terraform.tfvars.example` to `terraform.tfvars`, and fill in its own values.
 4. Deploy every layer in order:
 
    ```powershell

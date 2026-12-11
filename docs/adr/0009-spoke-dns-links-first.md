@@ -1,6 +1,6 @@
 # 0009: Spoke name resolution with links first
 
-- **Status:** Accepted
+- **Status:** Accepted; default mode amended by [0023](0023-hub-lookup-and-shared-settings.md)
 - **Date:** 2026-11-26
 
 ## Context

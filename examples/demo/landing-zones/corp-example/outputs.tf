@@ -47,3 +47,16 @@ output "app_network_security_group_id" {
   description = "Resource ID of the network security group on the app subnet."
   value       = module.vending.network_security_group_ids["app"]
 }
+
+output "hub_features" {
+  description = "What the spoke found in the hub, and what it uses. Check it in the plan after you change a feature in 20-connectivity."
+  value = {
+    hub_has_firewall                    = module.hub.has_firewall
+    hub_has_gateway                     = module.hub.has_gateway
+    hub_has_dns_resolver                = module.hub.has_dns_resolver
+    route_internet_through_hub_firewall = local.route_internet_through_hub_firewall
+    use_hub_gateway                     = local.use_hub_gateway
+    vpn_client_address_pool             = local.vpn_client_address_pool
+    spoke_dns_mode                      = local.spoke_dns_mode
+  }
+}

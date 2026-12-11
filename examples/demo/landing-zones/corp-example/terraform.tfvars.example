@@ -1,22 +1,21 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # terraform.tfvars is git-ignored, so your IDs stay local.
+# The tenant, connectivity subscription, and location come from
+# examples/demo/shared.tfvars. Don't set them here.
 
-tenant_id                    = "00000000-0000-0000-0000-000000000000"
-# The two subscriptions must be different. The plan fails if they match.
-workload_subscription_id     = "00000000-0000-0000-0000-000000000003"
-connectivity_subscription_id = "00000000-0000-0000-0000-000000000002"
-owner                        = "platform-team"
+# It must differ from connectivity_subscription_id. The plan fails if they match.
+workload_subscription_id = "00000000-0000-0000-0000-000000000003"
+owner                    = "platform-team"
 
 # Optional. These are the defaults.
-# workload                            = "corp-example"
-# location                            = "polandcentral"
-# environment                         = "prod"
-# instance                            = "001"
-# address_space                       = "10.0.4.0/24"
-# route_internet_through_hub_firewall = false # true after enable_firewall in 20-connectivity, see ADR 0010
-# use_hub_gateway                     = false
-# vpn_client_address_pool             = null  # set to the hub's pool when you route through the firewall, see ADR 0011
-# spoke_dns_mode                      = "links" # or "resolver", with enable_private_dns_resolver in 20-connectivity
-# enable_vm_dns_registration          = true
-# tags                                = {}
-# enable_telemetry                    = false
+# workload                   = "corp-example"
+# environment                = "prod"
+# instance                   = "001"
+# address_space              = "10.0.4.0/24"
+# enable_vm_dns_registration = true
+
+# The spoke follows the hub: it uses the firewall, gateway, and DNS resolver
+# when 20-connectivity has them. Set these only to opt out. See ADR 0023.
+# route_internet_through_hub_firewall = true
+# use_hub_gateway                     = true    # set false before you remove the hub gateway
+# spoke_dns_mode                      = "auto"  # or force "links" or "resolver"

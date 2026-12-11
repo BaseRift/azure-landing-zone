@@ -14,9 +14,9 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0006 | [One Terraform state per platform layer](0006-one-state-per-layer.md): each platform area is its own root module, and layers find each other by name. | Accepted |
 | 0007 | [Diagnostic settings through policy](0007-diagnostics-through-policy.md): Azure Policy sends resource logs to the central workspace, so layers don't create their own settings. | Accepted |
 | 0008 | [Landing zones before subscription vending](0008-landing-zones-before-vending.md): one root module and one state for each landing zone, and `30-governance` places every subscription. | Accepted |
-| 0009 | [Spoke name resolution with links first](0009-spoke-dns-links-first.md): spokes link to the private DNS zones, and the paid DNS resolver waits for hybrid connectivity. | Accepted |
-| 0010 | [Internet egress through Azure Firewall Basic in the hub](0010-egress-through-hub-firewall.md): Basic by default, and each spoke opts in to route its internet traffic through it. | Accepted |
-| 0011 | [Point-to-site access with Microsoft Entra ID sign-in](0011-point-to-site-vpn-with-entra-id.md): OpenVPN with Entra ID sign-in, behind its own flag, with no certificates to manage. | Accepted |
+| 0009 | [Spoke name resolution with links first](0009-spoke-dns-links-first.md): spokes link to the private DNS zones, and the paid DNS resolver waits for hybrid connectivity. | Accepted; default mode amended by 0023 |
+| 0010 | [Internet egress through Azure Firewall Basic in the hub](0010-egress-through-hub-firewall.md): Basic by default, and each spoke opts in to route its internet traffic through it. | Accepted; spoke opt-in amended by 0023 |
+| 0011 | [Point-to-site access with Microsoft Entra ID sign-in](0011-point-to-site-vpn-with-entra-id.md): OpenVPN with Entra ID sign-in, behind its own flag, with no certificates to manage. | Accepted; spoke settings amended by 0023 |
 | 0012 | [One module for every spoke's hub integration](0012-spoke-module.md): `modules/subscription-vending` owns peering, DNS, egress routes, and cost flags, so a landing zone is one module call. | Accepted |
 | 0013 | [A static documentation site, built from the repository's Markdown](0013-documentation-site.md): plain HTML, CSS, and SVG, rendered by Pandoc and hosted on Azure Static Web Apps Free. | Superseded by 0017 |
 | 0014 | [Virtual machine monitoring through policy](0014-vm-monitoring-through-policy.md): `Deploy-VM-Monitoring` installs the Azure Monitor Agent and links one data collection rule from `10-management` to every VM. | Accepted |
@@ -28,6 +28,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0020 | [A BaseRift home page, with each accelerator's site under its own path](0020-brand-home-and-product-sites.md): the brand home page is `/`, the Landing Zone site moves to `/landing-zone/`, and one build and design serve both. | Accepted; build location superseded by 0021 |
 | 0021 | [Move the documentation site to its own repository](0021-site-in-its-own-repository.md): the site builds from a clone of this repository in a sibling folder, and this repository doesn't depend on it. | Accepted |
 | 0022 | [Keep an instance repository that references a release](0022-instance-repository-that-references-a-release.md): a separate repository calls `modules/` by git source pinned to the latest tag, and each release updates it and plans it. | Accepted |
+| 0023 | [Landing zones follow the hub, and layers share one settings file](0023-hub-lookup-and-shared-settings.md): `modules/hub-lookup` finds the hub's firewall, gateway, and resolver, so hub features are switched only in `20-connectivity`, and `shared.tfvars` holds the tenant and subscription IDs. | Accepted |
 
 ## How to write an ADR
 

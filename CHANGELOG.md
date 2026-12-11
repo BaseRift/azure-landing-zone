@@ -6,6 +6,16 @@ A release is a git tag, such as `v0.1.0`, and the `VERSION` file holds the same 
 
 ## [Unreleased]
 
+### Added
+
+- `modules/hub-lookup`, a data-only module that reports the hub's firewall, gateway, VPN client range, and DNS Private Resolver. Landing zones use it to follow `20-connectivity`, so turning a hub feature off can't leave a spoke pointing at a missing gateway ([ADR 0023](docs/adr/0023-hub-lookup-and-shared-settings.md)).
+- `examples/demo/shared.tfvars.example`: the tenant and subscription IDs for every layer, in one file. `deploy-all.ps1` and `destroy-all.ps1` pass it to each layer, and stop if a layer's `terraform.tfvars` sets the same variable.
+
+### Changed
+
+- `examples/demo/landing-zones/corp-example` follows the hub. `route_internet_through_hub_firewall` and `use_hub_gateway` default to `true` and apply only when the hub has the feature. `spoke_dns_mode` defaults to `auto`. `vpn_client_address_pool` is removed, because the spoke reads it from the hub gateway. Remove it from your `terraform.tfvars`, and move the tenant and subscription IDs to `examples/demo/shared.tfvars`.
+- `modules/subscription-vending` doesn't change. Its inputs stay explicit.
+
 ## [0.1.1] - 2026-12-10
 
 A maintenance release. It adds the license that `v0.1.0` didn't have, and fixes docs and examples before the repository goes public. No module input or output changed.

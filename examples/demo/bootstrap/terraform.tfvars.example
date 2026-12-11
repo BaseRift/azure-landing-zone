@@ -1,15 +1,15 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # terraform.tfvars is git-ignored. Never commit it.
+# The tenant, location, and tags come from examples/demo/shared.tfvars.
+# Don't set them here.
 
-tenant_id       = "00000000-0000-0000-0000-000000000000"
-subscription_id = "00000000-0000-0000-0000-000000000001"
+subscription_id = "00000000-0000-0000-0000-000000000001" # the management subscription
 owner           = "platform-team"
 
 github_org  = "your-github-org"
 github_repo = "azure-landing-zone"
 
 # Defaults, shown here so you know they exist:
-# location    = "polandcentral"
 # environment = "prod"   # also the GitHub environment name the apply identity trusts
 # instance    = "001"
 
@@ -19,7 +19,3 @@ create_state_storage = false
 # Your own object ID, from: az ad signed-in-user show --query id -o tsv
 # Only used when create_state_storage = true.
 local_operator_object_ids = []
-
-tags = {
-  costcenter = "platform"
-}

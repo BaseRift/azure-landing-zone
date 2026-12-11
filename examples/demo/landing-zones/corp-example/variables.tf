@@ -64,27 +64,26 @@ variable "address_space" {
 }
 
 variable "route_internet_through_hub_firewall" {
-  description = "Send the app subnet's internet traffic (0.0.0.0/0) to Azure Firewall in the hub. That's the only way out to the internet, because the subnet has no default outbound access. Turn on enable_firewall in 20-connectivity first: the plan fails if the firewall doesn't exist. See docs/adr/0010."
+  description = "Send the app subnet's internet traffic (0.0.0.0/0) to Azure Firewall in the hub, when the hub has one. That's the only way out to the internet, because the subnet has no default outbound access. Set it to false to keep the spoke offline even when the hub has a firewall. See docs/adr/0010."
   type        = bool
-  default     = false
-}
-
-variable "vpn_client_address_pool" {
-  description = "IP range of the hub's point-to-site VPN clients, from the vpn_client_address_pool output of 20-connectivity. Set it when route_internet_through_hub_firewall is true, so replies to VPN users go straight to the VPN gateway instead of the firewall. Needs use_hub_gateway = true. See docs/adr/0011."
-  type        = string
-  default     = null
+  default     = true
 }
 
 variable "use_hub_gateway" {
-  description = "Send traffic for on-premises networks through the hub's VPN or ExpressRoute gateway. Set it to true only after you turn on a gateway in 20-connectivity: Azure rejects the peering when the hub has no gateway."
+  description = "Send traffic for VPN users and on-premises networks through the hub's VPN or ExpressRoute gateway, when the hub has one. The VPN client range comes from the hub gateway. Set it to false before you remove the hub gateway. See docs/adr/0011."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "spoke_dns_mode" {
-  description = "How the spoke resolves the hub's private DNS zones: links (free, Azure resources only) or resolver (needed for VPN users and offices, and needs enable_private_dns_resolver in 20-connectivity). Restart VMs after a change. See docs/adr/0009."
+  description = "How the spoke resolves the hub's private DNS zones: auto (resolver when the hub has a DNS Private Resolver, otherwise links), links (free, Azure resources only), or resolver (needed for VPN users and offices). Restart VMs after a change. See docs/adr/0009."
   type        = string
-  default     = "links"
+  default     = "auto"
+
+  validation {
+    condition     = contains(["auto", "links", "resolver"], var.spoke_dns_mode)
+    error_message = "spoke_dns_mode must be auto, links, or resolver."
+  }
 }
 
 variable "enable_vm_dns_registration" {

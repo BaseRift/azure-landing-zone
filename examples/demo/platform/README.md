@@ -57,5 +57,5 @@ Layers can't reference each other's resources directly. When a layer needs a val
 | `locals.tf` | Names and computed values |
 | `main.tf` | Modules and resources |
 | `outputs.tf` | Values that later layers or people need |
-| `terraform.tfvars.example` | An example of the inputs. Copy it to the git-ignored `terraform.tfvars`. |
+| `terraform.tfvars.example` | An example of the layer's own inputs. Copy it to the git-ignored `terraform.tfvars`. The tenant and subscription IDs come from `examples/demo/shared.tfvars`. |
 | `README.md` | What the layer builds, and how to deploy it |

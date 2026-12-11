@@ -1,15 +1,14 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # terraform.tfvars is git-ignored, so your IDs stay local.
+# The tenant, management subscription, and location come from
+# examples/demo/shared.tfvars. Don't set them here.
 
-tenant_id                  = "00000000-0000-0000-0000-000000000000"
-workload_subscription_id   = "00000000-0000-0000-0000-000000000003"
-management_subscription_id = "00000000-0000-0000-0000-000000000001"
-owner                      = "app-team"
+workload_subscription_id = "00000000-0000-0000-0000-000000000003"
+owner = "app-team"
 
 # Optional. These are the defaults.
 # landing_zone           = "corp-example"
 # workload               = "corp-example-vm"
-# location               = "polandcentral"
 # environment            = "prod"
 # instance               = "001"
 # vm_size                = "Standard_D2als_v6"
@@ -20,8 +19,6 @@ owner                      = "app-team"
 # enable_auto_shutdown   = false  # not offered in polandcentral
 # auto_shutdown_time     = "1900"
 # auto_shutdown_timezone = "Central European Standard Time"
-# tags                   = {}
-# enable_telemetry       = false
 
 # Microsoft Entra users or groups that sign in as VM administrators.
 # Use member accounts or groups, not guest (#EXT#) accounts.

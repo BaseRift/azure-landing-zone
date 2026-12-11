@@ -62,7 +62,7 @@ Billing per workload stays clear, and each workload has its own quotas and acces
 
 ## How the Terraform supports growth
 
-Each layer takes the ID of the subscription it deploys to, such as `management_subscription_id`, from its own `terraform.tfvars`. The IDs never appear in code.
+Each layer takes the ID of the subscription it deploys to, such as `management_subscription_id`, from `examples/demo/shared.tfvars`, or from its own `terraform.tfvars` for a landing zone or workload subscription. The IDs never appear in code.
 
 To add an identity or security subscription, follow these steps:
 
