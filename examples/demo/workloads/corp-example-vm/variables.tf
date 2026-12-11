@@ -74,6 +74,12 @@ variable "tags" {
   default     = {}
 }
 
+variable "enable_vm" {
+  description = "Deploy the VM, its network interface, and its disk. The VM costs about USD 140 a month while it runs, so it's off by default. With it off, the layer creates only the resource group and its role assignments, at no cost. See README.md."
+  type        = bool
+  default     = false
+}
+
 variable "vm_size" {
   description = "VM size. Standard_D2als_v6 has 2 vCPUs and 4 GiB, with no CPU credits. Standard_B2s_v2 costs less, but a new subscription can have no quota for it. See README.md."
   type        = string

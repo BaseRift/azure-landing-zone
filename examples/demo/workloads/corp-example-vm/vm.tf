@@ -2,6 +2,8 @@
 # Monitor Agent. Declaring it here too stops Terraform from removing it on the
 # next apply. The lookup fails early if 10-management isn't deployed.
 data "azapi_resource" "ama_identity" {
+  count = var.enable_vm ? 1 : 0
+
   type      = "Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31"
   name      = local.ama_managed_identity_name
   parent_id = local.management_resource_group_id
@@ -13,6 +15,7 @@ data "azapi_resource" "ama_identity" {
 module "virtual_machine" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "0.22.1"
+  count   = var.enable_vm ? 1 : 0
 
   name                = local.vm_name
   computer_name       = var.computer_name
@@ -65,7 +68,7 @@ module "virtual_machine" {
   # The user-assigned identity is the one the monitoring policy attaches.
   managed_identities = {
     system_assigned            = true
-    user_assigned_resource_ids = [data.azapi_resource.ama_identity.id]
+    user_assigned_resource_ids = [data.azapi_resource.ama_identity[0].id]
   }
 
   extensions = {
@@ -84,7 +87,7 @@ module "virtual_machine" {
       ip_configurations = {
         primary = {
           name                          = local.nic_ip_configuration_name
-          private_ip_subnet_resource_id = data.azapi_resource.app_subnet.id
+          private_ip_subnet_resource_id = data.azapi_resource.app_subnet[0].id
           # The corp policy Deny-Public-IP-On-NIC blocks public IPs anyway.
           create_public_ip_address = false
         }
