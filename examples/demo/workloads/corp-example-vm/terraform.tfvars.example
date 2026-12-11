@@ -6,6 +6,9 @@
 workload_subscription_id = "00000000-0000-0000-0000-000000000003"
 owner = "app-team"
 
+# Deploys the VM, about USD 140 a month while it runs. Off by default.
+# enable_vm = true
+
 # Optional. These are the defaults.
 # landing_zone           = "corp-example"
 # workload               = "corp-example-vm"

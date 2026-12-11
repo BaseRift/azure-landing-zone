@@ -2,6 +2,8 @@
 
 This workload deploys one small Windows Server VM into the app subnet of the [`corp-example`](../../landing-zones/corp-example/) landing zone. It has no public IP and no internet access. It's an example of what a workload team deploys into a corp landing zone.
 
+The VM is off by default, because it costs about USD 140 a month while it runs. Set `enable_vm = true` to deploy it. With the VM off, the layer creates only the resource group and its role assignments, at no cost. See [Cost](#cost).
+
 It wraps these AVM modules:
 
 - [`Azure/avm-res-resources-resourcegroup`](https://registry.terraform.io/modules/Azure/avm-res-resources-resourcegroup/azurerm/0.5.0) for the resource group.
@@ -9,12 +11,12 @@ It wraps these AVM modules:
 
 ## What it creates
 
-| Resource | Name | Why |
-|---|---|---|
-| Resource group | `rg-corp-example-vm-prod-plc-001` | The workload team's own group, apart from the platform team's network group. |
-| Virtual machine | `vm-corp-example-vm-prod-plc-001` | `Standard_D2als_v6`, Windows Server 2025 Datacenter: Azure Edition, in zone 1, with an NVMe disk controller. The computer name is `corpex-vm-001`, because Windows allows 15 characters. |
-| Network interface | `nic-corp-example-vm-prod-plc-001` | In the app subnet, with a private IP only. |
-| OS disk | `osdisk-corp-example-vm-prod-plc-001` | 32 GiB Standard SSD, from the small-disk image. |
+| Resource | Name | When | Why |
+|---|---|---|---|
+| Resource group | `rg-corp-example-vm-prod-plc-001` | Always | The workload team's own group, apart from the platform team's network group. |
+| Virtual machine | `vm-corp-example-vm-prod-plc-001` | `enable_vm = true` | `Standard_D2als_v6`, Windows Server 2025 Datacenter: Azure Edition, in zone 1, with an NVMe disk controller. The computer name is `corpex-vm-001`, because Windows allows 15 characters. |
+| Network interface | `nic-corp-example-vm-prod-plc-001` | `enable_vm = true` | In the app subnet, with a private IP only. |
+| OS disk | `osdisk-corp-example-vm-prod-plc-001` | `enable_vm = true` | 32 GiB Standard SSD, from the small-disk image. |
 
 The VM uses these secure defaults:
 
@@ -27,6 +29,8 @@ The VM uses these secure defaults:
 ## Cost
 
 Prices are pay-as-you-go list prices for Poland Central in USD, from the [Azure retail prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices) in November 2026. The month is 730 hours.
+
+With the default, `enable_vm = false`, the layer costs nothing: resource groups and role assignments are free. With `enable_vm = true`, the VM adds this cost:
 
 | Item | Monthly cost (USD) |
 |---|---|
@@ -68,6 +72,8 @@ az vm get-instance-view -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm
 ```
 
 `VM deallocated` means compute billing has stopped.
+
+To remove the VM for good, set `enable_vm = false` and apply. Terraform destroys the VM, its network interface, and its disk, and keeps the resource group.
 
 ## Key concepts
 
@@ -224,8 +230,8 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 ## Prerequisites
 
 - Terraform 1.10 or later.
-- `landing-zones/corp-example` deployed. This layer looks up the app subnet by name, so `terraform plan` fails until the subnet exists.
-- `10-management` deployed. This layer looks up the Azure Monitor Agent identity by name, in the subscription that `management_subscription_id` names.
+- `landing-zones/corp-example` deployed. With `enable_vm = true`, this layer looks up the app subnet by name, so `terraform plan` fails until the subnet exists.
+- `10-management` deployed. With `enable_vm = true`, this layer looks up the Azure Monitor Agent identity by name, in the subscription that `management_subscription_id` names.
 - Contributor on the workload subscription.
 - vCPU quota for the VM's family in the region. A new subscription can start with 0 for some families. Check it:
 
@@ -244,6 +250,8 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
    cp terraform.tfvars.example terraform.tfvars
    ```
 
+   To deploy the VM, set `enable_vm = true` in `terraform.tfvars`.
+
 2. Initialize, check, and plan:
 
    ```bash
@@ -259,7 +267,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
    terraform apply tfplan
    ```
 
-4. Check that the VM runs:
+4. If you set `enable_vm = true`, check that the VM runs:
 
    ```bash
    az vm run-command invoke -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-plc-001 --command-id RunPowerShellScript --scripts "hostname"
@@ -289,7 +297,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
-| naming | ../../modules/naming | n/a |
+| naming | ../../../../modules/naming | n/a |
 | resource\_group | Azure/avm-res-resources-resourcegroup/azurerm | 0.5.0 |
 | virtual\_machine | Azure/avm-res-compute-virtualmachine/azurerm | 0.22.1 |
 
@@ -315,6 +323,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 | disk\_controller\_type | Disk controller for the VM: NVMe or SCSI. It must match vm\_size. v6 sizes such as Standard\_D2als\_v6 support only NVMe, and B-series v2 sizes support only SCSI. | `string` | `"NVMe"` | no |
 | enable\_auto\_shutdown | Shut down the VM every day at auto\_shutdown\_time, to cut compute cost. Azure doesn't offer the Microsoft.DevTestLab/schedules resource in every region, including Poland Central, so it's off by default. See README.md. | `bool` | `false` | no |
 | enable\_telemetry | Send AVM usage telemetry to Microsoft. Off by default, so no usage data leaves the tenant without an explicit opt-in. See https://aka.ms/avm/telemetryinfo. | `bool` | `false` | no |
+| enable\_vm | Deploy the VM, its network interface, and its disk. The VM costs about USD 140 a month while it runs, so it's off by default. With it off, the layer creates only the resource group and its role assignments, at no cost. See README.md. | `bool` | `false` | no |
 | environment | Environment component of resource names. | `string` | `"prod"` | no |
 | instance | Three-digit instance component of resource names. | `string` | `"001"` | no |
 | landing\_zone | The workload value of the landing zone that holds the spoke network. This layer builds the spoke's names from it. | `string` | `"corp-example"` | no |
@@ -329,10 +338,10 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 
 | Name | Description |
 | ---- | ----------- |
-| admin\_password | Generated password of the local administrator. Copy it with terraform output -raw admin\_password \| Set-Clipboard, so it doesn't show on screen. See README.md. |
-| admin\_username | Name of the local administrator account. |
-| private\_ip\_address | Private IP address of the VM in the spoke's app subnet. |
+| admin\_password | Generated password of the local administrator, or null when enable\_vm is false. Copy it with terraform output -raw admin\_password \| Set-Clipboard, so it doesn't show on screen. See README.md. |
+| admin\_username | Name of the local administrator account, or null when enable\_vm is false. |
+| private\_ip\_address | Private IP address of the VM in the spoke's app subnet, or null when enable\_vm is false. |
 | resource\_group\_name | Name of the resource group that holds the VM. |
-| vm\_id | Resource ID of the VM. |
-| vm\_name | Name of the VM resource in Azure. |
+| vm\_id | Resource ID of the VM, or null when enable\_vm is false. |
+| vm\_name | Name of the VM resource in Azure, or null when enable\_vm is false. |
 <!-- END_TF_DOCS -->
