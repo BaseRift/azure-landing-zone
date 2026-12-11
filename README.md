@@ -1,17 +1,17 @@
 # BaseRift Landing Zone Accelerator
 
-**A right-sized Azure landing zone for small businesses, built with Terraform on Azure Verified Modules.**
+**The Azure landing zone design that Microsoft builds for enterprises, right-sized for small and growing companies. Built with Terraform on Azure Verified Modules.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Release](https://img.shields.io/github/v/tag/BaseRift/azure-landing-zone?label=release)](CHANGELOG.md)
 [![Terraform](https://img.shields.io/badge/terraform-%E2%89%A5%201.11-7B42BC)](https://developer.hashicorp.com/terraform/install)
 
-The BaseRift Landing Zone Accelerator gives a small company the foundation that Microsoft's guidance describes for enterprises: governance, central logging, and a secure hub network, without the enterprise bill or complexity. It's an independent accelerator for Microsoft Azure that follows Microsoft's [Cloud Adoption Framework (CAF)](https://learn.microsoft.com/azure/cloud-adoption-framework/) and [Azure landing zone](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/) guidance.
+The BaseRift Landing Zone Accelerator gives a small or growing company the foundation that Microsoft's guidance describes for enterprises: governance, central logging, and a secure hub network, without the enterprise bill or complexity. It's an independent accelerator for Microsoft Azure that follows Microsoft's [Cloud Adoption Framework (CAF)](https://learn.microsoft.com/azure/cloud-adoption-framework/) and [Azure landing zone](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/) guidance.
 
 ## Why BaseRift Landing Zone
 
 - **Starts at about USD 19 a month.** Every expensive feature, such as Azure Firewall or a VPN gateway, is behind a flag that's off by default. See [What it costs](#what-it-costs).
-- **Enterprise patterns, right-sized.** The full Azure landing zone design, trimmed to what a small company needs: 11 management groups, and 34 policy assignments instead of 122. See [Policies](docs/policies.md).
+- **Enterprise patterns, right-sized.** The full Azure landing zone design, trimmed to what you need on day one: 11 management groups, and 34 policy assignments instead of 122. See [Policies](docs/policies.md).
 - **Built on Azure Verified Modules.** Microsoft's [Azure Verified Modules (AVM)](https://azure.github.io/Azure-Verified-Modules/) do the heavy lifting, pinned to exact versions, so upgrades happen when you choose.
 - **Grows with you.** A firewall, VPN access, Bastion, and more landing zones are each one setting away, so you add them when the business needs them.
 - **Every decision explained.** Each significant choice has an [architecture decision record](docs/adr/README.md), so you can see why it's built this way, and change it with confidence.
