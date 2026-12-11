@@ -1,6 +1,6 @@
 # 0011: Point-to-site access with Microsoft Entra ID sign-in
 
-- **Status:** Accepted
+- **Status:** Accepted; spoke settings amended by [0023](0023-hub-lookup-and-shared-settings.md)
 - **Date:** 2026-11-28
 
 ## Context

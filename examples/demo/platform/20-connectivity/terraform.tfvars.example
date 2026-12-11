@@ -1,18 +1,15 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # terraform.tfvars is git-ignored, so your IDs stay local.
+# The tenant, connectivity subscription, and location come from
+# examples/demo/shared.tfvars. Don't set them here.
 
-tenant_id                    = "00000000-0000-0000-0000-000000000000"
-connectivity_subscription_id = "00000000-0000-0000-0000-000000000002"
-owner                        = "platform-team"
+owner = "platform-team"
 
 # Optional. These are the defaults.
-# location                 = "polandcentral"
 # environment              = "prod"
 # instance                 = "001"
 # address_space            = "10.0.0.0/16"
 # enable_private_dns_zones = true
-# tags                     = {}
-# enable_telemetry         = false
 
 # Expensive. Read the cost section in modules/connectivity/README.md before you turn any on.
 # enable_firewall             = false

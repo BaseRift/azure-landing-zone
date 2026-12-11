@@ -3,12 +3,10 @@
 # modules/governance/lib/alz-lite.alz_architecture_definition.yaml.
 # See modules/governance/README.md, "Per-customer settings".
 # terraform.tfvars is git-ignored, so your IDs and email stay local.
+# The tenant, subscription IDs, and location come from
+# examples/demo/shared.tfvars. Don't set them here.
 
-tenant_id                    = "00000000-0000-0000-0000-000000000000"
-# The two subscriptions must be different. The plan fails if they match.
-management_subscription_id   = "00000000-0000-0000-0000-000000000001"
-connectivity_subscription_id = "00000000-0000-0000-0000-000000000002"
-security_contact_email       = "security@example.com"
+security_contact_email = "security@example.com"
 
 # Landing zone subscriptions to place. Apply this layer before you deploy
 # anything into a new subscription, so its policies apply from the start.
@@ -20,9 +18,11 @@ security_contact_email       = "security@example.com"
 # }
 
 # Optional. These are the defaults.
-# location          = "polandcentral"
 # environment       = "prod"
 # instance          = "001"
 # allowed_locations = ["polandcentral"]
-# enable_telemetry  = false
+
+# Each VM then sends logs to the workspace, which adds ingestion cost.
+# See the cost section in modules/management/README.md.
+# enable_vm_monitoring = true
 

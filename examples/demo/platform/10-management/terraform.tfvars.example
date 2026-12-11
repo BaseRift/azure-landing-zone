@@ -1,18 +1,15 @@
 # Copy this file to terraform.tfvars and fill in your values.
 # terraform.tfvars is git-ignored, so your IDs stay local.
+# The tenant, management subscription, and location come from
+# examples/demo/shared.tfvars. Don't set them here.
 
-tenant_id                  = "00000000-0000-0000-0000-000000000000"
-management_subscription_id = "00000000-0000-0000-0000-000000000001"
-owner                      = "platform-team"
+owner = "platform-team"
 
 # Optional. These are the defaults.
-# location              = "polandcentral"
 # environment           = "prod"
 # instance              = "001"
 # log_retention_in_days = 30
 # log_daily_quota_gb    = null
-# tags                  = {}
-# enable_telemetry      = false
 
 # Set to true only for a planned replacement. See README.md.
 # permanently_delete_workspace_on_destroy = false

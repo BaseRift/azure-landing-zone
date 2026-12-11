@@ -20,7 +20,7 @@ Both follow [ADR 0019](adr/0019-versioned-modules-and-demo-example.md): tailor r
    git push -u origin main
    ```
 
-2. Set the customer's values in each root under `examples/demo/`. Copy `terraform.tfvars.example` to `terraform.tfvars` in each one. `terraform.tfvars` is git-ignored, so keep the values somewhere safe too.
+2. Set the customer's values. Copy `examples/demo/shared.tfvars.example` to `shared.tfvars` for the tenant and subscription IDs, and `terraform.tfvars.example` to `terraform.tfvars` in each root under `examples/demo/`. Both files are git-ignored, so keep the values somewhere safe too.
 3. Set the root management group's display name. It's the one setting inside a module: the `display_name` of `alz` in `modules/governance/lib/alz-lite.alz_architecture_definition.yaml`. Change only that line. See [Per-customer settings](../modules/governance/README.md#per-customer-settings).
 4. Change the roots as the customer needs. For example, remove the sample workload, or add a landing zone with a new folder under `examples/demo/landing-zones/`.
 5. Deploy the layers in order, as [Deploy the demo](deploy.md) describes.

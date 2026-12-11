@@ -1,6 +1,6 @@
 # 0010: Internet egress through Azure Firewall Basic in the hub
 
-- **Status:** Accepted
+- **Status:** Accepted; spoke opt-in amended by [0023](0023-hub-lookup-and-shared-settings.md)
 - **Date:** 2026-11-27
 
 ## Context

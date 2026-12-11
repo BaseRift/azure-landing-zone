@@ -4,6 +4,10 @@
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $demoRoot = Join-Path $repoRoot 'examples/demo'
 
+# Values that several layers share. Each layer gets it with -var-file.
+# See docs/adr/0023.
+$sharedTfvars = Join-Path $demoRoot 'shared.tfvars'
+
 # Deploy order. Destroy uses the same list reversed.
 $groups = @('bootstrap', 'platform', 'landing-zones', 'workloads')
 
@@ -56,8 +60,9 @@ function Get-Layer {
         foreach ($folder in $folders) {
             if (-not (Test-Path (Join-Path $folder.FullName 'providers.tf'))) { continue }
             [pscustomobject]@{
-                Name = [IO.Path]::GetRelativePath($repoRoot, $folder.FullName) -replace '\\', '/'
-                Path = $folder.FullName
+                Name  = [IO.Path]::GetRelativePath($repoRoot, $folder.FullName) -replace '\\', '/'
+                Path  = $folder.FullName
+                Group = $group
             }
         }
     }
@@ -67,4 +72,50 @@ function Get-Layer {
     $layers
 }
 
-Export-ModuleMember -Function Write-Step, Get-StatusColor, Get-Layer
+# Returns the top-level variable names that a .tfvars file sets. Keys inside
+# a map, such as the keys of tags, aren't variables, so depth is tracked.
+function Get-TfvarsKey([string]$Path) {
+    $depth = 0
+    foreach ($line in Get-Content -Path $Path) {
+        $code = ($line -replace '\s(#|//).*$', '') -replace '^\s*(#|//).*$', ''
+        if ($depth -eq 0 -and $code -match '^\s*([A-Za-z_][A-Za-z0-9_-]*)\s*=') {
+            $Matches[1]
+        }
+        $depth += ([regex]::Matches($code, '[\[{(]')).Count - ([regex]::Matches($code, '[\]})]')).Count
+    }
+}
+
+<#
+.SYNOPSIS
+    Returns the -var-file argument that gives a layer the shared values.
+
+.DESCRIPTION
+    Every layer reads examples/demo/shared.tfvars. Terraform loads a layer's
+    own terraform.tfvars first and -var-file values last, so the shared file
+    would silently win a conflict. This function refuses a variable that both
+    files set, so each value lives in one place.
+#>
+function Get-VarFileArgument {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$LayerPath
+    )
+
+    if (-not (Test-Path $sharedTfvars)) {
+        throw "examples/demo/shared.tfvars doesn't exist. Copy shared.tfvars.example to shared.tfvars, and fill in your values."
+    }
+
+    $layerTfvars = Join-Path $LayerPath 'terraform.tfvars'
+    if (Test-Path $layerTfvars) {
+        $shared = @(Get-TfvarsKey $sharedTfvars)
+        $both = @(Get-TfvarsKey $layerTfvars | Where-Object { $_ -in $shared } | Sort-Object -Unique)
+        if ($both) {
+            throw "These variables are set in both examples/demo/shared.tfvars and $layerTfvars. Keep each one in one file only: $($both -join ', ')"
+        }
+    }
+
+    "-var-file=$sharedTfvars"
+}
+
+Export-ModuleMember -Function Write-Step, Get-StatusColor, Get-Layer, Get-VarFileArgument

@@ -1,0 +1,23 @@
+# Values that several layers share. Copy this file to shared.tfvars, next to
+# this one, and fill in your values. shared.tfvars is git-ignored.
+#
+# scripts/deploy-all.ps1 gives it to every layer. To run one layer by hand,
+# add the file to the command, for example, from examples/demo/platform/20-connectivity:
+#   terraform plan -var-file=../../shared.tfvars -out tfplan
+#
+# Keep each value in one file only: this one, or a layer's terraform.tfvars.
+# The scripts refuse a variable that both files set, because Terraform would
+# silently use the value in this file. See docs/adr/0023.
+#
+# Feature flags, such as enable_firewall, stay in the layer that owns them.
+# Landing zones find the hub's features themselves.
+
+tenant_id                    = "00000000-0000-0000-0000-000000000000"
+# The two subscriptions must be different.
+management_subscription_id   = "00000000-0000-0000-0000-000000000001"
+connectivity_subscription_id = "00000000-0000-0000-0000-000000000002"
+
+# Optional. These are the defaults.
+# location         = "polandcentral"  # also the hub's region, so spokes use it too
+# tags             = {}               # extra tags on every resource
+# enable_telemetry = false

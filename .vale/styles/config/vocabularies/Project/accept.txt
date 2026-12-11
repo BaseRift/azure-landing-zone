@@ -32,3 +32,4 @@ wordmark
 GSAP
 winget
 BaseRift
+JMESPath

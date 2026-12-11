@@ -54,7 +54,7 @@ Both rules allow traffic from `address_space`, so they cover every spoke in the 
 
 Basic has no DNS proxy, so network rules can't use FQDNs. That's why the activation rule uses IPs. See [Azure Firewall features by SKU](https://learn.microsoft.com/azure/firewall/features-by-sku).
 
-Each spoke opts in with its own route table. In `landing-zones/corp-example`, set `route_internet_through_hub_firewall = true` after the firewall exists. See [ADR 0010](../../docs/adr/0010-egress-through-hub-firewall.md).
+Each spoke gets its own route table. In `examples/demo/`, landing zones find the firewall with [`hub-lookup`](../hub-lookup/) and route through it once it exists, unless they set `route_internet_through_hub_firewall = false`. See [ADR 0010](../../docs/adr/0010-egress-through-hub-firewall.md) and [ADR 0023](../../docs/adr/0023-hub-lookup-and-shared-settings.md).
 
 ### Point-to-site access
 
@@ -64,7 +64,7 @@ To turn it on and connect:
 
 1. In your root's `terraform.tfvars`, set `enable_vpn_gateway = true` and `enable_vpn_point_to_site = true`.
 2. Plan and apply. The gateway takes 30 to 45 minutes to create.
-3. In each landing zone that should accept VPN traffic, set `use_hub_gateway = true`. If the landing zone routes its internet traffic through the hub firewall, also set `vpn_client_address_pool` to this module's output of the same name. Then plan and apply.
+3. Plan and apply the landing zones. In `examples/demo/`, they find the gateway and its VPN client range with [`hub-lookup`](../hub-lookup/), so they need no change. A caller of `subscription-vending` without `hub-lookup` sets `use_hub_gateway = true`, and `vpn_client_address_pool` to this module's output of the same name.
 4. Download the VPN client profile. The command returns a link to a .zip file:
 
    ```bash
@@ -79,6 +79,7 @@ Keep these points in mind:
 - VPN clients use their own DNS, so they can't resolve the private DNS zones. Connect by IP, or turn on `enable_private_dns_resolver` and add its inbound IP to the profile. See [ADR 0009](../../docs/adr/0009-spoke-dns-links-first.md).
 - Any user in the tenant can sign in to the VPN. Use Conditional Access to limit who can connect.
 - `vpn_client_address_pool` mustn't overlap the hub, the spokes, or the home and office networks your users connect from.
+- To turn the gateway off, first set `use_hub_gateway = false` in each landing zone and apply it. Azure can refuse to delete a gateway while peerings use it. See [Turn a hub feature on or off](../../docs/deploy.md#turn-a-hub-feature-on-or-off).
 
 See [ADR 0011](../../docs/adr/0011-point-to-site-vpn-with-entra-id.md).
 

@@ -13,6 +13,8 @@ It wraps one AVM module: [`Azure/avm-ptn-alz-sub-vending`](https://registry.terr
 - **Internet egress** through the hub firewall, with the VPN return route, when the spoke opts in.
 - **Every cost flag set explicitly**, so an AVM upgrade can't turn one on. Telemetry is off unless you opt in.
 
+The module takes explicit inputs for the hub's features. To follow the hub instead of repeating its flags, look them up with [`modules/hub-lookup`](../hub-lookup/) and pass its outputs in, as [`corp-example`](../../examples/demo/landing-zones/corp-example/main.tf) does. See [ADR 0023](../../docs/adr/0023-hub-lookup-and-shared-settings.md).
+
 ### Not included yet
 
 - **Budgets.** The AVM module can create a cost budget with alerts for each landing zone, but this module sets `budget_enabled = false` for now. Budgets will come later, behind a flag. See the [roadmap](../../docs/roadmap.md).

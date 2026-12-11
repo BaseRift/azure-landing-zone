@@ -14,7 +14,7 @@ Bootstrap always keeps local state, in `terraform.tfstate` in this folder, becau
 
 ## Usage
 
-1. Copy the example variables file, and fill in your values:
+1. Copy the example variables file, and fill in your values. The tenant ID goes in the shared file, `examples/demo/shared.tfvars`, so copy `shared.tfvars.example` there first if you haven't yet. See [ADR 0023](../../../docs/adr/0023-hub-lookup-and-shared-settings.md).
 
    ```bash
    cd examples/demo/bootstrap
@@ -27,7 +27,7 @@ Bootstrap always keeps local state, in `terraform.tfstate` in this folder, becau
    terraform init
    terraform fmt -recursive
    terraform validate
-   terraform plan -out tfplan
+   terraform plan "-var-file=../shared.tfvars" -out tfplan
    ```
 
 3. Review the plan, then apply it:
@@ -39,7 +39,7 @@ Bootstrap always keeps local state, in `terraform.tfstate` in this folder, becau
 ## Turn on remote state later
 
 1. Set `create_state_storage = true`, and add your object ID to `local_operator_object_ids`.
-2. Run `terraform plan -out tfplan` and `terraform apply tfplan`.
+2. Run `terraform plan "-var-file=../shared.tfvars" -out tfplan` and `terraform apply tfplan`.
 3. Copy the `state_storage_account_name` output into `backend.hcl` at the repository root.
 4. Migrate each layer as described in [ADR 0002](../../../docs/adr/0002-local-state-first.md).
 

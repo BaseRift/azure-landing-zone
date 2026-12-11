@@ -11,15 +11,16 @@ az login --tenant <tenant-id>
 az account show --query "{subscription:name, tenant:tenantId}" -o table
 ```
 
-Layers that set a tenant ID or a subscription ID in `terraform.tfvars` use those values, whatever the Azure CLI has selected. Check them before every plan.
+Layers use the tenant ID and subscription IDs in `examples/demo/shared.tfvars`, whatever the Azure CLI has selected. Check them before every plan.
 
 ## Deploy a layer
 
 Run these commands inside the layer's folder, for example, `examples/demo/platform/30-governance`:
 
-1. Copy the example variables file the first time, and fill in your values:
+1. Copy the example variables files the first time, and fill in your values. `examples/demo/shared.tfvars` holds the values that every layer shares, and the layer's `terraform.tfvars` holds the rest. Keep each value in one file only:
 
    ```bash
+   cp ../../shared.tfvars.example ../../shared.tfvars   # once, for every layer
    cp terraform.tfvars.example terraform.tfvars
    ```
 
@@ -36,10 +37,10 @@ Run these commands inside the layer's folder, for example, `examples/demo/platfo
    terraform validate
    ```
 
-4. Plan, and save the plan to a file:
+4. Plan with the shared file, and save the plan to a file. In PowerShell, keep the quotes, or PowerShell splits the argument at the dot:
 
    ```bash
-   terraform plan -out tfplan
+   terraform plan "-var-file=../../shared.tfvars" -out tfplan
    ```
 
 5. Read the plan. Look at the summary line, and at every resource that's destroyed or replaced:

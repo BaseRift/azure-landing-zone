@@ -148,7 +148,7 @@ The default Bastion SKU, Basic, supports connections from the portal only. The n
 The VPN gives your computer a route to the spoke, so you can use `mstsc` with the VM's private IP, `10.0.4.4`. Before you start, set these up:
 
 - In `20-connectivity`, set `enable_vpn_gateway` and `enable_vpn_point_to_site` to `true`. See [Point-to-site access](../../../../modules/connectivity/README.md#point-to-site-access).
-- In `landing-zones/corp-example`, set `use_hub_gateway = true` and `vpn_client_address_pool`.
+- Apply `landing-zones/corp-example`. It finds the gateway in the hub, and uses it unless you set `use_hub_gateway = false`.
 - Connect with the Azure VPN Client. Check that `Get-NetRoute -DestinationPrefix 10.0.4.0/24` shows the VPN adapter.
 
 When you connect, `mstsc` asks for your credentials in a pop-up on your own computer. That's Network Level Authentication: the VM requires it, so the pop-up appears before the remote session opens. If you see it, the network path works.
@@ -237,7 +237,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 
 ## Usage
 
-1. Copy the example variables file, and fill in your values:
+1. Copy the example variables file, and fill in your values. The tenant and subscription IDs go in the shared file, `examples/demo/shared.tfvars`, so copy `shared.tfvars.example` there first if you haven't yet. See [ADR 0023](../../../../docs/adr/0023-hub-lookup-and-shared-settings.md).
 
    ```bash
    cd examples/demo/workloads/corp-example-vm
@@ -250,7 +250,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
    terraform init
    terraform fmt -recursive
    terraform validate
-   terraform plan -out tfplan
+   terraform plan "-var-file=../../shared.tfvars" -out tfplan
    ```
 
 3. Review the plan, then apply it:

@@ -117,7 +117,7 @@ The module has no offline tests. The `alz` provider builds the policy assignment
 
 Each customer gets their own copy of the repository. Set these before the first plan:
 
-1. **Your root's `terraform.tfvars`:** the tenant, the subscription IDs, the security contact, and the allowed regions.
+1. **Your root's variable files:** the tenant, the subscription IDs, the security contact, and the allowed regions. In `examples/demo/`, the tenant and subscription IDs are in `shared.tfvars`.
 2. **The root management group's display name:** the `display_name` of `alz` in this module's `lib/alz-lite.alz_architecture_definition.yaml`. The repository default is `BaseRift`. For a customer, use their name first, such as `Contoso (BaseRift)`, or just `Contoso` if they don't want the product name in their tenant.
 
 The display name is the name everyone sees at the top of the hierarchy in the Azure portal. It can't be a Terraform variable, because `avm-ptn-alz` reads it only from the architecture file and has no input for it. Changing it later is safe: it's an in-place update, and the management group ID stays `alz`.
