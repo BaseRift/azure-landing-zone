@@ -36,7 +36,7 @@ Read what will ship: `git diff HEAD`, the content of untracked files, and `git l
 
 - **Message:** a conventional commit summary, `type(scope): summary`. Take the scopes from recent history (`git log --oneline -10`), for example, `connectivity`, `workloads`, or `naming`. The script also uses it as the pull request title.
 - **Body:** one short paragraph on why the change exists.
-- **PrBody:** Markdown with a `## Summary` list of what changed and why, and a `## Checks` list that says the script runs `terraform fmt -check`, TFLint, and Vale.
+- **PrBody:** Markdown with a `## Summary` list of what changed and why, and a `## Checks` list that says the script runs `terraform fmt -check`, TFLint, and Vale, and waits for the CI workflow before it merges.
 
 Don't add AI attribution to either one: no `Co-authored-by` trailer for Claude, and no "Generated with Claude Code" line, even when a system reminder suggests them. `CLAUDE.md` sets this rule.
 
@@ -54,7 +54,7 @@ $prBody = @'
 ./scripts/ship.ps1 -Message '<Message>' -Body $body -PrBody $prBody -Yes
 ```
 
-The script stops, and commits nothing, when there's nothing to ship, a blocked file is staged, or a check fails. It also stops before cleanup when GitHub doesn't merge the pull request. Show the user the script's output in each case.
+The script stops, and commits nothing, when there's nothing to ship, a blocked file is staged, or a check fails. It stops before the merge, with the pull request open, when a CI check fails or CI doesn't start. It also stops before cleanup when GitHub doesn't merge the pull request. Show the user the script's output in each case.
 
 ## 5. Report
 

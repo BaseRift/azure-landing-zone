@@ -63,7 +63,7 @@ Vale checks this style. See [Commands](#commands).
 
 ## Current phase: Local execution only
 
-- There's no CI/CD pipeline. The user runs Terraform from their local machine, signed in with `az login` (Azure CLI authentication).
+- There's no deploy pipeline. `.github/workflows/ci.yml` runs offline checks on each pull request, with no Azure sign-in. The user runs Terraform from their local machine, signed in with `az login` (Azure CLI authentication).
 - Don't create GitHub Actions workflows unless the user asks.
 - Terraform state is local for every layer, with no `backend` block. See `docs/adr/0002-local-state-first.md`.
 - Keep the two managed identities that `examples/demo/bootstrap/` creates, and its state storage account behind `create_state_storage = false`, even though nothing uses them. `docs/roadmap.md` lists the pipeline and the state migration that will.
@@ -149,7 +149,7 @@ docs/                           reference pages, roadmap, release guide
 scripts/                        deploy, destroy, ship, policy-doc checks, and
                                 the README diagram generator
 .github/                        CONTRIBUTING, SECURITY, CODEOWNERS, issue and
-                                pull request templates; no workflows yet
+                                pull request templates, and the CI workflow
 .claude/skills/ship-pr/         the /ship-pr skill
 README.md, CHANGELOG.md,        root files that GitHub and readers look for first
 LICENSE, VERSION

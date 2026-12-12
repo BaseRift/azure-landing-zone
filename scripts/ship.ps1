@@ -11,8 +11,10 @@
     3. Asks for confirmation (skip with -Yes).
     4. Commits (if there's anything to commit) and pushes the branch.
     5. Opens a pull request, or reuses the open one for this branch.
-    6. Squash-merges the pull request and deletes the remote branch.
-    7. Switches to the default branch, pulls it, and deletes the local branch.
+    6. Waits for the CI workflow (.github/workflows/ci.yml), and stops if a
+       check fails.
+    7. Squash-merges the pull request and deletes the remote branch.
+    8. Switches to the default branch, pulls it, and deletes the local branch.
 
     It merges without waiting for a review, so use it only for changes you've
     already reviewed yourself. The /ship-pr skill in .claude/skills/ calls this
@@ -176,6 +178,29 @@ else {
     $url = gh pr create --base $default --head $branch --title $Message --body $PrBody
     $pr = gh pr view $url --json number --jq '.number'
     Write-Host "Created $url"
+}
+
+Write-Step "Wait for CI on #$pr"
+# GitHub takes a few seconds to start the workflow after a push. Until then,
+# gh pr checks finds no checks and exits with an error, so poll first.
+$deadline = (Get-Date).AddMinutes(2)
+do {
+    Start-Sleep -Seconds 5
+    $checkCount = & {
+        $PSNativeCommandUseErrorActionPreference = $false
+        gh pr checks $pr --json name --jq 'length' 2>$null
+    }
+} until ([int]$checkCount -gt 0 -or (Get-Date) -gt $deadline)
+
+if ([int]$checkCount -eq 0) {
+    throw "No CI checks started on #$pr within two minutes. The pull request is still open. Check the Actions tab, then merge it by hand."
+}
+
+try {
+    gh pr checks $pr --watch --fail-fast
+}
+catch {
+    throw "CI failed on #$pr, so it wasn't merged. Fix the problem, push to the same branch, and merge it by hand or run the script again."
 }
 
 Write-Step "Squash-merge #$pr"

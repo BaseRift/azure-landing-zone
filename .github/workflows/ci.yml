@@ -1,0 +1,134 @@
+# Checks that need no Azure sign-in. They run on every pull request, and
+# scripts/ship.ps1 waits for them before it merges.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only token, and no id-token, so no job here can sign in to Azure.
+permissions:
+  contents: read
+
+# A new push to the same pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TERRAFORM_VERSION: 1.16.2
+  TFLINT_VERSION: v0.66.0
+  VALE_VERSION: 3.26.0
+
+jobs:
+  terraform:
+    name: Terraform fmt, validate, and test
+    runs-on: ubuntu-latest
+    env:
+      # One provider download per job, shared by every init below.
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform.d/plugin-cache
+      TF_IN_AUTOMATION: "true"
+    steps:
+      # Third-party actions are pinned to a full commit SHA, the only immutable
+      # reference: https://docs.github.com/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions#using-third-party-actions
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          # The wrapper rewrites output and exit codes, which this job doesn't need.
+          terraform_wrapper: false
+
+      - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive -diff
+
+      # A root is a folder in examples/demo/ with providers.tf, the same rule
+      # scripts/Layers.psm1 uses. -backend=false keeps init offline from state.
+      - name: terraform validate (every root)
+        run: |
+          for root in $(find examples/demo -name providers.tf -not -path '*/.terraform/*' -exec dirname {} \; | sort); do
+            echo "::group::$root"
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
+            echo "::endgroup::"
+          done
+
+      # Offline tests with mocked providers, in every module that has them.
+      - name: terraform test (every module)
+        run: |
+          for module in $(find modules -mindepth 2 -maxdepth 2 -name tests -type d -exec dirname {} \; | sort); do
+            echo "::group::$module"
+            terraform -chdir="$module" init -backend=false -input=false
+            terraform -chdir="$module" test
+            echo "::endgroup::"
+          done
+
+  tflint:
+    name: TFLint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+
+      # tflint --init downloads the plugins in .tflint.hcl. The token avoids
+      # the GitHub API rate limit for anonymous downloads.
+      - run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - run: tflint --recursive --format compact
+
+  vale:
+    name: Vale
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The release binary, checked against the release's checksum file, instead
+      # of a third-party action.
+      - name: Install Vale
+        run: |
+          base="https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}"
+          archive="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$archive"
+          curl -fsSLO "$base/vale_${VALE_VERSION}_checksums.txt"
+          grep " $archive\$" "vale_${VALE_VERSION}_checksums.txt" | sha256sum --check
+          tar -xzf "$archive" vale
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - run: vale sync
+
+      # Only errors fail the job. Warnings and suggestions are advice, and
+      # scripts/ship.ps1 shows them for the files a branch changes.
+      - run: vale --minAlertLevel=error --glob='!**/{.terraform,.alzlib}/**' .
+
+  policy-docs:
+    name: Policy docs match the archetypes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - run: python -m pip install pyyaml==6.0.4
+
+      # Without a plan there's no .alzlib folder, so the script skips the alz
+      # group and checks every other one.
+      - run: python scripts/check-policy-docs.py

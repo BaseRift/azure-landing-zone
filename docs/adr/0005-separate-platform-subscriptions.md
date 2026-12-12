@@ -7,7 +7,9 @@
 
 The CAF [subscription design area](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-subscriptions) has an explicit rule for platform subscriptions:
 
+<!-- vale Microsoft.Contractions = NO -->
 > Do not combine platform responsibilities into a single subscription. This approach ensures that you can apply different policies and role assignments to each platform area. It also ensures that billing is separated for each area.
+<!-- vale Microsoft.Contractions = YES -->
 
 Full ALZ has four platform areas, management, connectivity, identity, and security, each with its own subscription and management group under Platform. A small company doesn't run domain controllers or Microsoft Sentinel on day one, so identity and security subscriptions would stay empty.
 
