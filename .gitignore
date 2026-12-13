@@ -1,0 +1,38 @@
+# Terraform
+**/.terraform/*
+# alz provider cache of the ALZ library, downloaded on each plan
+**/.alzlib/
+# Commit lock files for root modules only. Child modules get theirs from
+# `terraform init` when you run their tests.
+modules/**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+backend.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Vale: downloaded style packages (restore with `vale sync`); keep project vocabulary
+.vale/styles/*
+!.vale/styles/config/
+
+# Local secrets and settings
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Playwright MCP screenshots and page snapshots
+.playwright-mcp/

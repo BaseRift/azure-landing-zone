@@ -1,0 +1,8 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# See docs/policies.md.
+name: sandbox_lite
+policy_assignments:
+  - Enforce-ALZ-Sandbox
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

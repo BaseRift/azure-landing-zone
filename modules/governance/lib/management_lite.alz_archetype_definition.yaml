@@ -1,0 +1,8 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# Empty for now: the alz and alz-platform assignments cover the workspace.
+# See docs/policies.md.
+name: management_lite
+policy_assignments: []
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

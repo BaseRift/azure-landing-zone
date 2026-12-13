@@ -1,0 +1,7 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# See docs/policies.md.
+name: online_lite
+policy_assignments: []
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

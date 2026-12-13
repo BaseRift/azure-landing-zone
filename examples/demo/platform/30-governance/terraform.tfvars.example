@@ -1,0 +1,28 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# Also set the root management group's display name in
+# modules/governance/lib/alz-lite.alz_architecture_definition.yaml.
+# See modules/governance/README.md, "Per-customer settings".
+# terraform.tfvars is git-ignored, so your IDs and email stay local.
+# The tenant, subscription IDs, and location come from
+# examples/demo/shared.tfvars. Don't set them here.
+
+security_contact_email = "security@example.com"
+
+# Landing zone subscriptions to place. Apply this layer before you deploy
+# anything into a new subscription, so its policies apply from the start.
+# landing_zone_subscriptions = {
+#   corp-example = {
+#     subscription_id  = "00000000-0000-0000-0000-000000000000"
+#     management_group = "corp"
+#   }
+# }
+
+# Optional. These are the defaults.
+# environment       = "prod"
+# instance          = "001"
+# allowed_locations = ["polandcentral"]
+
+# Each VM then sends logs to the workspace, which adds ingestion cost.
+# See the cost section in modules/management/README.md.
+# enable_vm_monitoring = true
+

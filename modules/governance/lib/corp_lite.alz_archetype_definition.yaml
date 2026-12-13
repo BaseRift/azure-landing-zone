@@ -1,0 +1,12 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# See docs/policies.md.
+name: corp_lite
+policy_assignments:
+  - Deny-Public-Endpoints
+  - Deny-Public-IP-On-NIC
+  - Deny-HybridNetworking
+  - Audit-PeDnsZones
+  - Deploy-Private-DNS-Zones
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []

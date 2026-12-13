@@ -1,0 +1,8 @@
+# Allow-list: only these assignments, so library upgrades can't add new ones.
+# Empty for now: full ALZ assigns Enable-DDoS-VNET here, which ADR 0003 drops
+# for cost. See docs/policies.md.
+name: connectivity_lite
+policy_assignments: []
+policy_definitions: []
+policy_set_definitions: []
+role_definitions: []
