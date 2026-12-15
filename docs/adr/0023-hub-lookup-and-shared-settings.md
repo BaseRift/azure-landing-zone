@@ -27,7 +27,7 @@ This decision amends ADR 0009 (the default mode is now `auto`, not `links`), ADR
 - Turning a hub feature on takes one change, in `20-connectivity`. Apply the hub, and then the landing zones, in the order `deploy-all.ps1` already uses.
 - Turning a gateway off takes two steps. Azure can refuse to delete a gateway while peerings use it as a remote gateway, so set `use_hub_gateway = false` in each landing zone and apply it first. Then turn off the gateway in `20-connectivity`.
 - A landing zone's plan depends on the hub's live state, not only on its own files. The `hub_features` output shows what the spoke found. In a pipeline, a pull request plans the spoke against the current hub, not the hub after the change. That's true of any design with one state for each layer.
-- To run one layer by hand, add the shared file: `terraform plan "-var-file=../../shared.tfvars" -out tfplan`. In PowerShell, keep the quotes, or PowerShell splits the argument at the dot.
+- To run one layer by hand, add the shared file: `terraform plan "-var-file=../../shared.tfvars" -out tfplan`. In `bootstrap`, which is one folder less deep, the path is `../shared.tfvars`. In PowerShell, keep the quotes, or PowerShell splits the argument at the dot.
 - Each layer warns about shared values it doesn't declare, such as `connectivity_subscription_id` in `10-management`. `-compact-warnings` keeps it to one line.
 - A pipeline job writes `shared.tfvars` from a GitHub environment variable and reuses `Get-VarFileArgument`, so local runs and pipeline runs pass the same values.
 - `modules/subscription-vending` has no breaking change. Callers outside `examples/demo/` can keep passing explicit values, or call `hub-lookup` too.

@@ -82,6 +82,7 @@ $layers = @(
             Name     = $_.Name
             Path     = $_.Path
             VarFile  = $varFile
+            Backend  = @(Get-BackendArgument -Group $_.Group)
             Add      = ''
             Change   = ''
             Destroy  = ''
@@ -127,7 +128,7 @@ foreach ($l in $toDeploy) {
     Push-Location $l.Path
     try {
         Write-Host 'terraform init'
-        if ((Invoke-Terraform @('init', '-input=false')) -ne 0) {
+        if ((Invoke-Terraform (@('init', '-input=false') + $l.Backend)) -ne 0) {
             throw 'terraform init failed.'
         }
 

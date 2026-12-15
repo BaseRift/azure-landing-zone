@@ -6,7 +6,6 @@ This page lists what comes next for the BaseRift Landing Zone Accelerator, and w
 
 - [ ] Run the [Azure landing zone assessment](https://learn.microsoft.com/assessments/21765fea-dfe6-4bc4-8bb7-db9df5a6f6c0/) on Microsoft Learn for the deployed platform, and fix each gap or record why the accelerator accepts it for a small business.
 - [ ] A template repository that references a release, for deployments that don't need their own copy of the modules ([ADR 0022](adr/0022-instance-repository-that-references-a-release.md)).
-- [ ] Remote state in Azure Storage, with one backend configuration that every layer shares. `bootstrap` already creates the storage account behind `create_state_storage`.
 - [ ] A role model: Azure roles for Microsoft Entra groups at management group scope, with break-glass accounts and Privileged Identity Management.
 - [ ] Alerts: an action group, and service health alerts. See [Known gaps](security-baseline.md#known-gaps).
 - [ ] Microsoft Entra ID sign-in and audit logs in the central workspace, behind a flag. It needs Microsoft Entra ID P1 or P2.
@@ -25,8 +24,10 @@ This page lists what comes next for the BaseRift Landing Zone Accelerator, and w
 
 ## Done
 
-- [x] CI checks: `.github/workflows/ci.yml` runs `terraform fmt -check`, `terraform validate` on every root, TFLint, `terraform test`, Vale, and `scripts/check-policy-docs.py` on each pull request, with no Azure sign-in.
-- [x] Bootstrap: pipeline identities, and optional state storage behind `create_state_storage`.
+- [x] CI checks: `.github/workflows/ci.yml` runs `terraform fmt -check`, `terraform validate` on every root, TFLint, `terraform test`, Vale, gitleaks, and `scripts/check-policy-docs.py` on each pull request, with no Azure sign-in.
+- [x] Bootstrap: pipeline identities with their Azure roles, and optional state storage behind `create_state_storage`.
+- [x] Deployment workflows: Plan, Apply, Deploy all, and Destroy all, which sign in through OIDC with no secrets, as examples for your own repository ([ADR 0024](adr/0024-manual-deployment-workflows.md), [ADR 0026](adr/0026-destroy-all-workflow.md), [ADR 0027](adr/0027-publish-the-deployment-workflows.md)).
+- [x] Remote state in Azure Storage for every layer except bootstrap, with one shared `backend.hcl` and a `key` for each layer ([ADR 0024](adr/0024-manual-deployment-workflows.md)).
 - [x] `10-management`: the Log Analytics workspace, and the data collection rule and identity for VM monitoring.
 - [x] `20-connectivity`: the hub virtual network, private DNS zones, and an optional firewall. Diagnostic settings come from policy ([ADR 0007](adr/0007-diagnostics-through-policy.md)).
 - [x] `30-governance`: the management group hierarchy and ALZ policies through `avm-ptn-alz`, with a custom `lib/`. `Deploy-Private-DNS-Zones` points at the hub's zones ([ADR 0003](adr/0003-trimmed-alz-library.md)).

@@ -6,6 +6,22 @@ A release is a git tag, such as `v0.2.0`, and the `VERSION` file holds the same 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+Every layer except bootstrap now keeps its state in Azure Storage, and four GitHub Actions workflows deploy the layers with no secrets, as examples for your own repository. `modules/bootstrap` and the demo layers change, so read the **Changed** notes before you upgrade.
+
+### Added
+
+- `modules/bootstrap` gives the pipeline identities their roles: `Reader` for `plan` and `Owner` for `apply`, at the Tenant Root Group. Set `assign_pipeline_roles = false` to assign them another way. Applying it needs the right to assign roles at the Tenant Root Group, for example through elevated access ([ADR 0024](docs/adr/0024-manual-deployment-workflows.md)).
+- A `github_oidc_subjects` output in `modules/bootstrap`, to compare with the subject in a failed sign-in.
+- Four manual GitHub Actions workflows in `.github/workflows/`, as examples for your own repository: Plan, Apply, Deploy all, and Destroy all. They sign in through OIDC as the bootstrap identities, with no secrets. See [Deploy with GitHub Actions](docs/deploy.md#deploy-with-github-actions) ([ADR 0027](docs/adr/0027-publish-the-deployment-workflows.md)).
+
+### Changed
+
+- **Breaking:** `modules/bootstrap` replaces `github_org` and `github_repo` with `github_subject_prefix`, and takes a new required `tenant_id`. GitHub repositories created after July 15, 2026 send OIDC subjects with owner and repository IDs, so the subjects bootstrap built never matched. Read the prefix with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix`.
+- **Breaking:** the `plan` identity trusts `ref:refs/heads/main` instead of `pull_request`, because the plan workflow runs only from `main`.
+- **Breaking:** every layer in `examples/demo` except bootstrap keeps its state in the bootstrap storage account. Each `providers.tf` has a `backend "azurerm"` block with the layer's own `key`, and `examples/demo/backend.hcl` names the account. Copy `backend.hcl.example` to `backend.hcl`, and run `terraform init "-backend-config=../../backend.hcl"`. If a layer already has resources in local state, add `-migrate-state` to copy them across. `deploy-all.ps1` and `destroy-all.ps1` pass the file for you ([ADR 0024](docs/adr/0024-manual-deployment-workflows.md)).
+
 ## [0.2.0] - 2026-12-13
 
 The first public release. Landing zones now follow the hub's features, every layer reads the tenant and subscription IDs from one file, and the example VM is an opt-in. The `corp-example` landing zone drops an input, so read the **Changed** notes before you upgrade.
@@ -66,5 +82,6 @@ The first release. The accelerator ships as modules, with a demo deployment that
 - `modules/subscription-vending` and `modules/naming`: landing zone spokes connected to the hub, and the shared CAF name parts.
 - `examples/demo/`: thin roots for every layer, the `corp-example` landing zone, and the `corp-example-vm` sample workload.
 
-[Unreleased]: https://github.com/BaseRift/azure-landing-zone/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/BaseRift/azure-landing-zone/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/BaseRift/azure-landing-zone/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/BaseRift/azure-landing-zone/releases/tag/v0.2.0

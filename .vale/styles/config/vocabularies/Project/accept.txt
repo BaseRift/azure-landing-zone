@@ -34,3 +34,4 @@ winget
 BaseRift
 JMESPath
 noreply
+[Gg]itleaks

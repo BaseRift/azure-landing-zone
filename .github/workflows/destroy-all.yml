@@ -1,0 +1,125 @@
+# Destroys the layers you tick, in reverse deploy order. You can't undo it.
+# The workflow version of scripts/destroy-all.ps1.
+# See docs/adr/0026-destroy-all-workflow.md.
+name: Destroy all
+
+on:
+  workflow_dispatch:
+    # Unticked by default, so a careless click destroys nothing. Bootstrap has
+    # no checkbox: no workflow changes the identities it signs in with.
+    inputs:
+      corp_example_vm:
+        description: workloads/corp-example-vm
+        type: boolean
+        default: false
+      corp_example:
+        description: landing-zones/corp-example
+        type: boolean
+        default: false
+      governance:
+        description: platform/30-governance
+        type: boolean
+        default: false
+      connectivity:
+        description: platform/20-connectivity
+        type: boolean
+        default: false
+      management:
+        description: platform/10-management
+        type: boolean
+        default: false
+      confirm:
+        description: Type destroy to confirm
+        type: string
+        required: true
+
+# id-token lets the job ask GitHub for the OIDC token that Azure trusts.
+permissions:
+  contents: read
+  id-token: write
+
+# The same group as the other workflows, so only one touches Azure state at a
+# time. Queue, don't cancel: a canceled destroy can leave a state lock behind.
+concurrency:
+  group: azure-prod
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: Destroy all
+    # prod is limited to main, and Azure trusts the apply identity only for
+    # jobs in prod.
+    environment: prod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      ARM_USE_OIDC: "true"
+      ARM_USE_CLI: "false"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      CONFIRM: ${{ inputs.confirm }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # GitHub Team can't pause for an approval in a private repository, so
+      # typing the word is the approval.
+      - name: Check the confirmation
+        run: |
+          if ($env:CONFIRM -cne 'destroy') {
+            throw "Type destroy in the confirm box. Nothing was destroyed."
+          }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.2
+          terraform_wrapper: false
+
+      - name: terraform destroy
+        run: |
+          # Stop at the first failed terraform command.
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          # Reverse deploy order: dependents first. Add a line, and a checkbox
+          # above, when you add a layer.
+          $layers = [ordered]@{
+            'workloads/corp-example-vm'  = '${{ inputs.corp_example_vm }}'
+            'landing-zones/corp-example' = '${{ inputs.corp_example }}'
+            'platform/30-governance'     = '${{ inputs.governance }}'
+            'platform/20-connectivity'   = '${{ inputs.connectivity }}'
+            'platform/10-management'     = '${{ inputs.management }}'
+          }
+          $selected = @($layers.Keys | Where-Object { $layers[$_] -eq 'true' })
+          if (-not $selected) {
+            throw "Tick at least one layer."
+          }
+
+          # Plan every destroy before running any, so a broken layer stops the
+          # run while everything is still in place.
+          $demo = "$env:GITHUB_WORKSPACE/examples/demo"
+          foreach ($layer in $selected) {
+            Write-Host "::group::plan destroy $layer"
+            $dir = "$demo/$layer"
+            terraform -chdir="$dir" init "-backend-config=$demo/backend.hcl"
+            terraform -chdir="$dir" plan -destroy -lock-timeout=5m -out=tfplan "-var-file=$demo/shared.tfvars"
+            Write-Host "::endgroup::"
+          }
+
+          foreach ($layer in $selected) {
+            Write-Host "::group::destroy $layer"
+            terraform -chdir="$demo/$layer" apply -lock-timeout=5m tfplan
+            Write-Host "::endgroup::"
+          }
+
+          # Things no state file covers. The same reminders as
+          # scripts/destroy-all.ps1.
+          Write-Host "::notice::Check the portal for resources that policy remediation created, such as the Defender for Cloud export resource group. No state file tracks them."
+          if ('platform/10-management' -in $selected) {
+            Write-Host "::notice::Unless permanently_delete_workspace_on_destroy is true, the Log Analytics workspace stays soft-deleted for 14 days, and its name can't be reused until then."
+          }

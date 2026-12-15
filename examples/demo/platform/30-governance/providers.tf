@@ -14,8 +14,14 @@ terraform {
     }
   }
 
-  # No backend block yet: state is local until the state migration.
-  # See docs/adr/0002.
+  # State lives in the bootstrap storage account, one blob per layer
+  # (docs/adr/0006, docs/adr/0024). examples/demo/backend.hcl supplies the
+  # account, so init with: terraform init "-backend-config=../../backend.hcl"
+  backend "azurerm" {
+    key = "platform/30-governance.tfstate"
+    # Microsoft Entra ID only: the account has no shared keys.
+    use_azuread_auth = true
+  }
 }
 
 provider "alz" {

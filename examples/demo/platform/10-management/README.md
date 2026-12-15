@@ -31,7 +31,7 @@ When Terraform destroys the workspace, Azure soft-deletes it for 14 days, and re
 2. Initialize, check, and plan:
 
    ```bash
-   terraform init
+   terraform init "-backend-config=../../backend.hcl"
    terraform fmt -recursive
    terraform validate
    terraform plan "-var-file=../../shared.tfvars" -out tfplan

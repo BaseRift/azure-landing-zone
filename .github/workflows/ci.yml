@@ -19,6 +19,7 @@ env:
   TERRAFORM_VERSION: 1.16.2
   TFLINT_VERSION: v0.66.0
   VALE_VERSION: 3.26.0
+  GITLEAKS_VERSION: 8.30.1
 
 jobs:
   terraform:
@@ -113,6 +114,34 @@ jobs:
       # Only errors fail the job. Warnings and suggestions are advice: run Vale
       # locally to see them.
       - run: vale --minAlertLevel=error --glob='!**/{.terraform,.alzlib}/**' .
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history: a secret that a later commit removes is still
+          # in git.
+          fetch-depth: 0
+
+      # The release binary, checked against the release's checksum file. The
+      # gitleaks GitHub Action needs a license key in an organization's
+      # repositories, and the binary doesn't.
+      - name: Install gitleaks
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$archive"
+          curl -fsSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $archive\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check
+          tar -xzf "$archive" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      # --redact keeps a found secret out of the job log.
+      - run: gitleaks git --no-banner --redact .
 
   policy-docs:
     name: Policy docs match the archetypes

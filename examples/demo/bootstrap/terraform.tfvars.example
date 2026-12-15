@@ -6,15 +6,20 @@
 subscription_id = "00000000-0000-0000-0000-000000000001" # the management subscription
 owner           = "platform-team"
 
-github_org  = "your-github-org"
-github_repo = "azure-landing-zone"
+# The start of the OIDC subject GitHub issues for your repository. Read it with:
+#   gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+github_subject_prefix = "repo:your-github-org@123456/azure-landing-zone@654321"
 
 # Defaults, shown here so you know they exist:
 # environment = "prod"   # also the GitHub environment name the apply identity trusts
 # instance    = "001"
 
-# Keep false while Terraform state is local (docs/adr/0002).
+# The deployment workflows need state storage (docs/adr/0024).
 create_state_storage = false
+
+# Reader for plan and Owner for apply, at the Tenant Root Group. Turn on
+# elevated access before you apply. Set false to assign the roles another way.
+# assign_pipeline_roles = true
 
 # Your own object ID, from: az ad signed-in-user show --query id -o tsv
 # Only used when create_state_storage = true.

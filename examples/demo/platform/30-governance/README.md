@@ -33,7 +33,7 @@ The `tenant_id` variable pins the `azapi` provider to one tenant. This layer cha
 2. Initialize, check, and plan:
 
    ```bash
-   terraform init
+   terraform init "-backend-config=../../backend.hcl"
    terraform fmt -recursive
    terraform validate
    terraform plan "-var-file=../../shared.tfvars" -out tfplan

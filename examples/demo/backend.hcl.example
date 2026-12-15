@@ -1,0 +1,11 @@
+# Copy this file to backend.hcl, in this folder, and fill in your values.
+# backend.hcl is git-ignored. It has no secrets, but it names your tenant and
+# storage account. Every layer except bootstrap reads it at init:
+#   terraform init "-backend-config=../../backend.hcl"
+# Each layer sets its own key in providers.tf. See docs/adr/0024.
+
+tenant_id = "00000000-0000-0000-0000-000000000000"
+
+# From examples/demo/bootstrap: terraform output state_storage_account_name
+storage_account_name = "sttfstateprodplcxxxx"
+container_name       = "tfstate"

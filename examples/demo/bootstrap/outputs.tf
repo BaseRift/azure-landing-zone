@@ -13,6 +13,11 @@ output "github_identity_principal_ids" {
   value       = module.bootstrap.github_identity_principal_ids
 }
 
+output "github_oidc_subjects" {
+  description = "OIDC subjects each identity trusts, keyed by stage."
+  value       = module.bootstrap.github_oidc_subjects
+}
+
 output "state_storage_account_name" {
   description = "Name of the state storage account, or null when create_state_storage is false."
   value       = module.bootstrap.state_storage_account_name

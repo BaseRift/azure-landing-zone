@@ -1,0 +1,114 @@
+# Plans and applies each layer you tick, in turn, with no review between plan
+# and apply. Use it for a first deployment, and after a change that later
+# layers look up. For a reviewed change, use Plan, then Apply.
+# See docs/adr/0024-manual-deployment-workflows.md.
+name: Deploy all
+
+on:
+  workflow_dispatch:
+    # Bootstrap has no checkbox: no workflow changes the identities it signs
+    # in with.
+    inputs:
+      management:
+        description: platform/10-management
+        type: boolean
+        default: true
+      connectivity:
+        description: platform/20-connectivity
+        type: boolean
+        default: true
+      governance:
+        description: platform/30-governance
+        type: boolean
+        default: true
+      corp_example:
+        description: landing-zones/corp-example
+        type: boolean
+        default: true
+      corp_example_vm:
+        description: workloads/corp-example-vm
+        type: boolean
+        default: true
+      allow_destroy:
+        description: Allow plans that destroy or replace resources
+        type: boolean
+        default: false
+
+# id-token lets the job ask GitHub for the OIDC token that Azure trusts.
+permissions:
+  contents: read
+  id-token: write
+
+# The same group as Plan and Apply, so only one touches Azure state at a time.
+# Queue, don't cancel: a canceled apply can leave a state lock behind.
+concurrency:
+  group: azure-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy all
+    # prod is limited to main, and Azure trusts the apply identity only for
+    # jobs in prod.
+    environment: prod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      ARM_USE_OIDC: "true"
+      ARM_USE_CLI: "false"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.2
+          terraform_wrapper: false
+
+      - name: terraform plan and apply
+        run: |
+          # Stop at the first failed terraform command. Later layers depend on
+          # earlier ones, so there's no point in going on.
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          # Deploy order. Add a line, and a checkbox above, when you add a layer.
+          $layers = [ordered]@{
+            'platform/10-management'     = '${{ inputs.management }}'
+            'platform/20-connectivity'   = '${{ inputs.connectivity }}'
+            'platform/30-governance'     = '${{ inputs.governance }}'
+            'landing-zones/corp-example' = '${{ inputs.corp_example }}'
+            'workloads/corp-example-vm'  = '${{ inputs.corp_example_vm }}'
+          }
+          $selected = @($layers.Keys | Where-Object { $layers[$_] -eq 'true' })
+          if (-not $selected) {
+            throw "Tick at least one layer."
+          }
+
+          $demo = "$env:GITHUB_WORKSPACE/examples/demo"
+          foreach ($layer in $selected) {
+            Write-Host "::group::$layer"
+            $dir = "$demo/$layer"
+            terraform -chdir="$dir" init "-backend-config=$demo/backend.hcl"
+            # Each layer plans after the one before it is applied, so its data
+            # sources find what that layer created.
+            terraform -chdir="$dir" plan -lock-timeout=5m -out=tfplan "-var-file=$demo/shared.tfvars"
+
+            # Nobody reviews these plans, so a destroy stops the run unless you
+            # allowed it. Keep the JSON out of the log: it holds variable values.
+            $plan = terraform -chdir="$dir" show -json tfplan | ConvertFrom-Json -Depth 100
+            $destroys = @($plan.resource_changes | Where-Object { 'delete' -in $_.change.actions })
+            if ($destroys -and '${{ inputs.allow_destroy }}' -ne 'true') {
+              throw "$layer destroys or replaces $($destroys.Count) resources: $(($destroys | ForEach-Object address) -join ', '). Read the plan above, then run again with allow_destroy, or use Plan and Apply."
+            }
+
+            terraform -chdir="$dir" apply -lock-timeout=5m tfplan
+            Write-Host "::endgroup::"
+          }

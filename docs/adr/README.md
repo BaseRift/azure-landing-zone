@@ -7,7 +7,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 | ADR | Decision | Status |
 |---|---|---|
 | 0001 | [Naming convention](0001-naming-convention.md): the CAF pattern `<type>-<workload>-<env>-<region>-<instance>`, with no organization prefix. | Accepted |
-| 0002 | [Local Terraform state first](0002-local-state-first.md): every layer keeps local state until the migration, and `examples/demo/bootstrap/` keeps it for good. | Accepted |
+| 0002 | [Local Terraform state first](0002-local-state-first.md): every layer keeps local state until the migration, and `examples/demo/bootstrap/` keeps it for good. | Accepted; remote state from 0024 |
 | 0003 | [Trimmed ALZ library on avm-ptn-alz](0003-trimmed-alz-library.md): the official ALZ library, trimmed to 28 policy assignments at the time (34 today), with exact version pins. | Accepted |
 | 0004 | [Deploy governance last](0004-governance-last.md): management, then connectivity, then governance, because the policies need the workspace and the DNS zones. | Accepted |
 | 0005 | [Full CAF platform hierarchy with separate platform subscriptions](0005-separate-platform-subscriptions.md): all four platform groups, with subscriptions only where something is deployed. | Accepted |
@@ -29,6 +29,10 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0021 | [Move the documentation site to its own repository](0021-site-in-its-own-repository.md): the site builds from a clone of this repository in a sibling folder, and this repository doesn't depend on it. | Accepted |
 | 0022 | [Keep an instance repository that references a release](0022-instance-repository-that-references-a-release.md): a separate repository calls `modules/` by git source pinned to the latest tag, and each release updates it and plans it. | Accepted |
 | 0023 | [Landing zones follow the hub, and layers share one settings file](0023-hub-lookup-and-shared-settings.md): `modules/hub-lookup` finds the hub's firewall, gateway, and resolver, so hub features are switched only in `20-connectivity`, and `shared.tfvars` holds the tenant and subscription IDs. | Accepted |
+| 0024 | [Three manual deployment workflows](0024-manual-deployment-workflows.md): deploy all plans and applies each layer in turn, and for everyday changes, an apply run applies only the plans you reviewed, because GitHub Team has no approval pause in private repositories. | Accepted; settings source amended by 0025 |
+| 0025 | [Commit the demo's settings in the private repository](0025-commit-the-demo-settings.md): `backend.hcl` and the `.tfvars` files are committed here and excluded from the public sync, because they hold no secrets, and gitleaks guards against new ones. | Accepted |
+| 0026 | [A destroy all workflow](0026-destroy-all-workflow.md): a fourth manual workflow destroys the layers you tick, in reverse order, after you type `destroy`, because GitHub Team has no approval pause. | Accepted |
+| 0027 | [Publish the deployment workflows as examples](0027-publish-the-deployment-workflows.md): the four deployment workflows go public, and can't reach Azure from a fork or the public repository, because they run only by hand and the sign-in trusts one repository's IDs. | Accepted |
 
 ## How to write an ADR
 

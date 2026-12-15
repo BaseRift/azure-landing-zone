@@ -8,6 +8,10 @@ $demoRoot = Join-Path $repoRoot 'examples/demo'
 # See docs/adr/0023.
 $sharedTfvars = Join-Path $demoRoot 'shared.tfvars'
 
+# Where every layer except bootstrap keeps its state. Each layer sets its own
+# key in providers.tf. See docs/adr/0024.
+$backendHcl = Join-Path $demoRoot 'backend.hcl'
+
 # Deploy order. Destroy uses the same list reversed.
 $groups = @('bootstrap', 'platform', 'landing-zones', 'workloads')
 
@@ -118,4 +122,29 @@ function Get-VarFileArgument {
     "-var-file=$sharedTfvars"
 }
 
-Export-ModuleMember -Function Write-Step, Get-StatusColor, Get-Layer, Get-VarFileArgument
+<#
+.SYNOPSIS
+    Returns the init arguments that point a layer at its remote state.
+
+.DESCRIPTION
+    Every layer except bootstrap stores its state in the bootstrap storage
+    account, and reads the account from examples/demo/backend.hcl. Bootstrap
+    keeps local state, so it gets no arguments.
+#>
+function Get-BackendArgument {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Group
+    )
+
+    if ($Group -eq 'bootstrap') {
+        return @()
+    }
+    if (-not (Test-Path $backendHcl)) {
+        throw "examples/demo/backend.hcl doesn't exist. Copy backend.hcl.example to backend.hcl, and fill in your values."
+    }
+    @("-backend-config=$backendHcl")
+}
+
+Export-ModuleMember -Function Write-Step, Get-StatusColor, Get-Layer, Get-VarFileArgument, Get-BackendArgument

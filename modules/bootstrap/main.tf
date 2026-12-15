@@ -37,6 +37,16 @@ resource "azurerm_federated_identity_credential" "github" {
   subject                   = each.value.subject
 }
 
+resource "azurerm_role_assignment" "pipeline" {
+  for_each = var.assign_pipeline_roles ? local.identities : {}
+
+  scope                = local.tenant_root_group_id
+  role_definition_name = each.value.role
+  principal_id         = azurerm_user_assigned_identity.github[each.key].principal_id
+  # Skips a directory lookup that can fail while a new identity replicates.
+  principal_type = "ServicePrincipal"
+}
+
 # -----------------------------------------------------------------------------
 # Remote state storage (off until the state migration, see docs/adr/0002)
 # -----------------------------------------------------------------------------

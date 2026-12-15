@@ -15,19 +15,31 @@ Layers use the tenant ID and subscription IDs in `examples/demo/shared.tfvars`, 
 
 ## Deploy a layer
 
-Run these commands inside the layer's folder, for example, `examples/demo/platform/30-governance`:
+Run these commands inside the layer's folder, for example, `examples/demo/platform/30-governance`.
+
+The commands find `examples/demo/shared.tfvars` with a relative path, and the path depends on how deep the layer's folder is:
+
+| Folder | Path to the shared file |
+|---|---|
+| `examples/demo/bootstrap` | `../shared.tfvars` |
+| `examples/demo/platform/<layer>` | `../../shared.tfvars` |
+| `examples/demo/landing-zones/<landing-zone>` | `../../shared.tfvars` |
+| `examples/demo/workloads/<workload>` | `../../shared.tfvars` |
+
+The steps use `../../shared.tfvars`. In `bootstrap`, use `../shared.tfvars` instead.
 
 1. Copy the example variables files the first time, and fill in your values. `examples/demo/shared.tfvars` holds the values that every layer shares, and the layer's `terraform.tfvars` holds the rest. Keep each value in one file only:
 
    ```bash
    cp ../../shared.tfvars.example ../../shared.tfvars   # once, for every layer
+   cp ../../backend.hcl.example ../../backend.hcl       # once, for every layer
    cp terraform.tfvars.example terraform.tfvars
    ```
 
-2. Download the providers and modules:
+2. Download the providers and modules, and connect to the layer's state in the bootstrap storage account. `backend.hcl` names the account, and each layer's `providers.tf` sets its own `key`. In `examples/demo/bootstrap`, run plain `terraform init`, because bootstrap keeps local state:
 
    ```bash
-   terraform init
+   terraform init "-backend-config=../../backend.hcl"
    ```
 
 3. Format the code, and check it:
@@ -102,7 +114,7 @@ These commands change Azure or state, and some can't be undone:
 | `terraform state mv` | Moves a resource to a new address in state. A wrong address can lead to a destroy and re-create. |
 | `terraform import` | Brings an existing resource under Terraform's management |
 
-Back up `terraform.tfstate` before you run any of them, while state is local.
+Bootstrap's state is local, so back up its `terraform.tfstate` before you run any of them there. Every other layer's state is in the storage account, which keeps earlier versions of each state file for 30 days.
 
 ## Before you commit
 
@@ -125,6 +137,7 @@ Check that `git status` doesn't list `terraform.tfvars`, `*.tfstate`, or `tfplan
 | `RequestDisallowedByPolicy` | A policy denied the request. The message names the assignment. See [Policies](policies.md). |
 | `Error acquiring the state lock` | Another run is in progress, or a crashed run left a lock. |
 | `AuthorizationFailed` | Your account lacks a role at that scope. |
+| `Given variables file ../../shared.tfvars does not exist` | The `-var-file` path doesn't match the folder's depth. In `bootstrap`, use `../shared.tfvars`. See [Deploy a layer](#deploy-a-layer). |
 | `Inconsistent dependency lock file` | Run `terraform init`, or `terraform init -upgrade` after a version change. |
 
 ## Learn more

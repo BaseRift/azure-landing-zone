@@ -13,6 +13,11 @@ output "github_identity_principal_ids" {
   value       = { for key, identity in azurerm_user_assigned_identity.github : key => identity.principal_id }
 }
 
+output "github_oidc_subjects" {
+  description = "OIDC subjects each identity trusts, keyed by stage. Compare them with the subject in a failed sign-in's error message."
+  value       = { for key, identity in local.identities : key => identity.subject }
+}
+
 output "state_storage_account_name" {
   description = "Name of the state storage account, or null when create_state_storage is false."
   value       = one(azurerm_storage_account.state[*].name)

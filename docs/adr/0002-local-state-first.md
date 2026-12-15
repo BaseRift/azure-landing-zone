@@ -1,6 +1,6 @@
 # 0002: Local Terraform state first
 
-- **Status:** Accepted
+- **Status:** Accepted; remote state for every layer except bootstrap from [0024](0024-manual-deployment-workflows.md)
 - **Date:** 2026-11-14
 
 ## Context

@@ -26,18 +26,34 @@ variable "owner" {
   }
 }
 
-variable "github_org" {
-  description = "GitHub organization or user that owns the repository the pipeline runs in."
+variable "github_subject_prefix" {
+  description = "Start of the OIDC subject that GitHub issues for the repository the pipeline runs in, for example, repo:contoso@123456/azure-landing-zone@654321. Read it with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix`. Repositories created after July 15, 2026 include owner and repository IDs, so don't build it by hand. See docs/adr/0024."
   type        = string
+
+  validation {
+    condition     = can(regex("^repo:[^:\\s]+/[^:\\s]+$", var.github_subject_prefix))
+    error_message = "github_subject_prefix must look like repo:<owner>/<repo>, with no trailing colon. Copy sub_claim_prefix from the gh api command in the description."
+  }
 }
 
-variable "github_repo" {
-  description = "Name of the GitHub repository the pipeline runs in."
+variable "tenant_id" {
+  description = "ID of the Microsoft Entra tenant. The Tenant Root Group has the same ID, and the pipeline roles are assigned there."
   type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.tenant_id))
+    error_message = "tenant_id must be a GUID."
+  }
+}
+
+variable "assign_pipeline_roles" {
+  description = "Give the plan identity Reader and the apply identity Owner at the Tenant Root Group. Whoever applies bootstrap then needs to assign roles there, for example through elevated access. Set false to assign them another way. See docs/adr/0024."
+  type        = bool
+  default     = true
 }
 
 variable "create_state_storage" {
-  description = "Create the storage account for remote Terraform state. Keep false while state is local. See docs/adr/0002."
+  description = "Create the storage account for remote Terraform state. The deployment workflows need it. See docs/adr/0024."
   type        = bool
   default     = false
 }

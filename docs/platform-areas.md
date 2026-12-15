@@ -98,7 +98,7 @@ CAF defines eight [design areas](https://learn.microsoft.com/azure/cloud-adoptio
 | Resource organization | Covered | `30-governance` | Config-driven vending |
 | Identity and access management | Partial | `bootstrap` creates the pipeline identities. `alz-identity` has no subscription. | A role model for Microsoft Entra groups |
 | Security | Partial | `30-governance` configures Microsoft Defender for Cloud through policy. `alz-security` has no subscription. | Microsoft Sentinel, when a customer needs it |
-| Platform automation and DevOps | Partial | The Terraform layers, `bootstrap`, and Vale | The state migration and the pipeline |
+| Platform automation and DevOps | Partial | The Terraform layers, `bootstrap`, remote state, CI checks, and four manual deployment workflows | A second reviewer before apply |
 | Azure billing and Microsoft Entra tenants | Not covered | Nothing yet | The billing scope that subscription vending uses |
 
 The layer numbers leave gaps, so a new area can become its own layer, such as `15-identity`, without renaming anything.
