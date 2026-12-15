@@ -81,7 +81,7 @@ Clone the accelerator and tailor it, or keep your own repository that references
 
 ## Status
 
-Work in progress. The three platform layers deploy end to end in a test tenant, and every module except `governance` has offline tests. There's no pipeline yet, and state is local. See the [roadmap](docs/roadmap.md) and the [known gaps](docs/security-baseline.md#known-gaps).
+Work in progress. Every layer, from the platform to the sample landing zone and workload, deploys end to end in a test tenant, and every module except `governance` has offline tests. Every layer except bootstrap keeps its state in an Azure Storage account. See the [roadmap](docs/roadmap.md) and the [known gaps](docs/security-baseline.md#known-gaps).
 
 ## Contributing
 

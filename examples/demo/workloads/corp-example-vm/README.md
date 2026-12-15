@@ -217,7 +217,7 @@ If nothing arrives after 15 minutes, check for the `AzureMonitorWindowsAgent` ex
 
 ### The admin password
 
-The module generates the password and keeps it in the Terraform state, in plain text. `sensitive = true` only hides it in `plan` and `apply` output. `terraform output -raw admin_password` still shows it. While state is local, protect `terraform.tfstate` like a password file.
+The module generates the password and keeps it in the Terraform state, in plain text. `sensitive = true` only hides it in `plan` and `apply` output. `terraform output -raw admin_password` still shows it. The state is in the bootstrap storage account, so anyone with blob access to it can read the password. Keep that access to the people in `local_operator_object_ids` and the two pipeline identities.
 
 Terraform doesn't notice when someone changes the password inside the VM, so `terraform output` keeps showing the old one. To check, compare the account's `PasswordLastSet` with the date the VM was created. Run `Get-LocalUser localadmin | Select-Object PasswordLastSet` through Run Command.
 
@@ -255,7 +255,7 @@ az vm user update -g rg-corp-example-vm-prod-plc-001 -n vm-corp-example-vm-prod-
 2. Initialize, check, and plan:
 
    ```bash
-   terraform init
+   terraform init "-backend-config=../../backend.hcl"
    terraform fmt -recursive
    terraform validate
    terraform plan "-var-file=../../shared.tfvars" -out tfplan

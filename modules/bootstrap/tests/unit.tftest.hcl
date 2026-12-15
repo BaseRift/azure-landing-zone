@@ -1,6 +1,7 @@
 # Offline tests: a mocked azurerm provider, no Azure sign-in, no cost. random
 # runs offline as it is. They check what a pipeline and the other layers
-# depend on: the names, the OIDC subjects, and who can write state.
+# depend on: the names, the OIDC subjects, the pipeline roles, and who can
+# write state.
 # Run from modules/bootstrap: terraform init, then terraform test.
 
 mock_provider "azurerm" {
@@ -31,8 +32,11 @@ variables {
   environment = "prod"
   instance    = "001"
   owner       = "platform-team"
-  github_org  = "contoso"
-  github_repo = "azure-landing-zone"
+  tenant_id   = "33333333-3333-3333-3333-333333333333"
+
+  # The immutable format that GitHub uses for repositories created after
+  # July 15, 2026. See docs/adr/0024.
+  github_subject_prefix = "repo:contoso@123456/azure-landing-zone@654321"
 }
 
 run "names_and_oidc_subjects" {
@@ -51,12 +55,12 @@ run "names_and_oidc_subjects" {
     error_message = "The identity names changed. A pipeline's role assignments refer to them."
   }
 
-  # A pull request can only plan. Only a job in the protected GitHub
-  # environment can sign in as the apply identity.
+  # Plan runs from main with no GitHub environment. Only a job in the
+  # protected environment can sign in as the apply identity.
   assert {
     condition = (
-      azurerm_federated_identity_credential.github["plan"].subject == "repo:contoso/azure-landing-zone:pull_request" &&
-      azurerm_federated_identity_credential.github["apply"].subject == "repo:contoso/azure-landing-zone:environment:prod"
+      azurerm_federated_identity_credential.github["plan"].subject == "repo:contoso@123456/azure-landing-zone@654321:ref:refs/heads/main" &&
+      azurerm_federated_identity_credential.github["apply"].subject == "repo:contoso@123456/azure-landing-zone@654321:environment:prod"
     )
     error_message = "The OIDC subjects changed. GitHub Actions can't sign in with a subject that doesn't match."
   }
@@ -68,6 +72,41 @@ run "names_and_oidc_subjects" {
       local.tags.owner == "platform-team"
     )
     error_message = "Every resource needs managed_by, layer, and owner."
+  }
+}
+
+# Reader for plan and Owner for apply, at the Tenant Root Group, because
+# 30-governance creates alz under it.
+run "pipeline_roles" {
+  command = plan
+
+  assert {
+    condition = (
+      azurerm_role_assignment.pipeline["plan"].role_definition_name == "Reader" &&
+      azurerm_role_assignment.pipeline["apply"].role_definition_name == "Owner"
+    )
+    error_message = "The plan identity must get Reader and the apply identity Owner. See docs/adr/0024."
+  }
+
+  assert {
+    condition = alltrue([
+      for assignment in azurerm_role_assignment.pipeline :
+      assignment.scope == "/providers/Microsoft.Management/managementGroups/33333333-3333-3333-3333-333333333333"
+    ])
+    error_message = "The pipeline roles must be assigned at the Tenant Root Group."
+  }
+}
+
+run "no_pipeline_roles_when_off" {
+  command = plan
+
+  variables {
+    assign_pipeline_roles = false
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.pipeline) == 0
+    error_message = "assign_pipeline_roles = false must create no pipeline role assignments."
   }
 }
 
@@ -121,4 +160,26 @@ run "rejects_an_empty_owner" {
   }
 
   expect_failures = [var.owner]
+}
+
+# A trailing colon would make every subject wrong, and a value without repo:
+# isn't a GitHub subject at all.
+run "rejects_a_malformed_subject_prefix" {
+  command = plan
+
+  variables {
+    github_subject_prefix = "repo:contoso/azure-landing-zone:"
+  }
+
+  expect_failures = [var.github_subject_prefix]
+}
+
+run "rejects_a_prefix_without_repo" {
+  command = plan
+
+  variables {
+    github_subject_prefix = "contoso/azure-landing-zone"
+  }
+
+  expect_failures = [var.github_subject_prefix]
 }

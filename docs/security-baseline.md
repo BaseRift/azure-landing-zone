@@ -16,7 +16,7 @@ The accelerator's defaults fit a small company that pays only for what it needs.
 | Authentication | Microsoft Entra ID sign-in for VMs and the VPN, and shared keys off on the workspace and the state storage | [ADR 0011](adr/0011-point-to-site-vpn-with-entra-id.md) |
 | Secure defaults | TLS 1.2 or later, Trusted Launch and encryption at host on VMs, and public access off on PaaS examples | Each layer |
 | Supply chain | Exact AVM version pins, provider lock files, and telemetry off unless you opt in | Each layer |
-| Pipeline identity | OpenID Connect (OIDC) federation with no secrets, and separate plan and apply identities with no Azure roles yet | `bootstrap` |
+| Pipeline identity | OpenID Connect (OIDC) federation with no secrets, and separate plan and apply identities: Reader for plans, and Owner for applies, in the `prod` environment only | `bootstrap`, and the deployment workflows ([ADR 0027](adr/0027-publish-the-deployment-workflows.md)) |
 
 ## Known gaps
 
@@ -31,10 +31,10 @@ The accelerator's defaults fit a small company that pays only for what it needs.
 | The firewall allows HTTP and HTTPS to any destination | Malware or a person can send data to any website | Documented in [ADR 0010](adr/0010-egress-through-hub-firewall.md) | An FQDN allow-list in `20-connectivity` | None |
 | No backup and no disaster recovery region | A deleted or corrupted VM can't be restored | Cost trade-off | Add back `Deploy-VM-Backup`, and plan a second region | A Recovery Services vault, billed per protected instance and storage |
 | No budgets | Spend can grow without warning | Planned | `enable_budget` in `modules/subscription-vending` | None |
-| State is local and unencrypted, and holds the example VM's generated admin password | Anyone with the laptop or a copy of the state has the password | Planned | The state migration, with Microsoft Entra ID auth, versioning, and a delete lock | Storage at a few cents a month |
+| State holds the example VM's generated admin password | Anyone with a data role on the state storage account can read it: both pipeline identities, and the local operators you list in bootstrap | Partial | The state is in Azure Storage, with Microsoft Entra ID sign-in only, versioning, and 30-day soft delete. There's no delete lock yet. Keep `local_operator_object_ids` short. | Storage at a few cents a month |
 | No WAF guardrail for internet-facing workloads, and `alz-online` has no assignments | An internet-facing app can go live without a web application firewall. The shared Application Gateway in the hub defaults to Standard_v2, which has none. | Cost trade-off | Set `application_gateway_sku = "WAF_v2"` in `20-connectivity`, and decide where to assign `Audit-AppGW-WAF`. ALZ assigns it at landing zone scope, which doesn't cover the hub. See [ADR 0018](adr/0018-shared-ingress-in-the-hub.md). | About USD 230 a month more for WAF_v2. None for the policy. |
 | The shared Application Gateway listens on HTTP only | Traffic between visitors and the gateway isn't encrypted | Planned | An HTTPS listener with a certificate from Key Vault. See the [roadmap](roadmap.md). | Key Vault operations, plus the certificate if you buy one |
-| No change review gate | A change merges without a second person or an automated check | Planned | The pipeline, with required checks and reviews | None |
+| No second reviewer before apply | A change can reach Azure without a second person's review | Partial | CI checks run on each pull request. Plan saves the plans, and Apply applies only those, so you can read them first. On GitHub Team, a required reviewer on an environment needs a public repository. | None |
 
 Check the costs above against the [Azure pricing pages](https://azure.microsoft.com/pricing/) before you turn a feature on. They're starting points for a conversation, not quotes.
 
@@ -46,6 +46,6 @@ Check the costs above against the [Azure pricing pages](https://azure.microsoft.
 | Where are sign-in and audit logs, and how long are they kept? | Activity logs and resource logs: the central workspace, for 30 days. Microsoft Entra ID logs: not exported yet. |
 | Who gets alerted, and how? | Nobody yet. Alerts are planned. |
 | What protects the servers? | Defender for Cloud foundational CSPM and Trusted Launch. No EDR. |
-| How are changes approved? | By the person who runs `terraform apply`. The pipeline adds required checks. |
-| Where's the state, and is it encrypted and backed up? | On the deploying machine. The state migration moves it to Azure Storage. |
+| How are changes approved? | By the person who runs Apply, after they read the plans of a Plan run. CI checks run on each pull request. |
+| Where's the state, and is it encrypted and backed up? | In the storage account that bootstrap creates: zone-redundant, encrypted at rest, with shared keys off and blob versioning on. Bootstrap's own state stays on the deploying machine. |
 | What's the recovery point and recovery time? | Not defined. There's no backup yet. |

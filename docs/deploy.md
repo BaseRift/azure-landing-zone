@@ -1,6 +1,6 @@
 # Deploy the demo
 
-This guide deploys the BaseRift Landing Zone Accelerator's demo, `examples/demo/`, from your own machine. To run one layer at a time instead, see [Terraform commands](terraform-commands.md). To use the accelerator for your own company, see [Use BaseRift for a deployment](use-baserift.md).
+This guide deploys the BaseRift Landing Zone Accelerator's demo, `examples/demo/`, from your own machine or [with GitHub Actions](#deploy-with-github-actions). To run one layer at a time instead, see [Terraform commands](terraform-commands.md). To use the accelerator for your own company, see [Use BaseRift for a deployment](use-baserift.md).
 
 ## What you need
 
@@ -38,11 +38,31 @@ The deploy adds monthly cost. See [What it costs](../README.md#what-it-costs).
 
 The script gives every layer `examples/demo/shared.tfvars`. It deploys the platform layers, and each landing zone and workload that has a `terraform.tfvars` file, in dependency order: `10-management`, `20-connectivity`, `30-governance`, landing zones, and then workloads. It asks you to type `yes` one time, and then plans and applies each layer in turn. Terraform can't plan a layer until the layers it looks up exist, so the plans can't all run up front.
 
-State is local for now, so run the script on the machine that has each layer's state files and `terraform.tfvars`. A fresh clone has no state, so Terraform plans to create everything again, and the apply fails on resources that already exist. See [ADR 0002](adr/0002-local-state-first.md).
+Every layer except bootstrap keeps its state in the storage account that bootstrap creates, so you can run the script from any machine that has the settings files. See [ADR 0024](adr/0024-manual-deployment-workflows.md).
 
 The script stops at the first failure, and at any plan that would destroy or replace a resource, unless you add `-AllowDestroy`. A rerun is safe, because the layers that are already deployed show no changes. On a deployed environment, `-PlanOnly` works as a drift check.
 
 After it applies `30-governance`, the script reminds you to run [remediation](#remediate-existing-resources) about 30 minutes later.
+
+## Deploy with GitHub Actions
+
+`.github/workflows/` has four manual workflows that deploy the demo from GitHub Actions, with no secrets. They sign in to Azure as the two identities that bootstrap creates, through OpenID Connect (OIDC). See [ADR 0024](adr/0024-manual-deployment-workflows.md).
+
+| Workflow | What it does | Signs in as |
+|---|---|---|
+| Plan | Plans the layers you tick, and saves the plans as an artifact | `plan` (Reader) |
+| Apply | Applies the saved plans of a Plan run, the latest one by default | `apply` (Owner) |
+| Deploy all | Plans and applies each layer you tick, in turn | `apply` (Owner) |
+| Destroy all | Destroys the layers you tick, in reverse order, after you type `destroy` ([ADR 0026](adr/0026-destroy-all-workflow.md)) | `apply` (Owner) |
+
+They don't run in this repository: they're examples for your own private copy. To use them there:
+
+1. Set `github_subject_prefix` in bootstrap to your repository's prefix, and deploy bootstrap. Its `github_oidc_subjects` output lists the subjects that the identities trust.
+2. Create the repository variables `AZURE_TENANT_ID`, `AZURE_CLIENT_ID_PLAN`, and `AZURE_CLIENT_ID_APPLY`, from bootstrap's outputs.
+3. Create an environment named `prod`, and limit its deployment branches to `main`.
+4. Commit `examples/demo/shared.tfvars`, `backend.hcl`, and each layer's `terraform.tfvars` in your private copy. The workflows read them. `.gitignore` ignores `*.tfvars`, so remove that line, or add the files with `git add -f`. Keep secrets out of them.
+
+Only people with write access can start the workflows, and the identities trust only your repository, so a fork can't reach your tenant. See [ADR 0027](adr/0027-publish-the-deployment-workflows.md).
 
 ## Turn a hub feature on or off
 

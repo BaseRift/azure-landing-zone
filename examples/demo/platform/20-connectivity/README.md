@@ -23,7 +23,7 @@ The resources, their cost, and their design are in [`modules/connectivity`](../.
 2. Initialize, check, and plan:
 
    ```bash
-   terraform init
+   terraform init "-backend-config=../../backend.hcl"
    terraform fmt -recursive
    terraform validate
    terraform plan "-var-file=../../shared.tfvars" -out tfplan

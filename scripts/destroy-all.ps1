@@ -3,7 +3,8 @@
     Destroys every deployed Terraform layer, in reverse dependency order.
 
 .DESCRIPTION
-    1. Finds each folder with a terraform.tfstate file and sorts the folders so
+    1. Finds each layer, reads its state from examples/demo/backend.hcl
+       (bootstrap: its local terraform.tfstate), and sorts the layers so
        that dependents go first: workloads, landing zones, platform layers from
        30- down to 10-, and then bootstrap (only with -IncludeBootstrap).
     2. Skips layers whose state has no resources.
@@ -70,13 +71,16 @@ if (-not $IncludeBootstrap) {
 # Dependents go first: the reverse of the deploy order in Layers.psm1.
 $layers = @(
     Get-Layer -Order Destroy -IncludeBootstrap:$IncludeBootstrap |
-        Where-Object { Test-Path (Join-Path $_.Path 'terraform.tfstate') } |
+        # Bootstrap keeps local state. Every other layer's state is remote,
+        # so check it after init, and skip it there if it's empty.
+        Where-Object { $_.Group -ne 'bootstrap' -or (Test-Path (Join-Path $_.Path 'terraform.tfstate')) } |
         ForEach-Object {
             [pscustomobject]@{
                 Name      = $_.Name
                 Path      = $_.Path
                 # A destroy plan still needs every required variable.
                 VarFile   = Get-VarFileArgument -LayerPath $_.Path
+                Backend   = @(Get-BackendArgument -Group $_.Group)
                 Resources = 0
                 ToDestroy = $null
                 Status    = 'Pending'
@@ -93,10 +97,11 @@ if ($layers.Count -eq 0) {
 foreach ($l in $layers) {
     Push-Location $l.Path
     try {
-        if (-not (Test-Path '.terraform')) {
-            Write-Host "Initializing $($l.Name)..."
-            terraform init -input=false | Out-Null
-        }
+        # Always init: a folder first initialized with local state must
+        # switch to the backend before state list can read it.
+        Write-Host "Initializing $($l.Name)..."
+        $backend = $l.Backend
+        terraform init -input=false @backend | Out-Null
         # Data sources are in state too, but there's nothing to destroy for them.
         $l.Resources = @(terraform state list | Where-Object { $_ -notmatch '(^|\.)data\.' }).Count
         if ($l.Resources -eq 0) { $l.Status = 'Empty' }

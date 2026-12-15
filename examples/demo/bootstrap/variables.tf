@@ -25,14 +25,15 @@ variable "owner" {
   type        = string
 }
 
-variable "github_org" {
-  description = "GitHub organization or user that owns the repository the pipeline runs in."
+variable "github_subject_prefix" {
+  description = "Start of the OIDC subject GitHub issues for the repository the pipeline runs in. Read it with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix`."
   type        = string
 }
 
-variable "github_repo" {
-  description = "Name of the GitHub repository the pipeline runs in."
-  type        = string
+variable "assign_pipeline_roles" {
+  description = "Give the pipeline identities their roles at the Tenant Root Group. Needs elevated access when you apply."
+  type        = bool
+  default     = true
 }
 
 variable "location" {
@@ -60,7 +61,7 @@ variable "tags" {
 }
 
 variable "create_state_storage" {
-  description = "Create the storage account for remote Terraform state. Off until the state migration."
+  description = "Create the storage account for remote Terraform state. The deployment workflows need it."
   type        = bool
   default     = false
 }
