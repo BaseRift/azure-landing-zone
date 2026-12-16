@@ -181,13 +181,19 @@ jobs:
           docker run --rm --volume "$GITHUB_WORKSPACE:/src" --workdir /src --entrypoint checkov "$CHECKOV_IMAGE"
           --output cli --output sarif --output-file-path console,results.sarif
 
+      # Code scanning opens an alert even for a check skipped inline with a
+      # reason, so drop those results. The reasons stay in the code.
+      - name: Drop skipped checks from the results
+        if: ${{ !cancelled() && github.event.repository.visibility == 'public' }}
+        run: jq '.runs[].results |= map(select(.suppressions == null))' results.sarif > filtered.sarif
+
       # Code scanning is free only in public repositories. A private one reads
       # the findings in the log above.
       - name: Upload to code scanning
         if: ${{ !cancelled() && github.event.repository.visibility == 'public' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: results.sarif
+          sarif_file: filtered.sarif
           category: checkov
 
   policy-docs:

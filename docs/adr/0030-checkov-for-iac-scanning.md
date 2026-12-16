@@ -53,6 +53,7 @@ So today Checkov finds nothing that we'd fix. Its value is as a guard: it fails 
 
 - **CI catches insecure settings before they reach Azure,** in `azurerm` resources and in the workflows.
 - **Most resources aren't checked.** No scanner that reads `.tf` files has checks for `azapi_resource`, and AVM uses it for most resources. Azure Policy still audits what they deploy. PSRule for Azure reads `azapi_resource` from a plan, so we'll look at it again when its Terraform support is ready.
+- **Code scanning doesn't list the checks we skip.** It opens an alert even for a result that Checkov marks as skipped, with its reason, so the job drops those results before the upload. The reasons stay in the code and in `.checkov.yaml`.
 - **The public repository's code scanning list stays mostly empty.** A finding fails the pull request here, before the code syncs, so the public repository mostly shows that we scan the code. Only the Checkov job gets `security-events: write`, and only to upload the file.
 - **A clean scan doesn't mean a secure deployment.** It's one check of many, next to Azure Policy and the [security baseline](../security-baseline.md).
 - **Running Checkov on Windows needs care.** Version 3.4.15 failed when the downloaded modules were on another drive, and when Python didn't use UTF-8 (`PYTHONUTF8=1`). The container image avoids both.
