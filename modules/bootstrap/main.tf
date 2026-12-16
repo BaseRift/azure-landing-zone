@@ -62,6 +62,13 @@ resource "random_string" "storage_suffix" {
 }
 
 resource "azurerm_storage_account" "state" {
+  # GitHub-hosted runners reach the account over the internet, so it can't be
+  # private. Shared keys are off, so only Microsoft Entra ID sign-ins get in.
+  #checkov:skip=CKV_AZURE_59:GitHub-hosted runners need public network access; Entra ID is the only way in
+  #checkov:skip=CKV2_AZURE_33:A private endpoint needs self-hosted runners and adds monthly cost
+  #checkov:skip=CKV_AZURE_206:ZRS keeps three copies across zones; versioning recovers a bad apply
+  #checkov:skip=CKV2_AZURE_1:Storage already encrypts at rest; a customer key adds a key vault to run, and losing the key locks you out of the state
+  #checkov:skip=CKV_AZURE_33:The account holds no queues
   count = var.create_state_storage ? 1 : 0
 
   name                     = local.storage_account_name
@@ -94,6 +101,9 @@ resource "azurerm_storage_account" "state" {
 }
 
 resource "azurerm_storage_container" "tfstate" {
+  # A known gap: nothing logs reads of the state yet. Deploy-Diag-LogsCat
+  # doesn't cover blob services.
+  #checkov:skip=CKV2_AZURE_21:Blob read logs are a known gap, listed in docs/security-baseline.md
   count = var.create_state_storage ? 1 : 0
 
   name                  = "tfstate"

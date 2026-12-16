@@ -35,6 +35,7 @@ An architecture decision record (ADR) captures one significant design decision: 
 | 0027 | [Publish the deployment workflows as examples](0027-publish-the-deployment-workflows.md): the four deployment workflows go public, and can't reach Azure from a fork or the public repository, because they run only by hand and the sign-in trusts one repository's IDs. | Accepted |
 | 0028 | [Publish the coding assistant's rules, and disclose its use](0028-publish-the-ai-instructions.md): `CLAUDE.md` goes public with the rules that apply to any clone, the private workflow moves to a private rules file, and the README says how AI assists. | Accepted |
 | 0029 | [Publish the community health files](0029-publish-the-community-health-files.md): the contributing guide, security policy, issue forms, and pull request template go public, and the maintainers' runbook moves to a private page. | Accepted |
+| 0030 | [Scan the Terraform code with Checkov](0030-checkov-for-iac-scanning.md): CI scans the modules, the AVM modules they call, and the workflows for insecure settings, offline, and leaves secrets to gitleaks. | Accepted |
 
 ## How to write an ADR
 

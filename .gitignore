@@ -36,3 +36,6 @@ desktop.ini
 
 # Playwright MCP screenshots and page snapshots
 .playwright-mcp/
+
+# Checkov: registry modules it downloads to scan them
+.external_modules/

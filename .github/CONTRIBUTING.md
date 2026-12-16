@@ -39,6 +39,7 @@ Besides Terraform and the Azure CLI, you need these tools. On Windows, install e
 | TFLint | Finds Terraform mistakes that `validate` misses. | `TerraformLinters.tflint` |
 | terraform-docs | Generates the inputs and outputs tables in each README. | `Terraform-docs.Terraform-docs` |
 | Vale | Checks the writing style of docs and comments. | `errata-ai.Vale` |
+| Checkov | Finds insecure settings in the Terraform code and the workflows. | None. Install it with `pip install checkov`, in a virtual environment. |
 
 Then download the linter plugins and styles, once per clone:
 
@@ -55,8 +56,11 @@ If you tailor a clone, run these commands from the repository root before each c
 terraform fmt -recursive
 tflint --recursive
 vale --glob='!**/{.terraform,.alzlib}/**' .
+checkov
 terraform-docs -c .terraform-docs.yml <module-folder>
 ```
+
+Checkov reads its settings from `.checkov.yaml`. On Windows, set `PYTHONUTF8=1` first, or it fails on files that aren't in the Windows code page. It downloads the registry modules to `.external_modules/`, which git ignores.
 
 ## Update the README diagram
 

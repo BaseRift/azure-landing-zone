@@ -36,3 +36,8 @@ JMESPath
 noreply
 [Gg]itleaks
 Copybara
+(?i)Checkov
+Checkmarx
+PSRule
+Terrascan
+tfsec

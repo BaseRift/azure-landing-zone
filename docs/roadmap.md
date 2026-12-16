@@ -24,7 +24,7 @@ This page lists what comes next for the BaseRift Landing Zone Accelerator, and w
 
 ## Done
 
-- [x] CI checks: `.github/workflows/ci.yml` runs `terraform fmt -check`, `terraform validate` on every root, TFLint, `terraform test`, Vale, gitleaks, and `scripts/check-policy-docs.py` on each pull request, with no Azure sign-in.
+- [x] CI checks: `.github/workflows/ci.yml` runs `terraform fmt -check`, `terraform validate` on every root, TFLint, `terraform test`, Vale, gitleaks, Checkov, and `scripts/check-policy-docs.py` on each pull request, with no Azure sign-in.
 - [x] Bootstrap: pipeline identities with their Azure roles, and optional state storage behind `create_state_storage`.
 - [x] Deployment workflows: Plan, Apply, Deploy all, and Destroy all, which sign in through OIDC with no secrets, as examples for your own repository ([ADR 0024](adr/0024-manual-deployment-workflows.md), [ADR 0026](adr/0026-destroy-all-workflow.md), [ADR 0027](adr/0027-publish-the-deployment-workflows.md)).
 - [x] Remote state in Azure Storage for every layer except bootstrap, with one shared `backend.hcl` and a `key` for each layer ([ADR 0024](adr/0024-manual-deployment-workflows.md)).
