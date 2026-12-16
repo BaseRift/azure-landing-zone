@@ -1,0 +1,32 @@
+# Checkov settings for CI and local runs. Checkov reads this file from the
+# folder you run it in. See docs/adr/0030-checkov-for-iac-scanning.md.
+directory:
+  - .
+framework:
+  - terraform
+  - github_actions
+# Gitleaks owns secret scanning, so Checkov doesn't scan for secrets.
+skip-framework:
+  - secrets
+# Scan the resources that AVM modules create, not only our own code.
+download-external-modules: true
+compact: true
+quiet: true
+# Skip a check here only when it's wrong for the whole repository. Skip a
+# check for one resource with an inline #checkov:skip comment instead. Give a
+# reason either way.
+skip-check:
+  # Registry modules take a version, not a commit hash, and every AVM module
+  # is pinned to an exact version.
+  - CKV_TF_1
+  # The deployment workflows run only by hand, and their inputs choose the
+  # layers. See docs/adr/0024-manual-deployment-workflows.md.
+  - CKV_GHA_7
+  # The demo's firewall is Basic, which supports threat intelligence in alert
+  # mode only. The check is on the firewall inside the AVM module, where an
+  # inline skip can't go. A Standard or Premium deployment should set Deny.
+  - CKV_AZURE_216
+  # Crashes on the AVM WAF policy, which builds its rule sets with nested
+  # dynamic blocks. The demo uses Microsoft_DefaultRuleSet, which the check
+  # doesn't cover. Remove this when Checkov handles nested dynamic blocks.
+  - CKV_AZURE_135

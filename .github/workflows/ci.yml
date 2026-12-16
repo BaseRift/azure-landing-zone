@@ -4,6 +4,11 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Code scanning lists only the alerts on the default branch, so a public
+  # repository uploads Checkov's findings for main too. Every job skips on a
+  # push except that one. See docs/adr/0030.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # Read-only token, and no id-token, so no job here can sign in to Azure.
@@ -20,10 +25,14 @@ env:
   TFLINT_VERSION: v0.66.0
   VALE_VERSION: 3.26.0
   GITLEAKS_VERSION: 8.30.1
+  # bridgecrew/checkov:3.4.15. A digest can't change, and a tag can.
+  CHECKOV_IMAGE: bridgecrew/checkov@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc
 
 jobs:
   terraform:
     name: Terraform fmt, validate, and test
+    # A push to main runs only Checkov's upload. The pull request ran this.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     env:
       # One provider download per job, shared by every init below.
@@ -70,6 +79,8 @@ jobs:
 
   tflint:
     name: TFLint
+    # A push to main runs only Checkov's upload. The pull request ran this.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,6 +101,8 @@ jobs:
 
   vale:
     name: Vale
+    # A push to main runs only Checkov's upload. The pull request ran this.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,6 +130,8 @@ jobs:
 
   secrets:
     name: Secrets
+    # A push to main runs only Checkov's upload. The pull request ran this.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -143,8 +158,42 @@ jobs:
       # --redact keeps a found secret out of the job log.
       - run: gitleaks git --no-banner --redact .
 
+  checkov:
+    name: Checkov
+    # On a push, run only where there's an upload to do.
+    if: github.event_name != 'push' || github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Only to upload the findings to code scanning in a public repository.
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The official image instead of a pip install of about 96 packages.
+      # .checkov.yaml holds the settings and the skipped checks. The image's
+      # default entrypoint is a script for Checkov's own action, which ignores
+      # these arguments when GITHUB_ACTIONS is set, so run checkov directly.
+      - name: Checkov
+        run: >-
+          docker run --rm --volume "$GITHUB_WORKSPACE:/src" --workdir /src --entrypoint checkov "$CHECKOV_IMAGE"
+          --output cli --output sarif --output-file-path console,results.sarif
+
+      # Code scanning is free only in public repositories. A private one reads
+      # the findings in the log above.
+      - name: Upload to code scanning
+        if: ${{ !cancelled() && github.event.repository.visibility == 'public' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif
+          category: checkov
+
   policy-docs:
     name: Policy docs match the archetypes
+    # A push to main runs only Checkov's upload. The pull request ran this.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

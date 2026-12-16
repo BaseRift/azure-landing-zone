@@ -93,8 +93,11 @@ Run these commands from the repository root to lint and document Terraform:
 ```bash
 tflint --init               # once per clone
 tflint --recursive
+checkov                     # settings and skipped checks in .checkov.yaml
 terraform-docs -c .terraform-docs.yml <module-folder>   # updates the tables in its README.md
 ```
+
+Checkov scans for insecure settings (`docs/adr/0030-checkov-for-iac-scanning.md`). Skip a check for one resource with an inline `#checkov:skip=<ID>:<reason>` comment, and add a check to `.checkov.yaml` only when it's wrong for the whole repository. On Windows, set `PYTHONUTF8=1` first.
 
 Run these commands from the repository root to check writing style:
 

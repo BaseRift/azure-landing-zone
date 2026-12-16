@@ -6,6 +6,10 @@ A release is a git tag, such as `v0.2.0`, and the `VERSION` file holds the same 
 
 ## [Unreleased]
 
+### Added
+
+- CI scans the Terraform code, the AVM modules it calls, and the workflows with Checkov. `.checkov.yaml` holds the settings, and `modules/bootstrap` skips six checks on the state storage account, each with its reason in the code ([ADR 0030](docs/adr/0030-checkov-for-iac-scanning.md)).
+
 ## [0.3.0] - 2026-12-15
 
 Every layer except bootstrap now keeps its state in Azure Storage, and four GitHub Actions workflows deploy the layers with no secrets, as examples for your own repository. `modules/bootstrap` and the demo layers change, so read the **Changed** notes before you upgrade.
