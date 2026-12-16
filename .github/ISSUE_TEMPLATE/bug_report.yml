@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in a module or the demo deployment doesn't work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove tenant IDs, subscription IDs, resource IDs, and anything secret before you submit. To report a vulnerability, follow the security policy instead of opening an issue.
+  - type: input
+    id: location
+    attributes:
+      label: Module or layer
+      description: For example, modules/connectivity or examples/demo/platform/30-governance.
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: BaseRift release
+      description: The tag or commit you use, for example, v0.1.0.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Tool versions
+      description: The output of `terraform version`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error or plan output
+      render: text
