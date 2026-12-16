@@ -83,9 +83,15 @@ Clone the accelerator and tailor it, or keep your own repository that references
 
 Work in progress. Every layer, from the platform to the sample landing zone and workload, deploys end to end in a test tenant, and every module except `governance` has offline tests. Every layer except bootstrap keeps its state in an Azure Storage account. See the [roadmap](docs/roadmap.md) and the [known gaps](docs/security-baseline.md#known-gaps).
 
+## Built with Claude Code
+
+The maintainer builds the accelerator with AI assistance, working with [Claude Code](https://code.claude.com/docs), an AI coding assistant, to write the Terraform, the tests, the scripts, and the docs. A person reviews every change before it merges, and every layer deploys end to end in a test tenant.
+
+The assistant follows the rules in [`CLAUDE.md`](CLAUDE.md): exact version pins, a price check before each resource, secure defaults, an ADR for each significant choice, and no `terraform apply` until a person says yes. You can reuse those rules when you tailor the accelerator, with or without an AI assistant. See [ADR 0028](docs/adr/0028-publish-the-ai-instructions.md).
+
 ## Contributing
 
-This repository doesn't accept outside contributions yet. You're welcome to open an issue for a bug or a question, and to fork the code under its license. To report a vulnerability, use [GitHub private vulnerability reporting](https://github.com/BaseRift/azure-landing-zone/security/advisories/new), and don't open a public issue.
+This repository doesn't accept outside contributions yet. You're welcome to open an issue for a bug or a question, and to fork the code under its license. See [Contributing](.github/CONTRIBUTING.md). To report a vulnerability, use [GitHub private vulnerability reporting](https://github.com/BaseRift/azure-landing-zone/security/advisories/new), and don't open a public issue.
 
 ## License
 

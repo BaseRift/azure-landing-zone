@@ -1,0 +1,14 @@
+name: Question
+description: Ask how something works, or why it's built the way it is.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The architecture decision records in docs/adr/ explain most design choices. Check them first.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
