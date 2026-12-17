@@ -46,14 +46,16 @@ After it applies `30-governance`, the script reminds you to run [remediation](#r
 
 ## Deploy with GitHub Actions
 
-`.github/workflows/` has four manual workflows that deploy the demo from GitHub Actions, with no secrets. They sign in to Azure as the two identities that bootstrap creates, through OpenID Connect (OIDC). See [ADR 0024](adr/0024-manual-deployment-workflows.md).
+`.github/workflows/` has two manual workflows that deploy and destroy the demo from GitHub Actions, with no secrets. They sign in to Azure as the two identities that bootstrap creates, through OpenID Connect (OIDC). See [ADR 0024](adr/0024-manual-deployment-workflows.md).
 
 | Workflow | What it does | Signs in as |
 |---|---|---|
-| Plan | Plans the layers you tick, and saves the plans as an artifact | `plan` (Reader) |
-| Apply | Applies the saved plans of a Plan run, the latest one by default | `apply` (Owner) |
-| Deploy all | Plans and applies each layer you tick, in turn | `apply` (Owner) |
-| Destroy all | Destroys the layers you tick, in reverse order, after you type `destroy` ([ADR 0026](adr/0026-destroy-all-workflow.md)) | `apply` (Owner) |
+| Deploy all | Plans and applies each layer you tick, in turn, with two jobs for each layer ([ADR 0031](adr/0031-deploy-all-jobs-per-layer.md)) | `plan` (Reader) for plans, and `apply` (Owner) for applies |
+| Destroy all | Destroys every layer except bootstrap, in reverse order, with two jobs for each layer, after you type `destroy` ([ADR 0032](adr/0032-destroy-all-jobs-per-layer.md)) | `plan` (Reader) for plans, and `apply` (Owner) for destroys |
+
+To see what Deploy all would change, tick `plan_only`. It plans each layer you tick, and applies nothing. Read the plans in the log, and then run it again without `plan_only`. The second run makes new plans, so run it soon after the first. Plan only needs an environment that's already deployed, because a layer's plan fails until the layers it looks up exist. See [ADR 0033](adr/0033-plan-only-mode-in-deploy-all.md).
+
+Deploy all calls `deploy-layer.yml` once for each layer, and Destroy all calls `destroy-layer.yml`, so copy those files too. If an apply or a destroy fails, start a new run instead of rerunning the failed job. The failed job would use its old plan, and Terraform refuses a plan when the state has changed since.
 
 They don't run in this repository: they're examples for your own private copy. To use them there:
 

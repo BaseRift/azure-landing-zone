@@ -47,6 +47,6 @@ Check the costs above against the [Azure pricing pages](https://azure.microsoft.
 | Where are sign-in and audit logs, and how long are they kept? | Activity logs and resource logs: the central workspace, for 30 days. Microsoft Entra ID logs: not exported yet. |
 | Who gets alerted, and how? | Nobody yet. Alerts are planned. |
 | What protects the servers? | Defender for Cloud foundational CSPM and Trusted Launch. No EDR. |
-| How are changes approved? | By the person who runs Apply, after they read the plans of a Plan run. CI checks run on each pull request. |
+| How are changes approved? | By the person who runs Deploy all, after they read the plans of a run with `plan_only` ticked. The workflow doesn't enforce that first run. It only stops plans that destroy or replace resources. CI checks run on each pull request. |
 | Where's the state, and is it encrypted and backed up? | In the storage account that bootstrap creates: zone-redundant, encrypted at rest, with shared keys off and blob versioning on. Bootstrap's own state stays on the deploying machine. |
 | What's the recovery point and recovery time? | Not defined. There's no backup yet. |
