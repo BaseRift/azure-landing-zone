@@ -1,6 +1,6 @@
 # 0026: A destroy all workflow
 
-- **Status:** Accepted
+- **Status:** Accepted; checkboxes removed, and each layer split into a plan job and a destroy job, by [0032](0032-destroy-all-jobs-per-layer.md)
 - **Date:** 2026-12-15
 
 ## Context

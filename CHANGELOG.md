@@ -10,6 +10,15 @@ A release is a git tag, such as `v0.2.0`, and the `VERSION` file holds the same 
 
 - CI scans the Terraform code, the AVM modules it calls, and the workflows with Checkov. `.checkov.yaml` holds the settings, and `modules/bootstrap` skips six checks on the state storage account, each with its reason in the code ([ADR 0030](docs/adr/0030-checkov-for-iac-scanning.md)).
 
+### Changed
+
+- The Deploy all workflow runs a plan job and an apply job for each layer, through the new `deploy-layer.yml`. Plans now sign in as the `plan` identity, with `Reader`, instead of `apply`. If you copied `deploy-all.yml`, copy both files ([ADR 0031](docs/adr/0031-deploy-all-jobs-per-layer.md)).
+- The Destroy all workflow destroys every layer except bootstrap, with a plan job and a destroy job for each, through the new `destroy-layer.yml`. It no longer has a checkbox for each layer, and it plans each layer right before it destroys it, instead of planning them all first. If you copied `destroy-all.yml`, copy both files ([ADR 0032](docs/adr/0032-destroy-all-jobs-per-layer.md)).
+
+### Removed
+
+- The Plan and Apply workflows. To see the changes without applying them, run Deploy all with the new `plan_only` checkbox. The run that applies makes new plans, instead of using the ones you read ([ADR 0033](docs/adr/0033-plan-only-mode-in-deploy-all.md)).
+
 ## [0.3.0] - 2026-12-15
 
 Every layer except bootstrap now keeps its state in Azure Storage, and four GitHub Actions workflows deploy the layers with no secrets, as examples for your own repository. `modules/bootstrap` and the demo layers change, so read the **Changed** notes before you upgrade.

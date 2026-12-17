@@ -26,7 +26,7 @@ This page lists what comes next for the BaseRift Landing Zone Accelerator, and w
 
 - [x] CI checks: `.github/workflows/ci.yml` runs `terraform fmt -check`, `terraform validate` on every root, TFLint, `terraform test`, Vale, gitleaks, Checkov, and `scripts/check-policy-docs.py` on each pull request, with no Azure sign-in.
 - [x] Bootstrap: pipeline identities with their Azure roles, and optional state storage behind `create_state_storage`.
-- [x] Deployment workflows: Plan, Apply, Deploy all, and Destroy all, which sign in through OIDC with no secrets, as examples for your own repository ([ADR 0024](adr/0024-manual-deployment-workflows.md), [ADR 0026](adr/0026-destroy-all-workflow.md), [ADR 0027](adr/0027-publish-the-deployment-workflows.md)).
+- [x] Deployment workflows: Deploy all, with a plan only mode, and Destroy all, which sign in through OIDC with no secrets, as examples for your own repository ([ADR 0024](adr/0024-manual-deployment-workflows.md), [ADR 0026](adr/0026-destroy-all-workflow.md), [ADR 0027](adr/0027-publish-the-deployment-workflows.md), [ADR 0033](adr/0033-plan-only-mode-in-deploy-all.md)).
 - [x] Remote state in Azure Storage for every layer except bootstrap, with one shared `backend.hcl` and a `key` for each layer ([ADR 0024](adr/0024-manual-deployment-workflows.md)).
 - [x] `10-management`: the Log Analytics workspace, and the data collection rule and identity for VM monitoring.
 - [x] `20-connectivity`: the hub virtual network, private DNS zones, and an optional firewall. Diagnostic settings come from policy ([ADR 0007](adr/0007-diagnostics-through-policy.md)).

@@ -1,6 +1,6 @@
 # 0024: Three manual deployment workflows
 
-- **Status:** Accepted; settings files committed instead of repository variables by [0025](0025-commit-the-demo-settings.md)
+- **Status:** Accepted; settings files committed instead of repository variables by [0025](0025-commit-the-demo-settings.md); deploy all split into a plan job and an apply job for each layer by [0031](0031-deploy-all-jobs-per-layer.md); plan and apply workflows removed by [0033](0033-plan-only-mode-in-deploy-all.md)
 - **Date:** 2026-12-14
 
 ## Context

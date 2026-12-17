@@ -1,6 +1,6 @@
 # 0027: Publish the deployment workflows as examples
 
-- **Status:** Accepted
+- **Status:** Accepted; `deploy-layer.yml` added by [0031](0031-deploy-all-jobs-per-layer.md), and `destroy-layer.yml` by [0032](0032-destroy-all-jobs-per-layer.md); `plan.yml` and `apply.yml` removed by [0033](0033-plan-only-mode-in-deploy-all.md)
 - **Date:** 2026-12-15
 
 ## Context

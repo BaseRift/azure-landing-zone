@@ -9,8 +9,8 @@ You run its root once, by hand, from your own machine, before you deploy any pla
 | Resource | Name | Why |
 |---|---|---|
 | Resource group | `rg-bootstrap-prod-plc-001` | Holds everything in this layer. |
-| Managed identity | `id-github-plan-prod-plc-001` | The plan workflow runs `terraform plan` as this identity. |
-| Managed identity | `id-github-apply-prod-plc-001` | The deploy all and apply workflows run `terraform apply` as this identity. |
+| Managed identity | `id-github-plan-prod-plc-001` | The deploy all and destroy all workflows run `terraform plan` as this identity. |
+| Managed identity | `id-github-apply-prod-plc-001` | The deploy all and destroy all workflows run `terraform apply` as this identity. |
 | Federated credential | `github-plan`, `github-apply` | Lets GitHub Actions sign in as each identity with OIDC, without stored secrets. |
 | Role assignments | `Reader` for `plan`, `Owner` for `apply`, at the Tenant Root Group | What each workflow can do in Azure. Created when `assign_pipeline_roles = true`, the default. |
 | Storage account (off) | `sttfstateprodplc` plus four random characters | Remote Terraform state. Created only when `create_state_storage = true`. |
